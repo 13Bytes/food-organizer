@@ -1,0 +1,51 @@
+---
+title: Rough Database Structure
+---
+classDiagram
+    class Group{
+        +String name
+        +String description
+    }
+    class User{
+    }
+    class ShoppingList{
+    }
+    note for ShoppingList "(optional)"
+    class FoodItem{
+        +String name
+        +String details // e.g. raw, canned, ...
+        +String description
+        +String unit
+        +float multiples // which can be bought
+    }
+    class ListFoodItem{
+        +Float quantity
+        +Date deadline
+    }
+    class RecipeFoodItem{
+        +Float quantityPerServing
+        +String details // e.g. only yolk
+    }
+    class Recipe{
+        +String name
+        +String description
+        +String instructions
+        +int totalTime // in minutes
+        +String image
+        +String recipe // formatted
+    }
+    class Meal{
+        +int servings
+        +Datetime datetime
+    }
+
+
+    Group "1" <--> "n" User : member of
+    Group "1" <--> "n" Recipe
+    Group "n" <--> "1" ShoppingList
+    ListFoodItem "n" <--> "1" ShoppingList
+    ListFoodItem "n"  <--> "1" FoodItem
+    Meal "n" <--> "1" Recipe : get cooked in
+    RecipeFoodItem "n" <--> "1" Recipe: uses
+    RecipeFoodItem "n" <--> "1" FoodItem
+    Recipe "n"  <--> "n" ListFoodItem
