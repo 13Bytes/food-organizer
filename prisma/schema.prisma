@@ -35,8 +35,9 @@ model FoodItem {
 
 model ListFoodItem {
     id         String   @id @default(cuid())
-    quantity   Float
-    deadline   DateTime
+    quantity   Float?
+    bought     Boolean @default(false)
+    deadline   DateTime?
     group      Group    @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
     foodItem   FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
     recipes    Recipe[]

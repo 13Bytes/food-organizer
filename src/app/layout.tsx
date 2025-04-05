@@ -21,7 +21,7 @@ export default function RootLayout({
         <TRPCReactProvider>
           <main className="flex h-dvh flex-col items-center justify-center">
             <Header />
-            <div className="flex grow">
+            <div className="flex-col w-dvw grow px-4 py-4">
               {children}
             </div>
           </main>

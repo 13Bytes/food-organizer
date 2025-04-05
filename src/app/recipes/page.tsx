@@ -1,0 +1,68 @@
+"use client";
+import Link from "next/link";
+import Image from "next/image";
+
+import { useState } from "react";
+import { type RouterOutputs, api } from "~/trpc/react";
+
+type Recipe = RouterOutputs['recipes']['getAllRecipes'];
+
+
+export default function Home() {
+    // const [recipes, setRecipes] = useState<Recipe>()
+    const [searchString, setSearchString] = useState("")
+    const recipes = api.recipes.getAllRecipes.useQuery().data
+    const displayedRecipes = recipes?.filter((recipe) => {
+        const search = searchString.toLowerCase()
+        return recipe.name.toLowerCase().includes(search) || recipe.description.toLowerCase().includes(search)
+    })
+
+    return (
+        <>
+            <div className="flex grow flex-row justify-center md:justify-end">
+                <input
+                    type="text"
+                    placeholder="Search"
+                    className="input"
+                    value={searchString}
+                    onChange={(e) => setSearchString(e.target.value)}   
+                />
+            </div>
+            <div className="flex flex-col gap 3">
+                <div className="container flex grow flex-row items-center justify-center gap-12">
+                    <ul>
+                        {displayedRecipes?.map((recipe) => (
+                            <li key={recipe.id} className="fley justify-between gap-x-6 py-5">
+                                <Link href={`/recipes/${recipe.id}`}>
+                                    <div className="flex gap-x-4">
+                                        <div className="flex min-w-0 gap-x-4">
+                                            <Image
+                                                src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
+                                                className="size-12 flex-none rounded-full bg-gray-50"
+                                                alt="Image"
+                                                width={48}
+                                                height={48}
+                                            />
+                                        </div>
+                                        <div className="min-w-0 flex-auto">
+                                            <p className="text-sm/6 font-semibold text-gray-900">{recipe.name}</p>
+                                            <p className="mt-1 truncate text-xs/5 text-gray-500">{recipe.description}</p>
+                                        </div>
+                                        <div className="hidden shrink-0 sm:flex sm:flex-col sm:items-end">
+                                            <p className="text-sm/6 text-gray-900">{recipe.totalTimeMin}min</p>
+                                            <div className="mt-1 flex items-center gap-x-1.5">
+                                                <div className="inline-grid *:[grid-area:1/1]">
+                                                    <div className="status status-success"></div>
+                                                </div> <p className="text-xs/5 text-gray-500">This week</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </div>
+        </>
+    )
+}

@@ -5,6 +5,10 @@
 import "./src/env.js";
 
 /** @type {import("next").NextConfig} */
-const config = {};
+const config = {
+  images: {
+    remotePatterns: [{ hostname: "img.daisyui.com", protocol: "https" }],
+  },
+};
 
 export default config;
