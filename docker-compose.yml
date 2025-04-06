@@ -1,0 +1,18 @@
+services:
+  foodorganizer:
+    container_name: foodorganizer
+    restart: always
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    ports:
+      - "3000:3000"  # nextjs
+      - "5555:5555"  # prisma studio (Don't expose to internet!!)
+    env_file:
+      - .env
+    volumes:
+      - ./foodorganizer-docker-db/:/app/db/
+    environment:
+      - DATABASE_URL=file:/app/db/db.sqlite
+      - ENABLE_PRISMA_STUDIO=false
