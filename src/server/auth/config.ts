@@ -2,6 +2,8 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
 import DiscordProvider from "next-auth/providers/discord";
 import CredentialsProvider from "next-auth/providers/credentials"
+import type { Adapter } from 'next-auth/adapters';
+import type { DefaultJWT } from "next-auth/jwt";
 
 import { db } from "~/server/db";
 
@@ -15,15 +17,23 @@ declare module "next-auth" {
   interface Session extends DefaultSession {
     user: {
       id: string;
+      groupId: string;
       // ...other properties
       // role: UserRole;
     } & DefaultSession["user"];
   }
 
-  // interface User {
-  //   // ...other properties
-  //   // role: UserRole;
-  // }
+  interface User {
+    // ...other properties
+    // role: UserRole;
+    groupId: string;
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT extends DefaultJWT {
+    groupId: string
+  }
 }
 
 /**
@@ -41,7 +51,7 @@ export const authConfig = {
       },
       async authorize(credentials, req) {
         // just for development
-        const user = { id: "1", name: 'J Smith', email: 'jsmith@example.com' }
+        const user = { id: "1", name: 'J Smith', email: 'jsmith@example.com', groupId: "cm94lefws0000yhekhahjlitc" }
         if (user) {
           return user
         }
@@ -50,7 +60,7 @@ export const authConfig = {
       }
     })
   ],
-  adapter: PrismaAdapter(db),
+  adapter: PrismaAdapter(db) as Adapter,
   session: {
     strategy: "jwt",
   },
@@ -60,7 +70,15 @@ export const authConfig = {
       user: {
         ...session.user,
         id: token.sub,
+        groupId: token.groupId,
       },
     }),
+    jwt: ({ token, user }) => {
+      if (user) {
+        token.sub = user.id;
+        token.groupId = user.groupId;
+      }
+      return token;
+    }
   },
 } satisfies NextAuthConfig;
