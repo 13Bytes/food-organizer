@@ -1,0 +1,30 @@
+import { useStore } from '@tanstack/react-form'
+import type { ZodError } from 'zod'
+import { useFieldContext } from '~/server/forms/forms'
+
+export default function TextField({ label }: { label: string }) {
+    const field = useFieldContext<string>()
+
+    const errors = useStore(field.store, (state) => state.meta.errors as {code: string, message: string}[])
+    console.log(errors)
+
+    return (
+        <div className='my-2'>
+            <label>
+                <div className='my-1'>{label}</div>
+                <input
+                    className="input"   
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                />
+            </label>
+            {errors.map((error, index) => (
+                <div key={error.code} className='text-error text-sm'>
+                    {error.message}
+                </div>
+            ))}
+        </div>
+    )
+}

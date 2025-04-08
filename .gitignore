@@ -13,6 +13,8 @@
 /prisma/db.sqlite-journal
 db.sqlite
 
+foodorganizer-docker-db/**
+
 # next.js
 /.next/
 /out/

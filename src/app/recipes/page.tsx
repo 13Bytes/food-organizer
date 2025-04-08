@@ -42,22 +42,22 @@ export default function Home() {
                                             <div className="flex min-w-0 gap-x-4">
                                                 <Image
                                                     src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
-                                                    className="size-12 flex-none rounded-full bg-gray-50"
+                                                    className="size-12 flex-none rounded-full bg-base-200"
                                                     alt="Image"
                                                     width={48}
                                                     height={48}
                                                 />
                                             </div>
                                             <div className="min-w-0 flex-auto">
-                                                <p className="text-sm/6 font-semibold text-gray-900">{recipe.name}</p>
-                                                <p className="mt-1 truncate text-xs/5 text-gray-500">{recipe.description}</p>
+                                                <p className="text-sm/6 font-semibold text-base-content/95">{recipe.name}</p>
+                                                <p className="mt-1 truncate text-xs/5 text-base-content/60">{recipe.description}</p>
                                             </div>
                                             <div className="hidden shrink-0 sm:flex sm:flex-col sm:items-end">
-                                                <p className="text-sm/6 text-gray-900">{recipe.totalTimeMin}min</p>
+                                                <p className="text-sm/6 text-base-content/95">{recipe.totalTimeMin}min</p>
                                                 <div className="mt-1 flex items-center gap-x-1.5">
                                                     <div className="inline-grid *:[grid-area:1/1]">
                                                         <div className="status status-success"></div>
-                                                    </div> <p className="text-xs/5 text-gray-500">This week</p>
+                                                    </div> <p className="text-xs/5 text-base-content/60">This week</p>
                                                 </div>
                                             </div>
                                         </div>
