@@ -6,7 +6,6 @@ export default function TextField({ label }: { label: string }) {
     const field = useFieldContext<string>()
 
     const errors = useStore(field.store, (state) => state.meta.errors as {code: string, message: string}[])
-    console.log(errors)
 
     return (
         <div className='my-2'>

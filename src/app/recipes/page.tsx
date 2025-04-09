@@ -1,12 +1,20 @@
 "use client";
-import Link from "next/link";
+import { PlusCircleIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
-
+import Link from "next/link";
 import { useState } from "react";
 import { type RouterOutputs, api } from "~/trpc/react";
 
 type Recipe = RouterOutputs['recipes']['getAllRecipes'];
 
+function AddRecipeButton() {
+    return (<div className="toast toast-end">
+        <Link href="/recipes/new" className="btn btn-circle btn-xl btn-soft">
+            <PlusCircleIcon className="h-14 w-14" />
+        </Link>
+    </div>
+    )
+}
 
 export default function Home() {
     // const [recipes, setRecipes] = useState<Recipe>()
@@ -67,6 +75,7 @@ export default function Home() {
                         </ul>
                     </div>
                 </div>
+                < AddRecipeButton />
             </>
         )
     }

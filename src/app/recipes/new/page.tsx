@@ -40,14 +40,15 @@ export default function New() {
     })
 
     return (
+        <div className="bg-base-200 rounded-box border border-base-300 p-4">
         <form
             onSubmit={(e) => {
                 e.preventDefault()
                 e.stopPropagation()
                 void form.handleSubmit()
             }}
-        >
-            <h1 className="text-4xl my-2">Recipe</h1>
+            >
+            <h1 className="text-4xl mb-5">Recipe</h1>
             <form.AppField name="name">
                 {(field) => <field.TextField label="Name" />}
             </form.AppField>
@@ -58,15 +59,16 @@ export default function New() {
                 {(field) => <field.SliderField label="Number of Servings" min={1} max={10} />}
             </form.AppField>
             <form.AppField name="totalTimeMin">
-                {(field) => <field.NumberField label="totalTimeMin" min={0} />}
+                {(field) => <field.NumberField label="Time of Preparation [min]" min={0} />}
             </form.AppField>
             <form.AppField name="instructions">
-                {(field) => <field.TextField label="Instructions" />}
+                {(field) => <field.RichTextField label="Instructions" />}
             </form.AppField>
 
             <form.AppForm>
                 <form.SubscribeButton label="Submit" />
             </form.AppForm>
         </form>
+            </div>
     );
 }
