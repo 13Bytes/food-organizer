@@ -25,7 +25,7 @@ export default function Home() {
         return recipe.name.toLowerCase().includes(search) || recipe.description.toLowerCase().includes(search)
     })
     if (recipes?.length === 0)
-        return <div className="mt-20 text-lg justify-self-center">No recipes found - create some!</div>
+        return <><div className="mt-20 text-lg justify-self-center">No recipes found - create some!</div><AddRecipeButton /></>
     if (!recipes)
         return <div className="justify-self-center mt-20"><span className="loading loading-dots loading-xl"></span></div>
     else {
@@ -44,9 +44,9 @@ export default function Home() {
                     <div className="container flex grow flex-row items-center justify-center gap-12">
                         <ul>
                             {displayedRecipes?.map((recipe) => (
-                                <li key={recipe.id} className="fley justify-between gap-x-6 py-5">
+                                <li key={recipe.id} className="flex grow justify-between gap-x-6 py-2">
                                     <Link href={`/recipes/${recipe.id}`}>
-                                        <div className="flex gap-x-4">
+                                        <div className="flex grow gap-x-4 bg-base-200 rounded-box border border-base-300 p-4">
                                             <div className="flex min-w-0 gap-x-4">
                                                 <Image
                                                     src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"

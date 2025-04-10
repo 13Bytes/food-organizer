@@ -1,4 +1,5 @@
 import { recipesRouter } from "~/server/api/routers/recipes";
+import { foodItemRouter } from "~/server/api/routers/foodItems";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -7,7 +8,8 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-  recipes: recipesRouter
+  recipes: recipesRouter,
+  foodItems: foodItemRouter,
 });
 
 // export type definition of API

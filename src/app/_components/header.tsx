@@ -6,6 +6,7 @@ import { SignInOutButton } from "./signInOutButton";
 export function Header() {
     const MenuItems = () => <>
         <li><Link href={"/recipes"}>Recipes</Link></li>
+        <li><Link href={"/ingredients"}>Ingredients</Link></li>
         <li><Link href={"/group"}>Your Group</Link></li>
     </>
     return (

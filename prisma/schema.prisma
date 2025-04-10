@@ -20,6 +20,7 @@ model Group {
     users       User[]
     recipes     Recipe[]
     groceryList ListFoodItem[]
+    foodItems   FoodItem[]
 }
 
 model FoodItem {
@@ -31,15 +32,18 @@ model FoodItem {
     multiples   Float // which can be bought
     listItems   ListFoodItem[]
     recipeItems RecipeFoodItem[]
+    group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    //
+    groupId     String
 }
 
 model ListFoodItem {
-    id         String   @id @default(cuid())
+    id         String    @id @default(cuid())
     quantity   Float?
-    bought     Boolean @default(false)
+    bought     Boolean   @default(false)
     deadline   DateTime?
-    group      Group    @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
-    foodItem   FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+    group      Group     @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+    foodItem   FoodItem  @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
     recipes    Recipe[]
     //
     foodItemId String
@@ -48,12 +52,13 @@ model ListFoodItem {
 
 model RecipeFoodItem {
     id                 String   @id @default(cuid())
-    recipeId           String
-    foodItemId         String
-    quantityPerServing Float
-    details            String?
     recipe             Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
     foodItem           FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+    quantityPerServing Float
+    details            String?
+    //
+    recipeId           String
+    foodItemId         String
 }
 
 model Recipe {
@@ -98,7 +103,6 @@ model User {
 
 model Account {
     id                       String  @id @default(cuid())
-    userId                   String
     type                     String
     provider                 String
     providerAccountId        String
@@ -111,6 +115,8 @@ model Account {
     session_state            String?
     user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
     refresh_token_expires_in Int?
+    //
+    userId                   String
 
     @@unique([provider, providerAccountId])
 }
@@ -118,9 +124,10 @@ model Account {
 model Session {
     id           String   @id @default(cuid())
     sessionToken String   @unique
-    userId       String
     expires      DateTime
     user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    //
+    userId       String
 }
 
 model VerificationToken {
