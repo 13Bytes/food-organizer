@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useFieldContext } from '~/server/forms/forms'
 
-export default function NumberField({ label, min, max  }: { label: string,  min?: number, max?: number  }) {
+export default function NumberField({ label, min, max, step  }: { label: string,  min?: number, max?: number, step?: number }) {
     const field = useFieldContext<number>()
 
     const errors = useStore(field.store, (state) => state.meta.errors as {code: string, message: string}[])
@@ -13,7 +13,7 @@ export default function NumberField({ label, min, max  }: { label: string,  min?
                 <input
                     type="number"
                     className="input"
-                    min={min} max={max}
+                    min={min} max={max} step={step ?? 1} 
                     title={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}

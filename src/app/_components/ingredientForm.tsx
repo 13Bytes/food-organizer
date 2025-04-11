@@ -1,21 +1,22 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
-import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
-import Image from "next/image";
-import type { zIdType } from "~/types/generalZod";
-import { randomUUID } from "crypto";
-import { ChartPieIcon } from "@heroicons/react/24/outline";
 import { formOptions } from "@tanstack/react-form";
+import { useEffect, useMemo } from "react";
 import { useAppForm } from "~/server/forms/forms";
-import { zFoodItem } from "~/types/validators";
-import { z } from "zod";
+import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
+import type { zIdType } from "~/types/generalZod";
 
 
 type FoodItem = RouterOutputs["foodItems"]["getFoodItem"]
 type CreateFoodItemRequest = RouterInputs["foodItems"]["createFoodItem"]
 
 
-export default function IngredientForm(props: { id?: zIdType, initialData?: FoodItem }) {
+export default function IngredientForm(props:
+    {
+        id?: zIdType,
+        initialData?: FoodItem,
+        finishAction?: () => void,
+        deleteAction?: (id:zIdType) => void
+    }) {
     const hasNoId = (!props.id)
     const apiUtils = api.useUtils();
 
@@ -28,20 +29,23 @@ export default function IngredientForm(props: { id?: zIdType, initialData?: Food
         description: props.initialData?.description ?? "",
         unit: props.initialData?.unit ?? "",
         multiples: props.initialData?.multiples ?? 1,
-    } 
-    console.log("initialData", props.id)
+    }
 
     const formOpts = formOptions({
         defaultValues: initialData,
         onSubmit: async ({ value }: { value: CreateFoodItemRequest }) => {
-            await createFoodItem.mutateAsync({...value, id: props.id});
-            void apiUtils.foodItems.invalidate()
+            await createFoodItem.mutateAsync({ ...value, id: props.id })
+            await apiUtils.foodItems.invalidate()
+            props.finishAction?.()
         },
     })
     const form = useAppForm({
         ...formOpts
     })
 
+    useEffect(() => {
+        form.reset()
+    },[form, props.id])
 
     return (
         <form
@@ -61,7 +65,7 @@ export default function IngredientForm(props: { id?: zIdType, initialData?: Food
                 {(field) => <field.TextField label="Description" />}
             </form.AppField>
             <form.AppField name="multiples">
-                {(field) => <field.NumberField label="Buyable in packs of" min={0} />}
+                {(field) => <field.NumberField label="Buyable in packs of" min={0} step={0.1} />}
             </form.AppField>
             <form.AppField name="unit">
                 {(field) => <field.TextField label="Unit" placeholder="Can, Bag, Pack, Unit, ..." />}
@@ -71,6 +75,11 @@ export default function IngredientForm(props: { id?: zIdType, initialData?: Food
             <form.AppForm>
                 <form.SubscribeButton label="Submit" />
             </form.AppForm>
+            {!hasNoId && props.deleteAction &&
+                <form.AppForm>
+                    <button className="btn btn-warning btn-xs btn-outline mt-2 absolute right-3" onClick={(e) => { e.preventDefault(); props.deleteAction!(props.id!) }}>delete</button>
+                </form.AppForm>
+            }
         </form>
     );
 }
