@@ -1,11 +1,10 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type RouterOutputs } from "~/trpc/react";
-import Image from "next/image";
+import type { zIdType } from "~/types/generalZod";
+import AddButton from "../_components/addButton";
 import IngredientCard from "../_components/ingredientCard";
 import IngredientForm from "../_components/ingredientForm";
-import type { zIdType } from "~/types/generalZod";
-import { PlusCircleIcon } from "@heroicons/react/24/outline";
 
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 
@@ -18,29 +17,26 @@ export default function FoodItems() {
 
 
     useEffect(() => {
-        if (editModalInitial.open) { 
+        if (editModalInitial.open) {
             modalRef.current?.showModal()
         }
-        else{
+        else {
             modalRef.current?.close();
         }
     }, [editModalInitial, modalRef])
 
     const closeEditModal = () => {
-        setEditModalInitial(state => ({ ...state, open: false }) )
+        setEditModalInitial(state => ({ ...state, open: false }))
     }
 
     const deleteAction = async (id: zIdType) => {
         closeEditModal()
-        await deleteFoodItem.mutateAsync({ id });
-        await apiUtils.foodItems.invalidate();
+        deleteFoodItem.mutate({ id }, {
+            onSettled: () => {
+                void apiUtils.foodItems.invalidate()
+            }
+        })
     }
-
-    const AddButton = () => <div className="toast toast-end">
-        <button onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })} className="btn btn-circle btn-xl btn-soft">
-            <PlusCircleIcon className="h-14 w-14" />
-        </button>
-    </div>
 
     if (getFoodItemsLoading) {
         return <div className="justify-self-center mt-20"><span className="loading loading-dots loading-xl"></span></div>
@@ -50,14 +46,14 @@ export default function FoodItems() {
             <div className="flex flex-col gap-3">
                 <div className="container flex grow flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
                     {getFoodItems?.map((item) => (
-                        <div key={item.id} onClick={() => setEditModalInitial({ initialData:item, id: item.id, open:true })}>
+                        <div key={item.id} onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}>
                             <IngredientCard id={item.id} initialData={item} />
                         </div>
                     ))}
                 </div>
             </div>
 
-            <AddButton />
+            <AddButton onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })}/>
 
             <dialog ref={modalRef} className="modal">
                 <div className="modal-box">

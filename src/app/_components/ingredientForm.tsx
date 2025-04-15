@@ -33,10 +33,13 @@ export default function IngredientForm(props:
 
     const formOpts = formOptions({
         defaultValues: initialData,
-        onSubmit: async ({ value }: { value: CreateFoodItemRequest }) => {
-            await createFoodItem.mutateAsync({ ...value, id: props.id })
-            await apiUtils.foodItems.invalidate()
-            props.finishAction?.()
+        onSubmit: ({ value }: { value: CreateFoodItemRequest }) => {
+            createFoodItem.mutate({ ...value, id: props.id }, {
+                onSettled:  () => {
+                    void apiUtils.foodItems.invalidate()
+                    props.finishAction?.()
+                }
+            })            
         },
     })
     const form = useAppForm({

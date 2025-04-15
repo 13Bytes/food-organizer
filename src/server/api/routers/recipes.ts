@@ -42,6 +42,36 @@ export const recipesRouter = createTRPCRouter({
       })
     }),
 
+    updateRecipeItem: protectedProcedure
+    .input(z.object({ id: zId.optional(), recipeId: zId, foodItem: zId, quantityPerServing: z.number().nonnegative(), details: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if(!!input.id){
+        // If id is provided, update the food item
+        return ctx.db.recipeFoodItem.update({
+          where: {
+            id: input.id,
+            recipe: { groupId: ctx.session.user.groupId }
+          },
+          data: {
+            foodItem: { connect: { id: input.foodItem } },
+            quantityPerServing: input.quantityPerServing,
+            details: input.details,
+          }
+        })
+      }
+      else{
+        return ctx.db.recipeFoodItem.create({
+          data: {
+            recipe: { connect: { id: input.recipeId } },
+            foodItem: { connect: { id: input.foodItem } },
+            quantityPerServing: input.quantityPerServing,
+            details: input.details,
+          }
+        });
+      }
+    }),
+
+
   getAllRecipes: protectedProcedure
     .query(async ({ ctx }) => {
       return ctx.db.recipe.findMany({
