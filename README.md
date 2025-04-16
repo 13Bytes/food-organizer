@@ -1,3 +1,13 @@
+# Food Organizer
+> TDDD27 Advanced Web Programming 
+## Open ToDos
+- [ ] 
+### Optional 
+- [ ] send reminders (e.g. SMS) to all participants
+- [ ] user-user interaction?  - collaborative editing?
+
+
+
 # Functional and technological specification
 (Submission for April 11)
 

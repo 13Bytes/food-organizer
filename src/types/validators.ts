@@ -1,23 +1,39 @@
 import { group } from "console";
-import {z} from "zod"
-import {zId} from "~/types/generalZod"
+import { z } from "zod"
+import { zId, zObjId } from "~/types/generalZod"
 
 
 export const zRecipeFoodItem = z.object({
-    id: zId,
-    recipeId: zId,
-    foodItemId: zId,
-    quantityPerServing: z.number(),
-    details: z.string().optional(),
+  id: zId,
+  recipeId: zId,
+  foodItemId: zId,
+  quantityPerServing: z.number(),
+  details: z.string().optional(),
 })
 export type zRecipeFoodItemType = z.infer<typeof zRecipeFoodItem>;
 
 export const zFoodItem = z.object({
-    id: zId.optional(),
-    name: z.string(),
-    details: z.string().optional(),
-    description: z.string().optional(),
-    unit: z.string(),
-    multiples: z.number().default(0),
-  });
+  id: zId.optional(),
+  name: z.string(),
+  details: z.string().optional(),
+  description: z.string().optional(),
+  unit: z.string(),
+  multiples: z.number().default(0),
+});
 export type zFoodItemType = z.infer<typeof zFoodItem>
+
+export const zCreateRecipe = z.object({
+  name: z.string().min(3, { message: "Name is required" }),
+  description: z.string(),
+  servings: z.number().multipleOf(1).min(1, { message: "Number of servings must be at least one" }),
+  totalTimeMin: z.number().nonnegative(),
+  instructions: z.string(),
+  recipeItems: z.array(z.object({
+    foodItemId: zId,
+    quantityPerServing: z.number().nonnegative(),
+    details: z.string()
+  }))
+})
+export type zCreateRecipeType = z.infer<typeof zCreateRecipe>
+export const zRecipe = zCreateRecipe.merge(zObjId)
+export type zRecipeType = z.infer<typeof zRecipe>

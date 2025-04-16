@@ -1,7 +1,7 @@
 import { useStore } from '@tanstack/react-form'
 import { useFieldContext } from '~/server/forms/forms'
 
-export default function SliderField({ label, min, max }: { label: string, min: number, max: number }) {
+export default function SliderField({ label, min, max, step }: { label: string, min: number, max: number, step?: number }) {
     const field = useFieldContext<number>()
 
     const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
@@ -14,7 +14,7 @@ export default function SliderField({ label, min, max }: { label: string, min: n
                     <input
                         type="number"
                         className="input input-ghost input-sm w-20"
-                        min={min} max={max}
+                        min={min} max={max} step={step ?? 1}
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.valueAsNumber)}
@@ -23,7 +23,7 @@ export default function SliderField({ label, min, max }: { label: string, min: n
                 <input
                     type="range"
                     className="range"
-                    min={min} max={max}
+                    min={min} max={max} step={step ?? 1}
                     title={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}

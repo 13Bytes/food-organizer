@@ -6,9 +6,9 @@ import dynamic from 'next/dynamic';
 
 export const { fieldContext, useFieldContext, formContext, useFormContext } = createFormHookContexts()
 
-
 const TextField = dynamic(() => import('~/app/_components/forms/textField'))
 const NumberField = dynamic(() => import('~/app/_components/forms/numberField'))
+const SelectorField = dynamic(() => import('~/app/_components/forms/selectorField'))
 const SliderField = dynamic(() => import('~/app/_components/forms/sliderField'))
 const RichTextField = dynamic(() => import('~/app/_components/forms/richTextField'))
 
@@ -22,11 +22,13 @@ function SubscribeButton({ label }: { label: string }) {
     )
 }
 
+
 export const { useAppForm, withForm } = createFormHook({
     fieldComponents: {
         TextField,
         RichTextField,
         NumberField,
+        SelectorField,
         SliderField
     },
     formComponents: {

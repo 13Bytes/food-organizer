@@ -6,6 +6,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { zId } from "~/types/generalZod";
+import { zCreateRecipe, zFoodItem } from "~/types/validators";
 
 export const recipesRouter = createTRPCRouter({
   getRecipe: protectedProcedure
@@ -42,10 +43,38 @@ export const recipesRouter = createTRPCRouter({
       })
     }),
 
-    updateRecipeItem: protectedProcedure
-    .input(z.object({ id: zId.optional(), recipeId: zId, foodItem: zId, quantityPerServing: z.number().nonnegative(), details: z.string() }))
+  createRecipe: protectedProcedure
+    .input(zCreateRecipe)
     .mutation(async ({ ctx, input }) => {
-      if(!!input.id){
+      return await ctx.db.recipe.create({
+        data: {
+          name: input.name,
+          description: input.description,
+          instructions: input.instructions,
+          totalTimeMin: input.totalTimeMin,
+          servings: input.servings,
+          group: { connect: { id: ctx.session.user.groupId } },
+          recipeItems: {
+            create: input.recipeItems.map((item) => ({
+              foodItem: { connect: { id: item.foodItemId } },
+              quantityPerServing: item.quantityPerServing,
+              details: item.details,
+            }))
+          }
+        }
+      })
+    }),
+
+  updateRecipeItem: protectedProcedure
+    .input(z.object({
+      id: zId.optional(),
+      recipeId: zId,
+      foodItem: zId,
+      quantityPerServing: z.number().nonnegative(),
+      details: z.string()
+    }))
+    .mutation(async ({ ctx, input }) => {
+      if (!!input.id) {
         // If id is provided, update the food item
         return ctx.db.recipeFoodItem.update({
           where: {
@@ -59,7 +88,7 @@ export const recipesRouter = createTRPCRouter({
           }
         })
       }
-      else{
+      else {
         return ctx.db.recipeFoodItem.create({
           data: {
             recipe: { connect: { id: input.recipeId } },
