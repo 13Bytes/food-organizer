@@ -1,18 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { api, type RouterInputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import AddButton from "./addButton";
 
 type UpdateRecipeItem = RouterInputs["recipes"]["updateRecipeItem"]
 
-
 export function RecipeItemSelector(props: { id: zIdType }) {
     const apiUtils = api.useUtils()
     const allRecipeItems = api.recipes.getRecipeItems.useQuery({ recipeId: props.id }, { enabled: !!props.id });
-    const allFoodItems = api.foodItems.getAllFoodItems.useQuery();
 
     const updateRecipeItem = api.recipes.updateRecipeItem.useMutation()
 
@@ -52,56 +50,6 @@ export function RecipeItemSelector(props: { id: zIdType }) {
         })
     }
 
-    const EditableRow = (props: {id?: zIdType}) => {
-        if(editRow== undefined){
-            return <tr key={props.id}></tr>
-        }
-        const id = props.id ?? "newEntrey"
-            return (
-                <tr key={id}>
-                    <td>
-                        <div className="flex items-center gap-3">
-                            {allFoodItems.data != undefined &&
-                                <div>
-                                    <select value={editRow.foodItem ?? "fallback"}
-                                        onChange={e => setEditRow({ ...editRow, foodItem: e.target.value })}
-                                        className="select">
-                                        <option disabled={true} value={"fallback"}>Pick a ingredient</option>
-                                        {allFoodItems.data?.map((foodItem) => (
-                                            <option key={foodItem.id} value={foodItem.id}>{foodItem.name} {foodItem.details && `(${foodItem.details})`}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            }
-                            {allFoodItems.data == undefined &&
-                                <div className="skeleton h-10 w-40"></div>
-                            }
-                        </div>
-                    </td>
-                    <td>
-                        <input
-                            type="number"
-                            className="input w-24"
-                            min={0} step={0.1}
-                            value={editRow?.quantityPerServing}
-                            onChange={e => setEditRow({ ...editRow, quantityPerServing: e.target.valueAsNumber })}
-                        />
-                    </td>
-                    <td>
-                        <input
-                            className="input"
-                            value={editRow?.details}
-                            onChange={e => setEditRow({ ...editRow, details: e.target.value })}
-                        />
-                    </td>
-                    <th className=''>
-                        <button className="btn btn-outline mr-1" onClick={() => saveChange()}>save</button>
-                        <button className="btn btn-outline btn-warning btn-xs">delete todo</button>
-                    </th>
-                </tr>
-            )
-    }
-
     return (
         <>
             <div className="overflow-x-auto">
@@ -118,7 +66,13 @@ export function RecipeItemSelector(props: { id: zIdType }) {
                         {allRecipeItems.data?.map((item) => {
                             if (editRow?.id === item.id) {
                                 return (
-                                    < EditableRow key={item.id} id={item.id} />
+                                    < EditableRow
+                                        key={item.id}
+                                        id={item.id}
+                                        editRow={editRow}
+                                        setEditRow={setEditRow}
+                                        saveChange={saveChange}
+                                    />
                                 )
                             }
                             else {
@@ -145,11 +99,74 @@ export function RecipeItemSelector(props: { id: zIdType }) {
                                 )
                             }
                         })}
-                        {editRow != undefined && editRow.id==undefined && <EditableRow/>}
+                        {editRow != undefined && editRow.id == undefined &&
+                            <EditableRow
+                                editRow={editRow}
+                                setEditRow={setEditRow}
+                                saveChange={saveChange}
+                            />
+                        }
                     </tbody>
                 </table>
             </div>
             <AddButton onClick={() => { handleEdit() }} />
         </>
+    )
+}
+
+const EditableRow = (props: {
+    id?: zIdType,
+    editRow: UpdateRecipeItem | undefined,
+    setEditRow: Dispatch<SetStateAction<UpdateRecipeItem | undefined>>
+    saveChange: () => void
+}) => {
+    const { editRow, setEditRow, saveChange } = props
+    const allFoodItems = api.foodItems.getAllFoodItems.useQuery();
+    if (editRow == undefined) {
+        return <tr key={props.id}></tr>
+    }
+    const id = props.id ?? "newEntrey"
+    return (
+        <tr key={id}>
+            <td>
+                <div className="flex items-center gap-3">
+                    {allFoodItems.data != undefined &&
+                        <div>
+                            <select value={editRow.foodItem ?? "fallback"}
+                                onChange={e => setEditRow({ ...editRow, foodItem: e.target.value })}
+                                className="select">
+                                <option disabled={true} value={"fallback"}>Pick a ingredient</option>
+                                {allFoodItems.data?.map((foodItem) => (
+                                    <option key={foodItem.id} value={foodItem.id}>{foodItem.name} {foodItem.details && `(${foodItem.details})`}</option>
+                                ))}
+                            </select>
+                        </div>
+                    }
+                    {allFoodItems.data == undefined &&
+                        <div className="skeleton h-10 w-40"></div>
+                    }
+                </div>
+            </td>
+            <td>
+                <input
+                    type="number"
+                    className="input w-24"
+                    min={0} step={0.1}
+                    value={editRow?.quantityPerServing}
+                    onChange={e => setEditRow({ ...editRow, quantityPerServing: e.target.valueAsNumber })}
+                />
+            </td>
+            <td>
+                <input
+                    className="input"
+                    value={editRow?.details}
+                    onChange={e => setEditRow({ ...editRow, details: e.target.value })}
+                />
+            </td>
+            <th className=''>
+                <button className="btn btn-outline mr-1" onClick={() => saveChange()}>save</button>
+                <button className="btn btn-outline btn-warning btn-xs">delete todo</button>
+            </th>
+        </tr>
     )
 }

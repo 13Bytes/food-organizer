@@ -46,7 +46,11 @@ export default function FoodItems() {
             <div className="flex flex-col gap-3">
                 <div className="container flex grow flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
                     {getFoodItems?.map((item) => (
-                        <div key={item.id} onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}>
+                        <div
+                         key={item.id}
+                         onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
+                         className="cursor-pointer"
+                         >
                             <IngredientCard id={item.id} initialData={item} />
                         </div>
                     ))}
