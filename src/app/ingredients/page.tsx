@@ -5,6 +5,7 @@ import type { zIdType } from "~/types/generalZod";
 import AddButton from "../_components/addButton";
 import IngredientCard from "../_components/ingredientCard";
 import IngredientForm from "../_components/ingredientForm";
+import LoadingIndicator from "../_components/loadingIndicator";
 
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 
@@ -39,7 +40,7 @@ export default function FoodItems() {
     }
 
     if (getFoodItemsLoading) {
-        return <div className="justify-self-center mt-20"><span className="loading loading-dots loading-xl"></span></div>
+        return <LoadingIndicator />
     }
     return (
         <>

@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { api, HydrateClient } from "~/trpc/server";
 import type { RouterOutputs } from "~/trpc/react";
+import Link from 'next/link'
+import { PencilSquareIcon } from "@heroicons/react/20/solid";
 
 type Recipe = RouterOutputs["recipes"]["getRecipe"];
 
@@ -22,7 +24,13 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
                         />
                     </figure>}
                     <div className="card-body">
-                        <h1 className="card-title text-3xl font-bold">{recipe.name}</h1>
+                        <div className="flex glex-row justify-between">
+                            <h1 className="card-title text-3xl font-bold">{recipe.name}</h1>
+                            <Link href={`/recipes/${id}/edit`} type="button" className="btn btn-neutral btn-outline">
+                                <PencilSquareIcon className="h-6 w-6" />
+                                Edit
+                            </Link>
+                        </div>
                         <p className="text-gray-600">{recipe.description}</p>
                         <div className="mt-4">
                             <h2 className="text-xl font-semibold">Details</h2>

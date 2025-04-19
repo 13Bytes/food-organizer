@@ -6,6 +6,8 @@ import { useState } from "react";
 import { type RouterOutputs, api } from "~/trpc/react";
 import AddButton from "../_components/addButton";
 import { useRouter } from 'next/navigation'
+import LoadingIndicator from "../_components/loadingIndicator";
+import RecipeCard from "../_components/recipeCard";
 
 type Recipe = RouterOutputs['recipes']['getAllRecipes'];
 
@@ -24,11 +26,11 @@ export default function Home() {
     if (recipes?.length === 0)
         return <><div className="mt-20 text-lg justify-self-center">No recipes found - create some!</div><AddRecipeButton /></>
     if (!recipes)
-        return <div className="justify-self-center mt-20"><span className="loading loading-dots loading-xl"></span></div>
+        return <LoadingIndicator />
     else {
         return (
             <>
-                <div className="flex grow flex-row justify-center md:justify-end">
+                <div className="flex grow flex-row justify-center md:justify-end mb-3">
                     <input
                         type="text"
                         placeholder="Search"
@@ -37,41 +39,11 @@ export default function Home() {
                         onChange={(e) => setSearchString(e.target.value)}
                     />
                 </div>
-                <div className="flex flex-col gap 3">
-                    <div className="container flex grow flex-row items-center justify-center gap-12">
-                        <ul>
+                    <div className="flex flex-row items-center justify-center gap-x-6 gap-y-4 flex-wrap">
                             {displayedRecipes?.map((recipe) => (
-                                <li key={recipe.id} className="flex grow justify-between gap-x-6 py-2">
-                                    <Link href={`/recipes/${recipe.id}`}>
-                                        <div className="flex grow gap-x-4 bg-base-200 rounded-box border border-base-300 p-4">
-                                            <div className="flex min-w-0 gap-x-4">
-                                                <Image
-                                                    src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
-                                                    className="size-12 flex-none rounded-full bg-base-200"
-                                                    alt="Image"
-                                                    width={48}
-                                                    height={48}
-                                                />
-                                            </div>
-                                            <div className="min-w-0 flex-auto">
-                                                <p className="text-sm/6 font-semibold text-base-content/95">{recipe.name}</p>
-                                                <p className="mt-1 truncate text-xs/5 text-base-content/60">{recipe.description}</p>
-                                            </div>
-                                            <div className="hidden shrink-0 sm:flex sm:flex-col sm:items-end">
-                                                <p className="text-sm/6 text-base-content/95">{recipe.totalTimeMin}min</p>
-                                                <div className="mt-1 flex items-center gap-x-1.5">
-                                                    <div className="inline-grid *:[grid-area:1/1]">
-                                                        <div className="status status-success"></div>
-                                                    </div> <p className="text-xs/5 text-base-content/60">This week</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                </li>
+                                <RecipeCard key={recipe.id} data={recipe} />
                             ))}
-                        </ul>
                     </div>
-                </div>
                 < AddRecipeButton />
             </>
         )

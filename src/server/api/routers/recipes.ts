@@ -6,7 +6,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { zId } from "~/types/generalZod";
-import { zCreateRecipe, zFoodItem } from "~/types/validators";
+import { zCreateRecipe, zFoodItem, zRecipe } from "~/types/validators";
 
 export const recipesRouter = createTRPCRouter({
   getRecipe: protectedProcedure
@@ -62,6 +62,39 @@ export const recipesRouter = createTRPCRouter({
             }))
           }
         }
+      })
+    }),
+
+  updateRecipe: protectedProcedure
+    .input(zRecipe)
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.$transaction(async (tx) => {
+        await tx.recipeFoodItem.deleteMany({
+          where: {
+            recipeId: input.id,
+            recipe: { groupId: ctx.session.user.groupId }
+          }
+        })
+        return await tx.recipe.update({
+          where: {
+            id: input.id,
+            groupId: ctx.session.user.groupId
+          },
+          data: {
+            name: input.name,
+            description: input.description,
+            instructions: input.instructions,
+            totalTimeMin: input.totalTimeMin,
+            servings: input.servings,
+            recipeItems: {
+              create: input.recipeItems.map((item) => ({
+                foodItem: { connect: { id: item.foodItemId } },
+                quantityPerServing: item.quantityPerServing,
+                details: item.details,
+              }))
+            }
+          }
+        })
       })
     }),
 
