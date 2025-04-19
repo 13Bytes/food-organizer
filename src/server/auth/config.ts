@@ -51,7 +51,7 @@ export const authConfig = {
       },
       async authorize(credentials, req) {
         // just for development
-        const user = { id: "1", name: 'J Smith', email: 'jsmith@example.com', groupId: "cm9agi3ty0000yhcw9uv4fndb" }
+        const user = { id: "cm9obwh5r0000yh38jraq583y", name: 'Louis', email: 'coding@13bytes.de', groupId: "cm9agi3ty0000yhcw9uv4fndb" }
         if (user) {
           return user
         }
