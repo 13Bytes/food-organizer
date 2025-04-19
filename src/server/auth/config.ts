@@ -51,10 +51,11 @@ export const authConfig = {
       },
       async authorize(credentials, req) {
         // just for development
-        const user = { id: "cm9obwh5r0000yh38jraq583y", name: 'Louis', email: 'coding@13bytes.de', groupId: "cm9agi3ty0000yhcw9uv4fndb" }
+        const user = { id: "cm9oe7lgq0001yh2gyuafthx6", name: 'Louis', email: 'coding@13bytes.de', groupId: "cm9oe7en50000yh2g8n7wgkvx" }
         if (user) {
           return user
         }
+        
         // Return null if user data could not be retrieved
         return null
       }

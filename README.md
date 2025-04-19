@@ -1,7 +1,8 @@
 # Food Organizer
 > TDDD27 Advanced Web Programming 
 ## Open ToDos
-- [ ] 
+- [ ] Kategory of recipes
+- [ ] in calendar: different colors for different time-segments (breakfast, lunch, dinner)
 ### Optional 
 - [ ] send reminders (e.g. SMS) to all participants
 - [ ] user-user interaction?  - collaborative editing?

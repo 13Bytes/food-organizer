@@ -2,6 +2,7 @@ import { recipesRouter } from "~/server/api/routers/recipes";
 import { foodItemRouter } from "~/server/api/routers/foodItems";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { userRouter } from "./routers/user";
+import { mealRouter } from "./routers/mealRouter";
 
 /**
  * This is the primary router for your server.
@@ -12,6 +13,7 @@ export const appRouter = createTRPCRouter({
   recipes: recipesRouter,
   foodItems: foodItemRouter,
   users: userRouter,
+  meals: mealRouter
 });
 
 // export type definition of API
