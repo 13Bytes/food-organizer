@@ -11,6 +11,7 @@ const NumberField = dynamic(() => import('~/app/_components/forms/numberField'))
 const SelectorField = dynamic(() => import('~/app/_components/forms/selectorField'))
 const SliderField = dynamic(() => import('~/app/_components/forms/sliderField'))
 const RichTextField = dynamic(() => import('~/app/_components/forms/richTextField'))
+const DateTimeField = dynamic(() => import('~/app/_components/forms/datetimeField'))
 
 
 function SubscribeButton({ label }: { label: string }) {
@@ -29,7 +30,8 @@ export const { useAppForm, withForm } = createFormHook({
         RichTextField,
         NumberField,
         SelectorField,
-        SliderField
+        SliderField,
+        DateTimeField
     },
     formComponents: {
         SubscribeButton,

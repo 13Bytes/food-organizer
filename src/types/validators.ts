@@ -1,6 +1,6 @@
 import { group } from "console";
 import { z } from "zod"
-import { zId, zObjId } from "~/types/generalZod"
+import { zId, zIdWithMessage, zObjId } from "~/types/generalZod"
 
 
 export const zRecipeFoodItem = z.object({
@@ -37,3 +37,12 @@ export const zCreateRecipe = z.object({
 export type zCreateRecipeType = z.infer<typeof zCreateRecipe>
 export const zRecipe = zCreateRecipe.merge(zObjId)
 export type zRecipeType = z.infer<typeof zRecipe>
+
+
+export const zUpsertMeal = z.object({
+  id: zId.optional(),
+  recipeId: zIdWithMessage("Recipe is required"),
+  servings: z.number().min(1).max(20),
+  datetime: z.coerce.date(),
+})
+export type zUpsertMealType = z.infer<typeof zUpsertMeal>
