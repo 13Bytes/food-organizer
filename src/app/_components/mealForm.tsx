@@ -21,8 +21,8 @@ export default function MealForm(props:
     const hasNoId = (!props.id)
     const apiUtils = api.useUtils();
 
-    const createMeal = api.meals.upsertMeal.useMutation();
     const allRecipes = api.recipes.getAllRecipes.useQuery();
+    const createMeal = api.meals.upsertMeal.useMutation();
 
     const initialData = {
         servings: props.initialData?.servings ?? 2,
@@ -63,18 +63,13 @@ export default function MealForm(props:
             <form.AppField name="datetime">
                 {(field) => <field.DateTimeField label="Date and Time" />}
             </form.AppField>
-            {allRecipes.data == undefined && (
-                <div className="skeleton h-10 w-40"></div>
-            )}
-            {allRecipes.data != undefined && (
                 <form.AppField name="recipeId">
                     {(field) => <field.SelectorField defaultSelectionText="Select Recipe"
-                        options={allRecipes.data.map((item) => ({
+                        options={(allRecipes.data ?? []).map((item) => ({
                             id: item.id,
                             label: `${item.name}`,
                         }))} />}
                 </form.AppField>
-            )}
             <form.AppField name="servings">
                 {(field) => <field.SliderField label="Servings" min={0} step={1} max={20} />}
             </form.AppField>

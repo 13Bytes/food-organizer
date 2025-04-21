@@ -43,7 +43,6 @@ export default function EditRecipe(params: { id?: zIdType }) {
     const onSettled = (data: UpdatedRecipe | CreatedRecipe | undefined) => {
         if (data) {
             void trpc.recipes.invalidate();
-            console.log("Router called", data.id )
             router.push(`/recipes/${data.id}`)
         }
     }

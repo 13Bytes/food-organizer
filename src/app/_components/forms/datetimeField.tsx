@@ -8,7 +8,6 @@ export default function DateTimeField(props: { label?: string, placeholder?: str
 
     const errors = useStore(field.store, (state) => state.meta.errors as {code: string, message: string}[])
 
-    console.log("DateTimeField", field.state.value, errors)
     const value = dayjs(field.state.value).format("YYYY-MM-DDTHH:mm")
     return (
         <div className='my-2'>
