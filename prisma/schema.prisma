@@ -14,13 +14,13 @@ datasource db {
 }
 
 model Group {
-    id          String         @id @default(cuid())
-    name        String
-    description String
-    users       User[]
-    recipes     Recipe[]
-    groceryList ListFoodItem[]
-    foodItems   FoodItem[]
+    id              String           @id @default(cuid())
+    name            String
+    description     String
+    users           User[]
+    recipes         Recipe[]
+    foodItems       FoodItem[]
+    boughtFoodItems BoughtFoodItem[]
 }
 
 model FoodItem {
@@ -30,24 +30,22 @@ model FoodItem {
     description String?
     unit        String
     multiples   Float // which can be bought
-    listItems   ListFoodItem[]
+    listItems   BoughtFoodItem[]
     recipeItems RecipeFoodItem[]
     group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
     groupId     String
 }
 
-model ListFoodItem {
-    id         String    @id @default(cuid())
-    quantity   Float?
-    bought     Boolean   @default(false)
-    deadline   DateTime?
-    group      Group     @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
-    foodItem   FoodItem  @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
-    recipes    Recipe[]
+model BoughtFoodItem {
+    id         String   @id @default(cuid())
+    group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    foodItem   FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+    meal       Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
     //
     foodItemId String
     groupId    String
+    mealId     String
 }
 
 model RecipeFoodItem {
@@ -72,18 +70,18 @@ model Recipe {
     group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
     meals        Meal[]
     recipeItems  RecipeFoodItem[]
-    listItems    ListFoodItem[]
     //
     groupId      String
 }
 
 model Meal {
-    id       String   @id @default(cuid())
-    servings Int
-    datetime DateTime
-    recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    id          String           @id @default(cuid())
+    servings    Int
+    datetime    DateTime
+    recipe      Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    boughtItems BoughtFoodItem[]
     //
-    recipeId String
+    recipeId    String
 }
 
 model User {

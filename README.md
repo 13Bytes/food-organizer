@@ -1,6 +1,8 @@
 # Food Organizer
 > TDDD27 Advanced Web Programming 
 ## Open ToDos
+- [ ] Shopping-List: Create DB entry per shopped item of a meal; aggregate them in frontend; not backend!
+- [ ] Recipe creation/edit: Store amount of ingredients divided by # of servings. (And re-calculate for the db-servings)
 - [ ] Kategory of recipes
 - [ ] in calendar: different colors for different time-segments (breakfast, lunch, dinner)
 ### Optional 
