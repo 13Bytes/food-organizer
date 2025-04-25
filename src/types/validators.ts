@@ -48,7 +48,7 @@ export const zUpsertMeal = z.object({
 export type zUpsertMealType = z.infer<typeof zUpsertMeal>
 
 export const zJoinGroup = z.object({
-  groupCode: z.string().min(3, { message: "Group code is incorrect" }).max(10, { message: "Group code must be at most 10 characters" }),
+  groupCode: z.string().uuid({ message: "Group code is incorrect" }),
 });
 export type zJoinGroupType = z.infer<typeof zJoinGroup>
 

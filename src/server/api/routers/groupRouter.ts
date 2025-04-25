@@ -9,6 +9,25 @@ import { zId } from "~/types/generalZod";
 import { zJoinGroup, zUpsertGroup } from "~/types/validators";
 
 export const groupRouter = createTRPCRouter({
+  getMyGroup: protectedProcedure
+    .query(async ({ ctx, input }) => {
+      return ctx.db.group.findUniqueOrThrow({
+        where: {
+          id: ctx.session.user.groupId
+        },
+        include: {
+          users: { select: { id: true, name: true } },
+          groupInviteCodes: {
+            where: {
+              expiresAt: {
+                gte: new Date()
+              }
+            }
+          }
+        }
+      })
+    }),
+
   get: protectedProcedure
     .input(zId)
     .query(async ({ ctx, input }) => {
@@ -18,6 +37,7 @@ export const groupRouter = createTRPCRouter({
         }
       })
     }),
+
   joinGroup: protectedProcedure
     .input(zJoinGroup)
     .mutation(async ({ ctx, input }) => {
@@ -46,6 +66,7 @@ export const groupRouter = createTRPCRouter({
         })
       })
     }),
+
   upsertGroup: protectedProcedure
     .input(zUpsertGroup)
     .mutation(async ({ ctx, input }) => {
@@ -60,7 +81,7 @@ export const groupRouter = createTRPCRouter({
           }
         })
       }
-      if(!!ctx.session.user.groupId){
+      if (!!ctx.session.user.groupId) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "You are already in a group",
@@ -80,4 +101,15 @@ export const groupRouter = createTRPCRouter({
       })
     }),
 
+  createCode: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      const uuid = crypto.randomUUID();
+      return await ctx.db.groupInviteCode.create({
+        data: {
+          groupId: ctx.session.user.groupId,
+          expiresAt: new Date(new Date().setDate(new Date().getDate() + 31)),
+          code: uuid,
+        }
+      })
+    }),
 })

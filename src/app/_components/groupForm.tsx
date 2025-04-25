@@ -7,6 +7,7 @@ import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
+import LoadingIndicator from "./loadingIndicator";
 
 export default function GroupForm(props: { groupId?: zIdType }) {
     const hasId = !!props.groupId
@@ -25,7 +26,7 @@ export default function GroupForm(props: { groupId?: zIdType }) {
                 onChange: zUpsertGroup,
             },
             onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
-                upsertGroupRequest.mutate({...value, id: props.groupId}, {
+                upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
                     onSettled: () => {
                         void apiUtils.groups.invalidate()
                         void apiUtils.users.invalidate()
@@ -36,9 +37,11 @@ export default function GroupForm(props: { groupId?: zIdType }) {
             },
         })
     });
-
+    if (hasId && group.isLoading) {
+        return <LoadingIndicator />
+    }
     return (
-        <div className="container flex flex-col items-center justify-center">
+        <div className="container flex flex-col items-center justify-center bg-base-200 rounded-box border-base-300 border p-4">
             <h1 className="text-3xl font-bold">{hasId ? "Manage" : "Create"} group</h1>
             <form
                 onSubmit={async (e) => {
