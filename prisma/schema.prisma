@@ -21,6 +21,15 @@ model Group {
     recipes         Recipe[]
     foodItems       FoodItem[]
     boughtFoodItems BoughtFoodItem[]
+    groupInviteCodes GroupInviteCode[]
+}
+
+model GroupInviteCode {
+    group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    code       String   @unique
+    expiresAt  DateTime
+    //
+    groupId    String
 }
 
 model FoodItem {
@@ -92,9 +101,9 @@ model User {
     image         String?
     accounts      Account[]
     sessions      Session[]
-    group         Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    group         Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
-    groupId       String
+    groupId       String?
 }
 
 // Necessary for Next Auth

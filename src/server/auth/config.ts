@@ -1,10 +1,11 @@
+import type { Adapter } from "@auth/core/adapters";
+import type { DefaultJWT } from "@auth/core/jwt";
+import Credentials from "@auth/core/providers/credentials";
+import Logto from "@auth/core/providers/logto";
+import type { DefaultSession } from "@auth/core/types";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import { type DefaultSession, type NextAuthConfig } from "next-auth";
-import DiscordProvider from "next-auth/providers/discord";
-import CredentialsProvider from "next-auth/providers/credentials"
-import type { Adapter } from 'next-auth/adapters';
-import type { DefaultJWT } from "next-auth/jwt";
-
+import type { NextAuthConfig } from "next-auth";
+import { env } from "~/env";
 import { db } from "~/server/db";
 
 /**
@@ -13,7 +14,7 @@ import { db } from "~/server/db";
  *
  * @see https://next-auth.js.org/getting-started/typescript#module-augmentation
  */
-declare module "next-auth" {
+declare module "@auth/core/types" {
   interface Session extends DefaultSession {
     user: {
       id: string;
@@ -30,7 +31,7 @@ declare module "next-auth" {
   }
 }
 
-declare module "next-auth/jwt" {
+declare module "@auth/core/jwt" {
   interface JWT extends DefaultJWT {
     groupId: string
   }
@@ -43,11 +44,10 @@ declare module "next-auth/jwt" {
  */
 export const authConfig = {
   providers: [
-    CredentialsProvider({
-      name: 'Sign in (Test)',
+    ...(env.NODE_ENV === "development" ? [
+      Credentials({
+      name: 'Dev (hardcoded user)',
       credentials: {
-        username: { label: "Username", type: "text", },
-        password: { label: "Password", type: "password" }
       },
       async authorize(credentials, req) {
         // just for development
@@ -55,10 +55,15 @@ export const authConfig = {
         if (user) {
           return user
         }
-        
         // Return null if user data could not be retrieved
         return null
-      }
+      },
+    }),
+    ]: []),
+    Logto({
+      issuer: env.NEXT_PUBLIC_AUTH_LOGTO_ISSUER,
+      clientId: env.AUTH_LOGTO_ID,
+      clientSecret: env.AUTH_LOGTO_SECRET,
     })
   ],
   adapter: PrismaAdapter(db) as Adapter,
@@ -77,9 +82,9 @@ export const authConfig = {
     jwt: ({ token, user }) => {
       if (user) {
         token.sub = user.id;
-        token.groupId = user.groupId;
+        token.groupId = user.groupId!;
       }
       return token;
-    }
+    },
   },
-} satisfies NextAuthConfig;
+}  satisfies NextAuthConfig;

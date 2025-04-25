@@ -1,7 +1,7 @@
 import "~/styles/globals.css";
 
 import { type Metadata } from "next";
-
+import { SessionProvider } from "next-auth/react"
 import { TRPCReactProvider } from "~/trpc/react";
 import { Header } from "./_components/header";
 
@@ -19,12 +19,14 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <TRPCReactProvider>
-          <main className="flex w-full h-fit flex-col items-center justify-center">
-            <Header />
-            <div className="flex-col w-full grow px-4 py-4">
-              {children}
-            </div>
-          </main>
+          <SessionProvider>
+            <main className="flex w-full h-fit flex-col items-center justify-center">
+              <Header />
+              <div className="flex-col w-full grow px-4 py-4">
+                {children}
+              </div>
+            </main>
+          </SessionProvider>
         </TRPCReactProvider>
       </body>
     </html>

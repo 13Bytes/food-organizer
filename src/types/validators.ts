@@ -46,3 +46,15 @@ export const zUpsertMeal = z.object({
   datetime: z.coerce.date(),
 })
 export type zUpsertMealType = z.infer<typeof zUpsertMeal>
+
+export const zJoinGroup = z.object({
+  groupCode: z.string().min(3, { message: "Group code is incorrect" }).max(10, { message: "Group code must be at most 10 characters" }),
+});
+export type zJoinGroupType = z.infer<typeof zJoinGroup>
+
+export const zUpsertGroup = z.object({
+  id: zId.optional(),
+  name: z.string().min(3, { message: "Group name is required" }).max(30, { message: "Group name must be at most 30 characters" }),
+  description: z.string().optional(),
+});
+export type zUpsertGroupType = z.infer<typeof zUpsertGroup>
