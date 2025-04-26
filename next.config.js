@@ -9,7 +9,7 @@ const config = {
   images: {
     remotePatterns: [{ hostname: "img.daisyui.com", protocol: "https" }],
   },
-  output: "standalone",
+  // output: "standalone",
 };
 
 export default config;
