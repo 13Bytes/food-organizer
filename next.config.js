@@ -9,7 +9,8 @@ const config = {
   images: {
     remotePatterns: [{ hostname: "img.daisyui.com", protocol: "https" }],
   },
-  output: "standalone",
+  // output: "standalone",
+  // transpilePackages: ["@t3-oss/env-nextjs", "@t3-oss/env-core"],
 };
 
 export default config;
