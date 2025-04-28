@@ -5,6 +5,7 @@ generator client {
 }
 
 datasource db {
+    // provider = "sqlite"
     provider = "mysql"
     // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
     // Further reading:
@@ -14,22 +15,22 @@ datasource db {
 }
 
 model Group {
-    id              String           @id @default(cuid())
-    name            String
-    description     String
-    users           User[]
-    recipes         Recipe[]
-    foodItems       FoodItem[]
-    boughtFoodItems BoughtFoodItem[]
+    id               String            @id @default(cuid())
+    name             String
+    description      String
+    users            User[]
+    recipes          Recipe[]
+    foodItems        FoodItem[]
+    boughtFoodItems  BoughtFoodItem[]
     groupInviteCodes GroupInviteCode[]
 }
 
 model GroupInviteCode {
-    group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    code       String   @unique
-    expiresAt  DateTime
+    group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    code      String   @unique
+    expiresAt DateTime
     //
-    groupId    String
+    groupId   String
 }
 
 model FoodItem {
@@ -71,7 +72,7 @@ model RecipeFoodItem {
 model Recipe {
     id           String           @id @default(cuid())
     name         String
-    description  String
+    description  String           @db.Text
     image        String?
     instructions String
     totalTimeMin Int
@@ -113,8 +114,8 @@ model Account {
     type                     String
     provider                 String
     providerAccountId        String
-    refresh_token            String? // @db.Text
-    access_token             String? // @db.Text
+    refresh_token            String? @db.Text
+    access_token             String? @db.Text
     expires_at               Int?
     token_type               String?
     scope                    String?
