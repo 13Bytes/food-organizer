@@ -44,7 +44,6 @@ export default function EditRecipe(params: { id?: zIdType }) {
       }]
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents - For a more clear code
   const onSettled = (data: UpdatedRecipe | CreatedRecipe | undefined) => {
     if (data) {
       void trpc.recipes.invalidate();
