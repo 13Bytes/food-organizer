@@ -4,6 +4,7 @@ import { type Metadata } from "next";
 import { SessionProvider } from "next-auth/react"
 import { TRPCReactProvider } from "~/trpc/react";
 import { Header } from "./_components/header";
+import { SpeedInsights } from "@vercel/speed-insights/next"
 
 export const metadata: Metadata = {
   title: "FoodOrganizer",
@@ -18,6 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <SpeedInsights />
         <TRPCReactProvider>
           <SessionProvider>
             <main className="flex w-full h-fit flex-col items-center justify-center">
