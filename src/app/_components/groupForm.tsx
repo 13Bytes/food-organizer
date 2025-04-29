@@ -1,8 +1,7 @@
 "use client";
 
 import { formOptions } from "@tanstack/react-form";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
@@ -11,9 +10,7 @@ import LoadingIndicator from "./loadingIndicator";
 
 export default function GroupForm(props: { groupId?: zIdType }) {
     const hasId = !!props.groupId
-    const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
-    const router = useRouter()
-    const { update } = useSession();
+  const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
     const upsertGroupRequest = api.groups.upsertGroup.useMutation()
     const apiUtils = api.useUtils();
     const createGroupForm = useAppForm({
@@ -25,13 +22,15 @@ export default function GroupForm(props: { groupId?: zIdType }) {
             validators: {
                 onChange: zUpsertGroup,
             },
-            onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
+          onSubmit: ({ value }: { value: zUpsertGroupType }) => {
                 upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
-                    onSettled: () => {
-                        void apiUtils.groups.invalidate()
-                        void apiUtils.users.invalidate()
-                        void update()
-                        router.push("/group")
+                  // eslint-disable-next-line @typescript-eslint/no-misused-promises
+                  onSettled: async () => {
+                    await apiUtils.groups.invalidate()
+                    await apiUtils.users.invalidate()
+                    if (!hasId) {
+                      await signOut()
+                    }
                     }
                 })
             },

@@ -6,7 +6,7 @@ import type { DefaultSession } from "@auth/core/types";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import type { NextAuthConfig } from "next-auth";
 import { env } from "~/env";
-import { db } from "~/server/db";
+import { db } from "../db";
 
 /**
  * Module augmentation for `next-auth` types. Allows us to add custom properties to the `session`
@@ -46,24 +46,26 @@ export const authConfig = {
   providers: [
     ...(env.NODE_ENV === "development" ? [
       Credentials({
-      name: 'Dev (hardcoded user)',
-      credentials: {
-      },
-      async authorize(credentials, req) {
-        // just for development
-        const user = { id: "cm9oe7lgq0001yh2gyuafthx6", name: 'Louis', email: 'coding@13bytes.de', groupId: "cm9oe7en50000yh2g8n7wgkvx" }
-        if (user) {
-          return user
-        }
-        // Return null if user data could not be retrieved
-        return null
-      },
-    }),
-    ]: []),
+        name: 'Dev (hardcoded user)',
+        credentials: {
+        },
+        async authorize(credentials, req) {
+          // just for development
+          const user = { id: "cm9oe7lgq0001yh2gyuafthx6", name: 'Louis', email: 'coding@13bytes.de', groupId: "cm9oe7en50000yh2g8n7wgkvx" }
+          if (user) {
+            return user
+          }
+          // Return null if user data could not be retrieved
+          return null
+        },
+      }),
+    ] : []),
     Logto({
+      id: "lgt",
       issuer: env.NEXT_PUBLIC_AUTH_LOGTO_ISSUER,
       clientId: env.AUTH_LOGTO_ID,
       clientSecret: env.AUTH_LOGTO_SECRET,
+      allowDangerousEmailAccountLinking: true,
     })
   ],
   adapter: PrismaAdapter(db) as Adapter,
@@ -71,6 +73,13 @@ export const authConfig = {
     strategy: "jwt",
   },
   callbacks: {
+    jwt: async ({ token, user, trigger, profile, account, session }) => {
+      if (user) {
+        token.sub = user.id;
+        token.groupId = user.groupId;
+      }
+      return token;
+    },
     session: ({ session, token }) => ({
       ...session,
       user: {
@@ -79,12 +88,5 @@ export const authConfig = {
         groupId: token.groupId,
       },
     }),
-    jwt: ({ token, user }) => {
-      if (user) {
-        token.sub = user.id;
-        token.groupId = user.groupId!;
-      }
-      return token;
-    },
   },
-}  satisfies NextAuthConfig;
+} satisfies NextAuthConfig;

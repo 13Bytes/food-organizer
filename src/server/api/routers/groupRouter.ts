@@ -56,6 +56,11 @@ export const groupRouter = createTRPCRouter({
             message: "This group invite code has expired",
           })
         }
+        await tx.groupInviteCode.delete({
+          where: {
+            code: input.groupCode,
+          }
+        })
         return await tx.user.update({
           where: {
             id: ctx.session.user.id,
