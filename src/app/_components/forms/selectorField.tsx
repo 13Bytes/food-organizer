@@ -7,7 +7,7 @@ export default function SelectorField(props: { label?: string, defaultSelectionT
     const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
 
     return (
-        <div className='my-2'>
+      <div className='my-2'>
             <label>
                 {props.label && <div className='my-1'>{props.label}</div>}
                 <select
@@ -25,7 +25,7 @@ export default function SelectorField(props: { label?: string, defaultSelectionT
                 </select>
             </label>
             {errors.map((error, index) => (
-                <div key={error.code} className='text-error text-sm'>
+              <div key={error.code} className='text-error text-sm ml-5'>
                     {error.message}
                 </div>
             ))}

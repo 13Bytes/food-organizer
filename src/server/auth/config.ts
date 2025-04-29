@@ -61,7 +61,6 @@ export const authConfig = {
       }),
     ] : []),
     Logto({
-      id: "lgt",
       issuer: env.NEXT_PUBLIC_AUTH_LOGTO_ISSUER,
       clientId: env.AUTH_LOGTO_ID,
       clientSecret: env.AUTH_LOGTO_SECRET,

@@ -10,67 +10,67 @@ import LoadingIndicator from "../_components/loadingIndicator";
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 
 export default function FoodItems() {
-    const modalRef = useRef<HTMLDialogElement>(null);
-    const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined, open: boolean }>({ initialData: undefined, id: undefined, open: false });
-    const { data: getFoodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
-    const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
-    const apiUtils = api.useUtils();
+  const modalRef = useRef<HTMLDialogElement>(null);
+  const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined, open: boolean }>({ initialData: undefined, id: undefined, open: false });
+  const { data: getFoodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
+  const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
+  const apiUtils = api.useUtils();
 
 
-    useEffect(() => {
-        if (editModalInitial.open) {
-            modalRef.current?.showModal()
-        }
-        else {
-            modalRef.current?.close();
-        }
-    }, [editModalInitial, modalRef])
-
-    const closeEditModal = () => {
-        setEditModalInitial(state => ({ ...state, open: false }))
+  useEffect(() => {
+    if (editModalInitial.open) {
+      modalRef.current?.showModal()
     }
-
-    const deleteAction = async (id: zIdType) => {
-        closeEditModal()
-        deleteFoodItem.mutate({ id }, {
-            onSettled: () => {
-                void apiUtils.foodItems.invalidate()
-            }
-        })
+    else {
+      modalRef.current?.close();
     }
+  }, [editModalInitial, modalRef])
 
-    if (getFoodItemsLoading) {
-        return <LoadingIndicator />
-    }
-    return (
-        <>
-            <div className="flex flex-col gap-3">
-                <div className="container flex grow flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
-                    {getFoodItems?.map((item) => (
-                        <div
-                         key={item.id}
-                         onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
-                         className="cursor-pointer"
-                         >
-                            <IngredientCard id={item.id} initialData={item} />
-                        </div>
-                    ))}
-                </div>
+  const closeEditModal = () => {
+    setEditModalInitial(state => ({ ...state, open: false }))
+  }
+
+  const deleteAction = async (id: zIdType) => {
+    closeEditModal()
+    deleteFoodItem.mutate({ id }, {
+      onSettled: () => {
+        void apiUtils.foodItems.invalidate()
+      }
+    })
+  }
+
+  if (getFoodItemsLoading) {
+    return <LoadingIndicator />
+  }
+  return (
+    <>
+      <div className="flex flex-col gap-3">
+        <div className="container flex grow flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
+          {getFoodItems?.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
+              className="cursor-pointer"
+            >
+              <IngredientCard id={item.id} initialData={item} />
             </div>
+          ))}
+        </div>
+      </div>
 
-            <AddButton onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })}/>
+      <AddButton onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })} />
 
-            <dialog ref={modalRef} className="modal">
-                <div className="modal-box">
-                    <form method="dialog">
-                        <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
-                    </form>
-                    <IngredientForm id={editModalInitial.id} initialData={editModalInitial.initialData} finishAction={closeEditModal} deleteAction={deleteAction} />
-                </div>
-                <form method="dialog" className="modal-backdrop">
-                    <button>close</button>
-                </form>
-            </dialog>
-        </>
-    );
+      <dialog ref={modalRef} className="modal">
+        <div className="modal-box">
+          <form method="dialog">
+            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+          </form>
+          <IngredientForm id={editModalInitial.id} initialData={editModalInitial.initialData} finishAction={closeEditModal} deleteAction={deleteAction} />
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
+    </>
+  );
 }

@@ -74,7 +74,7 @@ model Recipe {
     name         String
     description  String           @db.Text
     image        String?
-    instructions String
+    instructions String           @db.Text
     totalTimeMin Int
     servings     Int              @default(2)
     group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)

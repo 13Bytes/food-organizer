@@ -29,8 +29,8 @@ export const zCreateRecipe = z.object({
   totalTimeMin: z.number().nonnegative(),
   instructions: z.string(),
   recipeItems: z.array(z.object({
-    foodItemId: zId,
-    quantityPerServing: z.number().nonnegative(),
+    foodItemId: zIdWithMessage("Ingredient is required"),
+    quantity: z.number().nonnegative(),
     details: z.string()
   }))
 })

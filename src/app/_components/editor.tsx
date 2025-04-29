@@ -12,78 +12,88 @@ import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { MarkdownShortcutPlugin } from "@lexical/react/LexicalMarkdownShortcutPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
+import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
+
 import type { Updater } from "@tanstack/react-form";
-import { useEffect } from "react";
+import { use, useEffect, useState } from "react";
 import editorTheme from "~/styles/editorTheme";
+import type { EditorState, LexicalEditor } from "lexical";
 
 const EDITOR_NODES = [
-    AutoLinkNode,
-    CodeNode,
-    HeadingNode,
-    LinkNode,
-    ListNode,
-    ListItemNode,
-    QuoteNode,
+  AutoLinkNode,
+  CodeNode,
+  HeadingNode,
+  LinkNode,
+  ListNode,
+  ListItemNode,
+  QuoteNode,
 ];
 
-export default function Editor({ onChange, value }:
-    {
-        onChange: (updater: Updater<string>) => void,
-        value: string
-    }) {
-    return (
-        <div
-            id="editor-wrapper"
-            className={"prose prose-slate"}
-        >
-            <LexicalComposer initialConfig={{
-                namespace: 'MyEditor',
-                nodes: EDITOR_NODES,
-                theme: editorTheme,
-                onError: (error) => {
-                    console.log(error);
-                },
-            }}>
-                <RichTextPlugin
-                    contentEditable={
-                        <ContentEditable
-                            spellCheck={false}
-                        />
-                    }
-                    ErrorBoundary={LexicalErrorBoundary}
-                />
-                <OnChangePlugin onChange={onChange} value={value} />
-                <HistoryPlugin />
-                <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
-                <ListPlugin />
-            </LexicalComposer>
-        </div>
-    );
+export default function Editor({ onChange, value, readonly }:
+  {
+    onChange?: (updater: Updater<string>) => void,
+    value: string,
+    readonly?: boolean
+  }) {
+
+  const [pushedValue, setPushedValue] = useState("")
+
+  const handleChange = (editorState: EditorState, editor: LexicalEditor, tags: Set<string>) => {
+    const stateValue = JSON.stringify(editorState.toJSON())
+    setPushedValue(stateValue)
+    if (onChange) {
+      onChange(stateValue)
+    }
+  }
+
+  return (
+    <div
+      id="editor-wrapper"
+      className={"prose prose-slate"}
+    >
+      <LexicalComposer initialConfig={{
+        namespace: 'MyEditor',
+        nodes: EDITOR_NODES,
+        theme: editorTheme,
+        editable: !readonly,
+        onError: (error) => {
+          console.log(error);
+        },
+        editorState: (editor: LexicalEditor) => {
+          editor.setEditorState(editor.parseEditorState(value))
+        }
+      }}
+      >
+        <RichTextPlugin
+          contentEditable={
+            <ContentEditable
+              spellCheck={false}
+            />
+          }
+          ErrorBoundary={LexicalErrorBoundary}
+        />
+        <OnChangePlugin onChange={handleChange} ignoreSelectionChange={true} />
+        <HistoryPlugin />
+        <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+        <ListPlugin />
+        <UpdatePlugin value={value} pushedValue={pushedValue} />
+      </LexicalComposer>
+    </div>
+  );
 }
 
+const UpdatePlugin = ({ value, pushedValue }: { value: string, pushedValue: string }) => {
+  const [editor] = useLexicalComposerContext();
 
-function OnChangePlugin({ onChange, value }:
-    {
-        onChange: (updater: Updater<string>) => void,
-        value: string
-    }) {
-    const [editor] = useLexicalComposerContext();
-
-    useEffect(() => {
-        return editor.registerUpdateListener(
-            ({ editorState, dirtyElements, dirtyLeaves }) => {
-                // // Don't update if nothing changed
-                // if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
-                onChange(JSON.stringify(editorState))
-            }
-        );
-    }, [editor, onChange]);
-
-    useEffect(() => {
-        editor.update(() => {
-            $convertFromMarkdownString(value, TRANSFORMERS);
-        })
-    }, []);
-
-    return null;
-}
+  useEffect(() => {
+    if (pushedValue !== value) {
+      try {
+        const newState = editor.parseEditorState(value)
+        editor.setEditorState(newState)
+      } catch (e) {
+        console.error('Failed to update editor state:', e)
+      }
+    }
+  }, [value])
+  return null
+};
