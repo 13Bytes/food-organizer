@@ -58,3 +58,9 @@ export const zUpsertGroup = z.object({
   description: z.string().optional(),
 });
 export type zUpsertGroupType = z.infer<typeof zUpsertGroup>
+
+export const zAddBoughtItem = z.object({
+  recipeItemId: zId,
+  mealId: zId,
+})
+export type zAddBoughtItemType = z.infer<typeof zAddBoughtItem>

@@ -40,7 +40,6 @@ model FoodItem {
     description String?
     unit        String
     multiples   Float // which can be bought
-    listItems   BoughtFoodItem[]
     recipeItems RecipeFoodItem[]
     group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
@@ -48,21 +47,23 @@ model FoodItem {
 }
 
 model BoughtFoodItem {
-    id         String   @id @default(cuid())
-    group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    foodItem   FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
-    meal       Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+    id           String         @id @default(cuid())
+    group        Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    recipeItem   RecipeFoodItem @relation(fields: [recipeItemId], references: [id], onDelete: Cascade)
+    meal         Meal           @relation(fields: [mealId], references: [id], onDelete: Cascade)
+    createdAt    DateTime       @default(now())
     //
-    foodItemId String
-    groupId    String
-    mealId     String
+    recipeItemId String
+    groupId      String
+    mealId       String
 }
 
 model RecipeFoodItem {
-    id                 String   @id @default(cuid())
-    recipe             Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    foodItem           FoodItem @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+    id                 String           @id @default(cuid())
+    recipe             Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    foodItem           FoodItem         @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
     quantityPerServing Float
+    listItems          BoughtFoodItem[]
     details            String?
     //
     recipeId           String

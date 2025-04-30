@@ -1,28 +1,130 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
 import { api, type RouterOutputs } from "~/trpc/react";
-import type { zIdType } from "~/types/generalZod";
+import type { zFoodItemType } from "~/types/validators";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 
+type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
+type AggregatedItem = (zFoodItemType & { items: RequiredItem[] })
 
 export default function ShoppingPage() {
-    const getItemsLeftToBuy = api.list.getItemsLeftToBuy.useQuery()
+  const getItemsLeftToBuy = api.list.getItemsLeftToBuy.useQuery()
+  const recentlyBoughtItems = api.list.getRecentlyBoughtItems.useQuery()
+  const addBoughtItem = api.list.addBoughtItem.useMutation()
+  const removeBoughtItem = api.list.removeBoughtItem.useMutation()
+  const trpcUtils = api.useUtils()
 
-    return (
-        <>
-            {getItemsLeftToBuy.data?.map((mealData, index) => {
-                return (
-                    <div key={mealData.meal.id} className="border-2 border-black m-2 p-2 rounded-md">
-                        {mealData.itemsLeftToBuy.map((item) => {
-                            return (
-                                <div key={item.foodItemId}>
-                                    {item.foodItem.name} - {item.quantityPerServing * mealData.meal.recipe.servings} {item.foodItem.unit}
-                                </div>
-                            )
-                        })}
-                    </div>
-                )
-            }
-            )}
-        </>
-    );
+  const aggregatedItems = getItemsLeftToBuy.data?.reduce((acc: AggregatedItem[], item) => {
+    const existingItem = acc.find(i => i.name === item.foodItem.name && i.unit === item.foodItem.unit);
+    if (existingItem) {
+      existingItem.items.push(item)
+    } else {
+      acc.push({
+        ...item.foodItem,
+        description: item.foodItem.description ?? undefined,
+        details: item.foodItem.details ?? undefined,
+        items: [item]
+      });
+    }
+    return acc;
+  }, []) ?? [];
+
+  const handleRemoveBoughtItem = async (id: string) => {
+    await removeBoughtItem.mutateAsync({ id });
+    await trpcUtils.list.invalidate();
+  };
+
+  const checkAll = async (aggrItem: AggregatedItem) => {
+    Promise.all(aggrItem.items.map(item => addBoughtItem.mutateAsync({
+      recipeItemId: item.id,
+      mealId: item.mealId,
+    }))).finally(() => {
+      trpcUtils.list.invalidate();
+    })
+  }
+  const checkSingle = async (item: RequiredItem) => {
+    addBoughtItem.mutate({
+      recipeItemId: item.id,
+      mealId: item.mealId,
+    }, { onSettled: () => trpcUtils.list.invalidate() })
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto">
+      <h1 className="text-2xl font-bold mb-6">Shopping List</h1>
+
+      {aggregatedItems.length === 0 && (
+        <div className="text-center text-base-content/80 flex flex-col items-center gap-2">
+          <CheckCircleIcon className="w-8 h-8" />
+          <span className="font-semibold">You bought everything!</span>
+        </div>
+      )}
+
+      {aggregatedItems.length > 0 && (
+        <ul className="list bg-base-100 rounded-box border-base-300 border">
+          {aggregatedItems.map((item, index) => {
+            const totalQuantity = item.items.reduce((acc, curr) => acc + curr.quantity, 0)
+            return (
+              <li key={item.id} className="list-row flex w-full">
+                <div className="grid w-full grid-cols-9 items-center gap-2">
+                  <div className="col-span-1">
+                    <input type="checkbox"
+                      className="checkbox sm:checkbox-xl xs:checkbox-lg checkbox-md checkbox-primary"
+                      onClick={() => checkAll(item)}
+                    />
+                  </div>
+                  <div className="font-bold text-xl col-span-4 truncate" title={item.name}>
+                    {item.name}
+                  </div>
+                  <div className="space-y-2 col-span-3">
+                    {item.items.map(i =>
+                      <div key={`${i.id}-${i.mealId}`} className="flex items-center gap-2">
+                        <input type="checkbox"
+                          className="checkbox checkbox-sm"
+                          onClick={() => checkSingle(i)}
+                        />
+                        <div className="truncate" title={`${i.quantity} ${item.unit} for ${i.meal}`}>
+                          {i.quantity} {item.unit} for {i.meal}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-xl font-light col-span-1">{totalQuantity} {item.unit}</div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {recentlyBoughtItems.data && recentlyBoughtItems.data.length > 0 && (
+        <div className="mt-12">
+          <h2 className="text-xl font-semibold mb-4">Recently Bought Items</h2>
+          <ul className="list bg-base-100 rounded-box border-base-300 border">
+            {recentlyBoughtItems.data.map(item => (
+              <li key={`${item.id}`} className="list-row flex w-full">
+                <div className="grid w-full grid-cols-9 items-center gap-2">
+                  <div className="col-span-1">
+                    <input type="checkbox"
+                      defaultChecked={true}
+                      className="checkbox checkbox-secondary"
+                      onClick={() => handleRemoveBoughtItem(item.id)}
+                    />
+                  </div>
+                  <div className="font-semibold text-md text-base-content/80 col-span-4 truncate">
+                    {item.recipeItem.foodItem.name} - {item.quantity} {item.recipeItem.foodItem.unit}
+                  </div>
+                  <div className="space-y-2 col-span-2 text-base-content/80">
+                    <span className="font-semibold">{item.meal.recipe.name}</span>
+                  </div>
+                  <div className="space-y-2 col-span-2 text-base-content/80">
+                    <span className="font-light">{item.meal.datetime.toLocaleString()}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 }

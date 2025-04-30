@@ -2,10 +2,10 @@ import { z } from "zod";
 
 import {
   createTRPCRouter,
-  protectedProcedure,
-  publicProcedure,
+  protectedProcedure
 } from "~/server/api/trpc";
 import { zId } from "~/types/generalZod";
+import { zAddBoughtItem } from "~/types/validators";
 
 export const listRouter = createTRPCRouter({
   getItemsLeftToBuy: protectedProcedure
@@ -15,7 +15,7 @@ export const listRouter = createTRPCRouter({
           where: {
             recipe: { groupId: ctx.session.user.groupId },
             datetime: {
-              gte: new Date(new Date().setDate(new Date().getDate() - 1)),
+              gte: new Date(new Date().setHours(0, 0, 0, 0)),
               lte: new Date(new Date().setDate(new Date().getDate() + 21)),
             },
           },
@@ -23,7 +23,14 @@ export const listRouter = createTRPCRouter({
             recipe: {
               include:
               {
-                recipeItems: { include: { foodItem: true } },
+                recipeItems: { select: { foodItem: true, foodItemId: true, id: true, quantityPerServing: true, details: true } },
+              },
+              omit: {
+                instructions: true,
+                totalTimeMin: true,
+                groupId: true,
+                image: true,
+                description: true,
               }
             }
           },
@@ -36,16 +43,88 @@ export const listRouter = createTRPCRouter({
               where: {
                 mealId: meal.id,
                 groupId: ctx.session.user.groupId,
-                foodItemId: { in: requiredItems.map(item => item.foodItemId) },
+                recipeItem: { foodItemId: { in: requiredItems.map(item => item.foodItemId) } }
               },
+              include: {
+                recipeItem: {
+                  include: {
+                    foodItem: true
+                  }
+                }
+              }
             });
-            const allBoughtItemIds = allBoughtItems.map((item) => item.foodItemId);
-            const itemsLeftToBuy = requiredItems.filter((reqItem) => !allBoughtItemIds.includes(reqItem.foodItemId))
-            return {meal, itemsLeftToBuy}
+            const allBoughtItemIds = allBoughtItems.map((item) => item.recipeItem.foodItemId);
+            const itemsLeftToBuyWithoutQuantity = requiredItems.filter((reqItem) => !allBoughtItemIds.includes(reqItem.foodItemId))
+            const itemsLeftToBuy = itemsLeftToBuyWithoutQuantity.map((item) => ({
+              ...item,
+              quantity: item.quantityPerServing * meal.servings,
+              mealId: meal.id,
+              meal: meal.recipe.name,
+              requiredAt: meal.datetime,
+            }))
+            return itemsLeftToBuy
           })
         );
-        return itemsLeftToBuy
+        const flattenedItems = itemsLeftToBuy.reduce(function (acc, item) {
+          return acc.concat(item);
+        }, []);
+        return flattenedItems
       })
-    })
+    }),
 
+  addBoughtItem: protectedProcedure
+    .input(zAddBoughtItem)
+    .mutation(async ({ ctx, input }) => {
+      return ctx.db.boughtFoodItem.create({
+        data: {
+          recipeItemId: input.recipeItemId,
+          mealId: input.mealId,
+          groupId: ctx.session.user.groupId,
+        }
+      });
+    }),
+
+  getRecentlyBoughtItems: protectedProcedure
+    .query(async ({ ctx }) => {
+      const boughtItems = await ctx.db.boughtFoodItem.findMany({
+        where: {
+          groupId: ctx.session.user.groupId,
+          createdAt: {
+            gte: new Date(new Date().setDate(new Date().getDate() - 1))
+          }
+        },
+        include: {
+          recipeItem: {
+            include: {
+              foodItem: true,
+            }
+          },
+          meal: {
+            include: {
+              recipe: { select: { name: true, id: true, servings: true } }
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      });
+      return boughtItems.map(item => ({
+        ...item,
+        quantity: item.recipeItem.quantityPerServing * item.meal.servings,
+      }));
+    }),
+
+  removeBoughtItem: protectedProcedure
+    .input(z.object({
+      id: zId
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return ctx.db.boughtFoodItem.delete({
+        where: {
+          id: input.id,
+          groupId: ctx.session.user.groupId
+        }
+      });
+    }),
 });
