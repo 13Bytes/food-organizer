@@ -1,11 +1,8 @@
-import { z } from "zod";
-
 import {
   createTRPCRouter,
-  protectedProcedure,
-  publicProcedure,
+  protectedProcedure
 } from "~/server/api/trpc";
-import { zId } from "~/types/generalZod";
+import { zUpdateUser } from "~/types/validators";
 
 export const userRouter = createTRPCRouter({
   getMe: protectedProcedure
@@ -15,8 +12,23 @@ export const userRouter = createTRPCRouter({
           id: ctx.session.user.id,
         },
         include: {
-          group: {include: {users: {select: {id: true, name: true}}}},
+          group: { include: { users: { select: { id: true, name: true } } } },
         },
       });
+    }),
+
+  updateUser: protectedProcedure
+    .input(zUpdateUser)
+    .mutation(async ({ ctx, input }) => {
+      const usr = await ctx.db.user.update({
+        where: {
+          id: ctx.session.user.id,
+        },
+        data: {
+          name: input.name,
+          phoneNumber: input.phoneNumber,
+        },
+      });
+      return usr;
     }),
 });

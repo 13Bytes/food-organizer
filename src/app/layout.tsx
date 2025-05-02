@@ -24,7 +24,7 @@ export default function RootLayout({
           <SessionProvider>
             <main className="flex w-full h-fit flex-col items-center justify-center">
               <Header />
-              <div className="flex-col w-full grow px-4 py-4">
+              <div className="flex-col w-full grow py-4">
                 {children}
               </div>
             </main>

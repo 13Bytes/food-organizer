@@ -24,13 +24,13 @@ export default function Home() {
 
 
     if (recipes?.length === 0)
-        return <><div className="mt-20 text-lg justify-self-center">No recipes found - create some!</div><AddRecipeButton /></>
+      return <><div className="mt-20 text-lg justify-self-center px-4">No recipes found - create some!</div><AddRecipeButton /></>
     if (!recipes)
         return <LoadingIndicator />
     else {
         return (
             <>
-                <div className="flex grow flex-row justify-center md:justify-end mb-3">
+            <div className="flex grow flex-row justify-center md:justify-end mb-3 px-4">
                     <input
                         type="text"
                         placeholder="Search"

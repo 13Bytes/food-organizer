@@ -49,7 +49,7 @@ export default function ShoppingPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto px-4">
       <h1 className="text-2xl font-bold mb-6">Shopping List</h1>
 
       {aggregatedItems.length === 0 && (
@@ -60,22 +60,25 @@ export default function ShoppingPage() {
       )}
 
       {aggregatedItems.length > 0 && (
-        <ul className="list bg-base-100 rounded-box border-base-300 border">
+        <ul className="list bg-base-100 rounded-box border-none gap-y-1">
           {aggregatedItems.map((item, index) => {
             const totalQuantity = item.items.reduce((acc, curr) => acc + curr.quantity, 0)
             return (
-              <li key={item.id} className="list-row flex w-full">
-                <div className="grid w-full grid-cols-9 items-center gap-2">
+              <li key={item.id} className="w-full @container rounded-box relative gap-4 p-4 border border-base-300">
+                <div className="grid grid-flow-row-dense w-full grid-cols-9 items-center gap-2">
+
                   <div className="col-span-1">
                     <input type="checkbox"
                       className="checkbox sm:checkbox-xl xs:checkbox-lg checkbox-md checkbox-primary"
                       onClick={() => checkAll(item)}
                     />
                   </div>
-                  <div className="font-bold text-xl col-span-4 truncate" title={item.name}>
+
+                  <div className="font-bold text-xl @md:col-span-4 col-span-6 truncate" title={item.name}>
                     {item.name}
                   </div>
-                  <div className="space-y-2 col-span-3">
+
+                  <div className="space-y-2 @md:col-span-3 col-span-9">
                     {item.items.map(i =>
                       <div key={`${i.id}-${i.mealId}`} className="flex items-center gap-2">
                         <input type="checkbox"
@@ -88,6 +91,7 @@ export default function ShoppingPage() {
                       </div>
                     )}
                   </div>
+
                   <div className="text-xl font-light col-span-1">{totalQuantity} {item.unit}</div>
                 </div>
               </li>

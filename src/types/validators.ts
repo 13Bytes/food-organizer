@@ -64,3 +64,10 @@ export const zAddBoughtItem = z.object({
   mealId: zId,
 })
 export type zAddBoughtItemType = z.infer<typeof zAddBoughtItem>
+
+const e164Regex = /^\+(?:[0-9]){6,14}[0-9]$/;
+export const zUpdateUser = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  phoneNumber: z.string().regex(e164Regex, { message: "Phone number must be a valid number like +4911111111" }).optional(),
+})
+export type zUpdateUserType = z.infer<typeof zUpdateUser>

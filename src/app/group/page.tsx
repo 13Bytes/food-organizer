@@ -10,7 +10,9 @@ export default async function Group() {
     const session = await auth();
     if (session?.user.groupId === null) {
         return (
+          <div className="px-4">
             <JoinGroupForm />
+          </div>
         )
     }
     else {
@@ -18,7 +20,7 @@ export default async function Group() {
         const personalInfo = await api.users.getMe()
         return (
             <HydrateClient>
-                <div className="container space-y-10">
+            <div className="container space-y-10 px-4">
                     <div className="bg-base-200 rounded-box border-base-300 border p-4 space-y-10">
                         <div className="container flex flex-col items-center justify-center">
                             <h1 className="text-3xl font-bold">Group <span className="font-normal">{personalInfo.group!.name}</span></h1>

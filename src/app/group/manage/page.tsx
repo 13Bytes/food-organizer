@@ -8,12 +8,16 @@ export default async function ManageGroupPage() {
     }
     if(session?.user.groupId === null) {
         return (
+          <div className="px-4">
             <GroupForm />
+          </div>
         )
     }
     else{
         return (
+          <div className="px-4">
             <GroupForm groupId={session.user.groupId} />
+          </div>
         )
     }
 

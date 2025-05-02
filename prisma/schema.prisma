@@ -101,6 +101,7 @@ model User {
     email         String?   @unique
     emailVerified DateTime?
     image         String?
+    phoneNumber   String?
     accounts      Account[]
     sessions      Session[]
     group         Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)

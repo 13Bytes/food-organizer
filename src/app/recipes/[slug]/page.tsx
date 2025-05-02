@@ -13,8 +13,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
   return (
     <HydrateClient>
-      <div className="container mx-auto p-6">
-        <div className="card bg-base-100 shadow-xl">
+      <div className="container mx-auto md:p-6">
+        <div className="card md:shadow-xl bg-base-200">
           {recipe.image && <figure>
             <Image
               src={recipe.image}
@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             />
           </figure>}
           <div className="card-body">
-            <div className="flex glex-row justify-between">
+            <div className="flex flex-row justify-between">
               <h1 className="card-title text-3xl font-bold">{recipe.name}</h1>
               <Link href={`/recipes/${id}/edit`} type="button" className="btn btn-neutral btn-outline">
                 <PencilSquareIcon className="h-6 w-6" />
