@@ -3,7 +3,7 @@
 import { formOptions } from "@tanstack/react-form";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import LoadingIndicator from "~/app/_components/loadingIndicator";
 import { zUpdateUser, type zUpdateUserType } from "~/types/validators";
 import { useRouter } from "next/navigation";
@@ -15,20 +15,25 @@ export default function AccountPage() {
   const apiUtils = api.useUtils();
   const { session } = useClerk();
   const router = useRouter();
+  const [requestInAction, setRequestInAction] = useState(false)
   const form = useAppForm({
     defaultValues: {
       name: user?.name ?? "",
-      phoneNumber: user?.phoneNumber ?? "",
+      phoneNumber: user?.phoneNumber ?? undefined,
     } as zUpdateUserType,
     validators: {
       onChange: zUpdateUser,
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
+      setRequestInAction(true)
       updateUser.mutate(value, {
         onSuccess: () => {
-          router.push("/");
           void apiUtils.users.invalidate();
+          router.push("/");
         },
+        onSettled: () => {
+          setRequestInAction(false)
+        }
       });
     },
   });
@@ -37,12 +42,12 @@ export default function AccountPage() {
     if (user) {
       form.reset({
         name: user.name ?? "",
-        phoneNumber: user.phoneNumber ?? "",
+        phoneNumber: user.phoneNumber ?? undefined,
       });
     }
   }, [user, form.reset]);
 
-  if (isLoading) {
+  if (isLoading || requestInAction) {
     return <LoadingIndicator />;
   }
 

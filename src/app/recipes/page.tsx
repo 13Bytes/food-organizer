@@ -12,8 +12,7 @@ import RecipeCard from "../_components/recipeCard";
 type Recipe = RouterOutputs['recipes']['getAllRecipes'];
 
 export default function Home() {
-    const router = useRouter()
-    // const [recipes, setRecipes] = useState<Recipe>()
+  const router = useRouter()
     const [searchString, setSearchString] = useState("")
     const recipes = api.recipes.getAllRecipes.useQuery().data
     const displayedRecipes = recipes?.filter((recipe) => {

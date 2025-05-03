@@ -13,7 +13,7 @@ export default function GroupCodeComponent() {
         return <LoadingIndicator />
     }
     return (
-        <div className="container flex flex-col items-center justify-center mt-4 bg-base-200 rounded-box border-base-300 border p-4">
+      <div className="container flex flex-col items-center justify-center mt-4 p-4">
             <p className="font-bold text-xl">Group-Invite Codes</p>
             <p className="font-light text-sl mb-2">Every code can only be used by one person</p>
             {groupRequest.data?.groupInviteCodes.map((code) => (

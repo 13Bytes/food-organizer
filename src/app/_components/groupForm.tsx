@@ -8,11 +8,13 @@ import type { zIdType } from "~/types/generalZod";
 import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
 import LoadingIndicator from "./loadingIndicator";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function GroupForm(props: { groupId?: zIdType }) {
   const hasId = !!props.groupId
   const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
   const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
   const upsertGroupRequest = api.groups.upsertGroup.useMutation()
   const apiUtils = api.useUtils();
   const createGroupForm = useAppForm({
@@ -25,17 +27,21 @@ export default function GroupForm(props: { groupId?: zIdType }) {
         onChange: zUpsertGroup,
       },
       onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
+        setIsLoading(true)
         upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
           onSuccess: () => {
             void apiUtils.groups.invalidate()
             void apiUtils.users.invalidate()
             router.push("/")
+          },
+          onSettled: () => {
+            setIsLoading(false)
           }
         })
       },
     })
   });
-  if (hasId && group.isLoading) {
+  if ((hasId && group.isLoading) || isLoading) {
     return <LoadingIndicator />
   }
   return (
