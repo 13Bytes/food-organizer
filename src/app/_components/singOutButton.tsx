@@ -1,16 +1,18 @@
 "use client"
 
-import { signOut } from "next-auth/react";
+import { useAuth } from "@clerk/nextjs";
 import { env } from "~/env";
+import { useClerk } from '@clerk/nextjs'
 
 
 export function SignOutButton() {
+  const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth()
+  const { signOut } = useClerk()
+
     const handleSignOut = async () => {
-        await signOut()
-        if (env.NEXT_PUBLIC_AUTH_LOGTO_ISSUER) {
-            window.location.href = `${env.NEXT_PUBLIC_AUTH_LOGTO_ISSUER}/session/end`;
-        }
+      await signOut()
     }
+
     return (
         <button
             onClick={handleSignOut}

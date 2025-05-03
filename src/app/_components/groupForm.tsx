@@ -1,64 +1,63 @@
 "use client";
 
 import { formOptions } from "@tanstack/react-form";
-import { signOut } from "next-auth/react";
+import { useClerk } from '@clerk/nextjs';
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
 import LoadingIndicator from "./loadingIndicator";
+import { useRouter } from "next/navigation";
 
 export default function GroupForm(props: { groupId?: zIdType }) {
-    const hasId = !!props.groupId
+  const hasId = !!props.groupId
   const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
-    const upsertGroupRequest = api.groups.upsertGroup.useMutation()
-    const apiUtils = api.useUtils();
-    const createGroupForm = useAppForm({
-        ...formOptions({
-            defaultValues: {
-                name: group.data?.name ?? "",
-                description: group.data?.description ?? "",
-            } as zUpsertGroupType,
-            validators: {
-                onChange: zUpsertGroup,
-            },
-          onSubmit: ({ value }: { value: zUpsertGroupType }) => {
-                upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
-                  // eslint-disable-next-line @typescript-eslint/no-misused-promises
-                  onSettled: async () => {
-                    await apiUtils.groups.invalidate()
-                    await apiUtils.users.invalidate()
-                    if (!hasId) {
-                      await signOut()
-                    }
-                    }
-                })
-            },
+  const router = useRouter()
+  const upsertGroupRequest = api.groups.upsertGroup.useMutation()
+  const apiUtils = api.useUtils();
+  const createGroupForm = useAppForm({
+    ...formOptions({
+      defaultValues: {
+        name: group.data?.name ?? "",
+        description: group.data?.description ?? "",
+      } as zUpsertGroupType,
+      validators: {
+        onChange: zUpsertGroup,
+      },
+      onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
+        upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
+          onSuccess: async () => {
+            await apiUtils.groups.invalidate()
+            await apiUtils.users.invalidate()
+            router.push("/")
+          }
         })
-    });
-    if (hasId && group.isLoading) {
-        return <LoadingIndicator />
-    }
-    return (
-        <div className="container flex flex-col items-center justify-center bg-base-200 rounded-box border-base-300 border p-4">
-            <h1 className="text-3xl font-bold">{hasId ? "Manage" : "Create"} group</h1>
-            <form
-                onSubmit={async (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    await createGroupForm.handleSubmit();
-                }}
-            >
-                <createGroupForm.AppField name="name">
-                    {(field) => <field.TextField label="Group Name" />}
-                </createGroupForm.AppField>
-                <createGroupForm.AppField name="description">
-                    {(field) => <field.TextField label="Description" />}
-                </createGroupForm.AppField>
-                <createGroupForm.AppForm>
-                    <createGroupForm.SubscribeButton label={hasId ? "Submit" : "Create"} />
-                </createGroupForm.AppForm>
-            </form>
-        </div>
-    )
+      },
+    })
+  });
+  if (hasId && group.isLoading) {
+    return <LoadingIndicator />
+  }
+  return (
+    <div className="container flex flex-col items-center justify-center bg-base-200 rounded-box border-base-300 border p-4">
+      <h1 className="text-3xl font-bold">{hasId ? "Manage" : "Create"} group</h1>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          await createGroupForm.handleSubmit();
+        }}
+      >
+        <createGroupForm.AppField name="name">
+          {(field) => <field.TextField label="Group Name" />}
+        </createGroupForm.AppField>
+        <createGroupForm.AppField name="description">
+          {(field) => <field.TextField label="Description" />}
+        </createGroupForm.AppField>
+        <createGroupForm.AppForm>
+          <createGroupForm.SubscribeButton label={hasId ? "Submit" : "Create"} />
+        </createGroupForm.AppForm>
+      </form>
+    </div>
+  )
 }

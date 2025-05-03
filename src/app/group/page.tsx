@@ -1,14 +1,18 @@
 import Link from "next/link";
-
-import { auth } from "~/server/auth";
 import { api, HydrateClient } from "~/trpc/server";
+import { auth } from '@clerk/nextjs/server'
 import JoinGroupForm from "../_components/joinGroupForm";
 import GroupCodeComponent from "../_components/groupCodeComponent";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 
 export default async function Group() {
-    const session = await auth();
-    if (session?.user.groupId === null) {
+  const { userId, sessionClaims } = await auth();
+  const groupId = sessionClaims?.metadata.groupId
+  if (!userId) {
+    return null;
+  }
+
+  if (groupId === undefined) {
         return (
           <div className="px-4">
             <JoinGroupForm />
@@ -21,31 +25,33 @@ export default async function Group() {
         return (
             <HydrateClient>
             <div className="container space-y-10 px-4">
-                    <div className="bg-base-200 rounded-box border-base-300 border p-4 space-y-10">
-                        <div className="container flex flex-col items-center justify-center">
-                            <h1 className="text-3xl font-bold">Group <span className="font-normal">{personalInfo.group!.name}</span></h1>
-                            <p className="text-xl">{personalInfo.group!.description}</p>
-                            <Link href="/group/manage" type="button" className="btn mt-3 btn-outline">
-                                <PencilSquareIcon className="h-6 w-6" />
-                                Edit
-                            </Link>
-                        </div>
-                        <div className="container flex flex-col items-center justify-center mt-7">
-                            <p className="font-bold text-xl">Current Members:</p>
-                            <div className="list-row">
-                                {group.users.map((member) => (
-                                    <div key={member.id} className="">
-                                        <p className="font-light card">{member.name}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                    <div className="">
-                        <GroupCodeComponent />
-                    </div>
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold">{group.name}</h1>
+                <Link href="/group/manage" className="btn btn-primary">
+                  <PencilSquareIcon className="h-5 w-5" />
+                  Manage Group
+                </Link>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="card bg-base-100 shadow-xl">
+                  <div className="card-body">
+                    <h2 className="card-title">Group Members</h2>
+                    <ul className="list-disc list-inside">
+                      {group.users.map((user) => (
+                        <li key={user.id}>{user.name}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-            </HydrateClient >
+                <div className="card bg-base-100 shadow-xl">
+                  <div className="card-body">
+                    <h2 className="card-title">Invite Code</h2>
+                    <GroupCodeComponent />
+                        </div>
+                </div>
+              </div>
+            </div>
+          </HydrateClient>
         )
     }
 }

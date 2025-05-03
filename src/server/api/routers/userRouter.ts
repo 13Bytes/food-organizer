@@ -9,7 +9,7 @@ export const userRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       return ctx.db.user.findUniqueOrThrow({
         where: {
-          id: ctx.session.user.id,
+          id: ctx.auth.userId,
         },
         include: {
           group: { include: { users: { select: { id: true, name: true } } } },
@@ -22,7 +22,7 @@ export const userRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const usr = await ctx.db.user.update({
         where: {
-          id: ctx.session.user.id,
+          id: ctx.auth.userId,
         },
         data: {
           name: input.name,

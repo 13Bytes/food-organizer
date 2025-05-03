@@ -1,22 +1,23 @@
 import Link from "next/link";
-import { auth } from "~/server/auth";
 import { SignOutButton } from "./singOutButton";
+import { auth } from '@clerk/nextjs/server'
+import { env } from "process";
 
 export async function SignInOutButton() {
-    const session = await auth()
-    if (!session) {
-        return (
-            <Link
-                href="/api/auth/signin"
-                className="btn"
-            >
-                Sign in
-            </Link>
-        )
-    }
-    else {
-        return (
-            <SignOutButton />
-        );
-    }
+  const { userId } = await auth()
+  if (!userId) {
+    return (
+      <Link
+        href={`${env.NEXT_PUBLIC_CLERK_SIGN_IN_URL}`}
+        className="btn"
+      >
+        Sign in
+      </Link>
+    )
+  }
+  else {
+    return (
+      <SignOutButton />
+    );
+  }
 }

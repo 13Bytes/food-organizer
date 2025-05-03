@@ -1,11 +1,10 @@
-import { auth } from "~/server/auth";
+import { auth } from '@clerk/nextjs/server';
 import { api, HydrateClient } from "~/trpc/server";
 import Link from "next/link";
 import { BuildingStorefrontIcon, CalendarDaysIcon, BookOpenIcon } from "@heroicons/react/24/solid";
 
-
 export default async function Home() {
-  const session = await auth();
+  const { userId } = await auth();
   const userData = await api.users.getMe();
   return (
     <HydrateClient>
@@ -17,14 +16,14 @@ export default async function Home() {
               <p className="mb-8 max-w-2xl text-xl text-shadow-accent">
                 Never forget what you need to buy next week!
               </p>
-              {session ? (
+              {userId ? (
                 <Link href="/shopping">
                   <button className="btn btn-neutral">
                     Go to your Shopping List
                   </button>
                 </Link>
               ) : (
-                <Link href="/api/auth/signin">
+                  <Link href="/sign-in">
                   <button className="btn btn-neutral">
                     Get Started
                   </button>
@@ -35,54 +34,47 @@ export default async function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="py-16">
-          <div className="container mx-auto px-4">
-            <div className="grid gap-8 md:grid-cols-3">
-              <div className="rounded-lg bg-white p-6 shadow-lg">
-                <div className="mb-4 text-4xl">
-                  <BookOpenIcon className="h-12 w-12 text-emerald-800" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">Store your recipes</h3>
-                <p className="text-gray-600">
-                  Store all your recipes in one place.
-                  Easily modify them to your liking.
-                </p>
-              </div>
-              <div className="rounded-lg bg-white p-6 shadow-lg">
-                <div className="mb-4 text-4xl">
-                  <CalendarDaysIcon className="h-12 w-12 text-emerald-800" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">Plan your meals</h3>
-                <p className="text-gray-600">
-                  Plan out your meals for the next days.
-                  Collaborate with your family or friends.
-                </p>
-              </div>
-              <div className="rounded-lg bg-white p-6 shadow-lg">
-                <div className="mb-4 text-4xl">
-                  <BuildingStorefrontIcon className="h-12 w-12 text-emerald-800" />
-                </div>
-                <h3 className="mb-2 text-xl font-semibold">Go shopping</h3>
-                <p className="text-gray-600">
-                  Get a automatically generated grocery list based on your plan.
-                  You can of course also manually add items to your shopping list.
-                </p>
-              </div>
+        <div className="container mx-auto px-4 py-16">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div className="rounded-lg bg-base-100 p-6 shadow-lg">
+              <BuildingStorefrontIcon className="h-12 w-12 text-primary" />
+              <h2 className="mt-4 text-xl font-bold">Smart Shopping Lists</h2>
+              <p className="mt-2 text-base-content">
+                Create and manage your shopping lists with ease. Never forget an item again!
+              </p>
+            </div>
+            <div className="rounded-lg bg-base-100 p-6 shadow-lg">
+              <CalendarDaysIcon className="h-12 w-12 text-primary" />
+              <h2 className="mt-4 text-xl font-bold">Meal Planning</h2>
+              <p className="mt-2 text-base-content">
+                Plan your meals ahead and automatically generate shopping lists.
+              </p>
+            </div>
+            <div className="rounded-lg bg-base-100 p-6 shadow-lg">
+              <BookOpenIcon className="h-12 w-12 text-primary" />
+              <h2 className="mt-4 text-xl font-bold">Recipe Management</h2>
+              <p className="mt-2 text-base-content">
+                Store and organize your favorite recipes in one place.
+              </p>
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* User Status (if logged in) */}
-        <div className="px-4 flex text-center">
-          <div className="collapse bg-base-100 border-base-300 border">
+        <div className="px-4 text-center">
+          <div className="collapse wrap-anywhere bg-base-100 border-base-300 border">
             <input type="checkbox" />
             <div className="collapse-title font-semibold">Debugging-Infos</div>
             <div className="collapse-content text-sm">
-              <p className="font-bold">Session</p>
-              {session && JSON.stringify(session)}
+              <p className="font-bold">User ID</p>
+              <p className="font-mono">
+                {userId && JSON.stringify(userId)}
+              </p>
 
               <p className="font-bold">DB</p>
+              <p className="font-mono">
               {userData && JSON.stringify(userData)}
+              </p>
+
             </div>
           </div>
         </div>

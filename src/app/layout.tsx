@@ -1,10 +1,10 @@
 import "~/styles/globals.css";
 
 import { type Metadata } from "next";
-import { SessionProvider } from "next-auth/react"
 import { TRPCReactProvider } from "~/trpc/react";
 import { Header } from "./_components/header";
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { ClerkProvider } from '@clerk/nextjs'
 
 export const metadata: Metadata = {
   title: "FoodOrganizer",
@@ -20,16 +20,16 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <SpeedInsights />
-        <TRPCReactProvider>
-          <SessionProvider>
+        <ClerkProvider>
+          <TRPCReactProvider>
             <main className="flex w-full h-fit flex-col items-center justify-center">
               <Header />
               <div className="flex-col w-full grow py-4">
                 {children}
               </div>
             </main>
-          </SessionProvider>
         </TRPCReactProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

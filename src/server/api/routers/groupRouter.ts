@@ -1,19 +1,36 @@
+import { clerkClient } from '@clerk/nextjs/server';
+import type { Prisma } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
 import {
   createTRPCRouter,
   protectedProcedure,
-  publicProcedure,
+  publicProcedure
 } from "~/server/api/trpc";
-import { zId } from "~/types/generalZod";
+import { zId, type zIdType } from "~/types/generalZod";
 import { zJoinGroup, zUpsertGroup } from "~/types/validators";
+
+const client = await clerkClient()
+
+const finishOnboarding = async (tx: Prisma.TransactionClient, userID: zIdType, groupId: zIdType) => {
+  await tx.user.create({
+    data: {
+      id: userID,
+      group: { connect: { id: groupId } },
+    },
+  })
+  await client.users.updateUser(userID, {
+    publicMetadata: {
+      groupId: groupId
+    },
+  })
+}
 
 export const groupRouter = createTRPCRouter({
   getMyGroup: protectedProcedure
     .query(async ({ ctx, input }) => {
       return ctx.db.group.findUniqueOrThrow({
         where: {
-          id: ctx.session.user.groupId
+          id: ctx.groupId
         },
         include: {
           users: { select: { id: true, name: true } },
@@ -41,8 +58,8 @@ export const groupRouter = createTRPCRouter({
   joinGroup: protectedProcedure
     .input(zJoinGroup)
     .mutation(async ({ ctx, input }) => {
-      return ctx.db.$transaction(async (tx) => {
-        const group = await tx.groupInviteCode.findUniqueOrThrow({
+      return await ctx.db.$transaction(async (tx) => {
+        const invitation = await tx.groupInviteCode.findUniqueOrThrow({
           where: {
             code: input.groupCode,
           },
@@ -50,7 +67,7 @@ export const groupRouter = createTRPCRouter({
             group: true
           }
         })
-        if (group.expiresAt < new Date()) {
+        if (invitation.expiresAt < new Date()) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "This group invite code has expired",
@@ -61,21 +78,13 @@ export const groupRouter = createTRPCRouter({
             code: input.groupCode,
           }
         })
-        return await tx.user.update({
-          where: {
-            id: ctx.session.user.id,
-          },
-          data: {
-            group: { connect: { id: group.groupId } },
-          },
-        })
+        await finishOnboarding(tx, ctx.auth.userId!, invitation.groupId)
       })
     }),
 
   upsertGroup: protectedProcedure
     .input(zUpsertGroup)
     .mutation(async ({ ctx, input }) => {
-      // Check if the recipe belongs to the user's group
       if (input.id) {
         return ctx.db.group.update({
           where: {
@@ -86,23 +95,24 @@ export const groupRouter = createTRPCRouter({
           }
         })
       }
-      if (!!ctx.session.user.groupId) {
+
+      if (!!ctx.groupId) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You are already in a group",
+          message: "You are already in a group - You can't create a new one",
         })
       }
-      return ctx.db.group.create({
-        data: {
-          id: input.id!,
-          name: input.name,
-          description: input.description ?? "",
-          users: {
-            connect: {
-              id: ctx.session.user.id,
-            }
+      return await ctx.db.$transaction(async (tx) => {
+        const group = await tx.group.create({
+          data: {
+            id: input.id!,
+            name: input.name,
+            description: input.description ?? "",
           }
-        }
+        })
+        // finishOnboarding (create user and update clerk user)
+        await finishOnboarding(tx, ctx.auth.userId!, group.id)
+        return group
       })
     }),
 
@@ -111,7 +121,7 @@ export const groupRouter = createTRPCRouter({
       const uuid = crypto.randomUUID();
       return await ctx.db.groupInviteCode.create({
         data: {
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId!,
           expiresAt: new Date(new Date().setDate(new Date().getDate() + 31)),
           code: uuid,
         }

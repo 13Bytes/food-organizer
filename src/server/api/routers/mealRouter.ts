@@ -13,7 +13,7 @@ export const mealRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       return ctx.db.meal.findMany({
         where: {
-          recipe: { groupId: ctx.session.user.groupId },
+          recipe: { groupId: ctx.groupId },
           datetime: {
             gte: new Date(new Date().setDate(new Date().getDate() - 1)),
             lte: new Date(new Date().setDate(new Date().getDate() + 21)),
@@ -32,7 +32,7 @@ export const mealRouter = createTRPCRouter({
       await ctx.db.recipe.findUniqueOrThrow({
         where: {
           id: input.recipeId,
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId,
         },
       })
 
@@ -40,7 +40,7 @@ export const mealRouter = createTRPCRouter({
         return ctx.db.meal.update({
           where: {
             id: input.id,
-            recipe: { groupId: ctx.session.user.groupId },
+            recipe: { groupId: ctx.groupId },
           },
           data: {
             recipeId: input.recipeId,
@@ -64,7 +64,7 @@ export const mealRouter = createTRPCRouter({
       return ctx.db.meal.delete({
         where: {
           id: input.id,
-          recipe: { groupId: ctx.session.user.groupId },
+          recipe: { groupId: ctx.groupId },
         }
       })
     }),

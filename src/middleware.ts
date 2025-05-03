@@ -1,16 +1,40 @@
-import { auth } from './server/auth';
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextRequest, NextResponse } from 'next/server'
 
-export default auth((req) => {
-  if (!req.auth && req.nextUrl.pathname !== "/api/auth/signin") {
-    const newUrl = new URL("/api/auth/signin", req.nextUrl.origin)
-    return Response.redirect(newUrl)
+const isPublicRoute = createRouteMatcher(['/sign-in(.*)'])
+const isOnboardingRoute = createRouteMatcher(['/group(.*)', '/api/trpc/groups(.*)'])
+
+export default clerkMiddleware(async (auth, req) => {
+  const { userId, sessionClaims, redirectToSignIn } = await auth()
+
+  // User is logged in and has a group -> allow everything
+  if (userId && !!(sessionClaims?.metadata?.groupId)) {
+    return NextResponse.next()
   }
-  else if (!!req.auth && !req.auth.user.groupId && !req.nextUrl.pathname.startsWith("/group")) {
-    const newUrl = new URL("/group", req.nextUrl.origin)
-    return Response.redirect(newUrl)
+
+  // user is currently joining a group, allow onboarding-related routes
+  if (userId && isOnboardingRoute(req)) {
+    return NextResponse.next()
+  }
+
+  // user is not logged in
+  if (!userId && !isPublicRoute(req)) {
+    return redirectToSignIn({ returnBackUrl: req.url })
+  }
+
+  // user is logged in and trying to access something other than the onboarding page
+  if (userId && !sessionClaims?.metadata?.groupId) {
+    console.log("middleware: redirect user to onboarding")
+    const defineGroupUrl = new URL('/group', req.url)
+    return NextResponse.redirect(defineGroupUrl)
   }
 })
 
 export const config = {
-    matcher: '/((?!api|_next|public|favicon.ico|sitemap.xml|robots.txt|images).*)',
+  matcher: [
+    // Skip Next.js internals and all static files, unless found in search params
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)|robots.txt).*)',
+    // Always run for API routes
+    '/(api|trpc)(.*)',
+  ],
 }

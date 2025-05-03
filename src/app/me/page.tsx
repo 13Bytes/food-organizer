@@ -7,14 +7,13 @@ import { useEffect } from "react";
 import LoadingIndicator from "~/app/_components/loadingIndicator";
 import { zUpdateUser, type zUpdateUserType } from "~/types/validators";
 import { useRouter } from "next/navigation";
-// import { auth, update } from "~/server/auth/index";
-import { useSession } from "next-auth/react";
+import { useClerk } from "@clerk/nextjs";
 
 export default function AccountPage() {
   const { data: user, isLoading } = api.users.getMe.useQuery();
   const updateUser = api.users.updateUser.useMutation();
   const apiUtils = api.useUtils();
-  const session = useSession();
+  const { session } = useClerk();
   const router = useRouter();
   const form = useAppForm({
     defaultValues: {
@@ -27,7 +26,6 @@ export default function AccountPage() {
     onSubmit: async ({ value }) => {
       updateUser.mutate(value, {
         onSuccess: () => {
-          void session.update();
           router.push("/");
           void apiUtils.users.invalidate();
         },

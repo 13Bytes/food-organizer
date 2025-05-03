@@ -13,7 +13,7 @@ export const foodItemRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       return ctx.db.foodItem.findMany({
         where: {
-          groupId: ctx.session.user.groupId
+          groupId: ctx.groupId
         },
         orderBy: {
           name: 'asc'
@@ -28,7 +28,7 @@ export const foodItemRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       return ctx.db.foodItem.findUniqueOrThrow({
         where: {
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId,
           id: input.id
         }
       })
@@ -42,7 +42,7 @@ export const foodItemRouter = createTRPCRouter({
         return ctx.db.foodItem.update({
           where: {
             id: input.id,
-            groupId: ctx.session.user.groupId
+            groupId: ctx.groupId
           },
           data: {
             ...input,
@@ -54,7 +54,7 @@ export const foodItemRouter = createTRPCRouter({
         return ctx.db.foodItem.create({
           data: {
             ...input,
-            group: { connect: { id: ctx.session.user.groupId } }
+            group: { connect: { id: ctx.groupId } }
           }
         });
       }
@@ -68,7 +68,7 @@ export const foodItemRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       return ctx.db.foodItem.delete({
         where: {
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId,
           id: input.id
         }
       })

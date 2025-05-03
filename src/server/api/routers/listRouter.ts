@@ -13,7 +13,7 @@ export const listRouter = createTRPCRouter({
       return await ctx.db.$transaction(async (tx) => {
         const requiredMeals = await tx.meal.findMany({
           where: {
-            recipe: { groupId: ctx.session.user.groupId },
+            recipe: { groupId: ctx.groupId },
             datetime: {
               gte: new Date(new Date().setHours(0, 0, 0, 0)),
               lte: new Date(new Date().setDate(new Date().getDate() + 21)),
@@ -42,7 +42,7 @@ export const listRouter = createTRPCRouter({
             const allBoughtItems = await tx.boughtFoodItem.findMany({
               where: {
                 mealId: meal.id,
-                groupId: ctx.session.user.groupId,
+                groupId: ctx.groupId,
                 recipeItem: { foodItemId: { in: requiredItems.map(item => item.foodItemId) } }
               },
               include: {
@@ -79,7 +79,7 @@ export const listRouter = createTRPCRouter({
         data: {
           recipeItemId: input.recipeItemId,
           mealId: input.mealId,
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId,
         }
       });
     }),
@@ -88,7 +88,7 @@ export const listRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       const boughtItems = await ctx.db.boughtFoodItem.findMany({
         where: {
-          groupId: ctx.session.user.groupId,
+          groupId: ctx.groupId,
           createdAt: {
             gte: new Date(new Date().setDate(new Date().getDate() - 1))
           }
@@ -123,7 +123,7 @@ export const listRouter = createTRPCRouter({
       return ctx.db.boughtFoodItem.delete({
         where: {
           id: input.id,
-          groupId: ctx.session.user.groupId
+          groupId: ctx.groupId
         }
       });
     }),

@@ -2,6 +2,7 @@
 import { api, type RouterOutputs } from "~/trpc/react";
 import type { zFoodItemType } from "~/types/validators";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { roundUnits } from "../_utils/helper";
 
 type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
 type AggregatedItem = (zFoodItemType & { items: RequiredItem[] })
@@ -85,14 +86,14 @@ export default function ShoppingPage() {
                           className="checkbox checkbox-sm"
                           onClick={() => checkSingle(i)}
                         />
-                        <div className="truncate" title={`${i.quantity} ${item.unit} for ${i.meal}`}>
-                          {i.quantity} {item.unit} for {i.meal}
+                        <div className="truncate" title={`${roundUnits(i.quantity, 2)} ${item.unit} for ${i.meal}`}>
+                          {roundUnits(i.quantity, 2)} {item.unit} for {i.meal}
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="text-xl font-light col-span-1">{totalQuantity} {item.unit}</div>
+                  <div className="text-xl font-light col-span-1">{roundUnits(totalQuantity, 2)} {item.unit}</div>
                 </div>
               </li>
             )
