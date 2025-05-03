@@ -5,7 +5,8 @@ import { BuildingStorefrontIcon, CalendarDaysIcon, BookOpenIcon } from "@heroico
 
 export default async function Home() {
   const { userId } = await auth();
-  const userData = await api.users.getMe();
+  const userData = userId ? await api.users.getMe() : undefined;
+
   return (
     <HydrateClient>
       <main className="flex w-full flex-col">
