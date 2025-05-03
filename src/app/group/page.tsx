@@ -44,7 +44,7 @@ export default async function Group() {
                 <ul className="list-disc list-inside">
                   {group.users.map((user) => (
                     <li key={user.id}>
-                      {user.name == undefined ? "Anonymous" : user.name}
+                      {user.name ?? "Anonymous"}
                       {user.id == userId && <span className="badge badge-primary badge-sm ml-2 mb-1">You</span>}
                     </li>
                   ))}

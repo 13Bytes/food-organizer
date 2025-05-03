@@ -38,14 +38,15 @@ export default function AccountPage() {
     },
   });
 
+  const reset = form.reset;
   useEffect(() => {
     if (user) {
-      form.reset({
+      reset({
         name: user.name ?? "",
         phoneNumber: user.phoneNumber ?? undefined,
       });
     }
-  }, [user, form.reset]);
+  }, [user, reset]);
 
   if (isLoading || requestInAction) {
     return <LoadingIndicator />;
