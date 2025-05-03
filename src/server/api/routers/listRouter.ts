@@ -79,7 +79,7 @@ export const listRouter = createTRPCRouter({
         data: {
           recipeItemId: input.recipeItemId,
           mealId: input.mealId,
-          groupId: ctx.groupId,
+          groupId: ctx.groupId!,
         }
       });
     }),

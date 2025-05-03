@@ -75,7 +75,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
   // update form when recipe changes (prevent simultaneous edit)
   useEffect(() => {
     form.reset(defaultValues)
-  }, [form.reset, recipe])
+  }, [form.reset, defaultValues])
 
   useEffect(() => {
     if (openIngredientModal) {

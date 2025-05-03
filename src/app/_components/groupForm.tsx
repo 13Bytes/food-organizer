@@ -26,9 +26,9 @@ export default function GroupForm(props: { groupId?: zIdType }) {
       },
       onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
         upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
-          onSuccess: async () => {
-            await apiUtils.groups.invalidate()
-            await apiUtils.users.invalidate()
+          onSuccess: () => {
+            void apiUtils.groups.invalidate()
+            void apiUtils.users.invalidate()
             router.push("/")
           }
         })

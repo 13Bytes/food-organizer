@@ -35,18 +35,18 @@ export default function ShoppingPage() {
   };
 
   const checkAll = async (aggrItem: AggregatedItem) => {
-    Promise.all(aggrItem.items.map(item => addBoughtItem.mutateAsync({
+    await Promise.all(aggrItem.items.map(item => addBoughtItem.mutateAsync({
       recipeItemId: item.id,
       mealId: item.mealId,
     }))).finally(() => {
-      trpcUtils.list.invalidate();
+      void trpcUtils.list.invalidate();
     })
   }
   const checkSingle = async (item: RequiredItem) => {
     addBoughtItem.mutate({
       recipeItemId: item.id,
       mealId: item.mealId,
-    }, { onSettled: () => trpcUtils.list.invalidate() })
+    }, { onSettled: () => void trpcUtils.list.invalidate() })
   }
 
   return (

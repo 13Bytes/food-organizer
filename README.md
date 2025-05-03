@@ -3,6 +3,7 @@
 ## Open ToDos
 - [ ] Kategory of recipes
 - [ ] real-time sync of shopping-list
+- [ ] images of recipes
 ### Optional 
 - [ ] Calculate recipe for different servings
 - [ ] send reminders (e.g. SMS) to all participants

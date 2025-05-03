@@ -78,7 +78,7 @@ export const groupRouter = createTRPCRouter({
             code: input.groupCode,
           }
         })
-        await finishOnboarding(tx, ctx.auth.userId!, invitation.groupId)
+        await finishOnboarding(tx, ctx.auth.userId, invitation.groupId)
       })
     }),
 
@@ -111,7 +111,7 @@ export const groupRouter = createTRPCRouter({
           }
         })
         // finishOnboarding (create user and update clerk user)
-        await finishOnboarding(tx, ctx.auth.userId!, group.id)
+        await finishOnboarding(tx, ctx.auth.userId, group.id)
         return group
       })
     }),

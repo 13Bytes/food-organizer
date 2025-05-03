@@ -5,7 +5,6 @@ import { formOptions } from "@tanstack/react-form";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import { zJoinGroup, type zJoinGroupType } from "~/types/validators";
-import { useClerk } from "@clerk/nextjs";
 
 export default function JoinGroupForm() {
   const joinGroupRequest = api.groups.joinGroup.useMutation()
@@ -18,9 +17,9 @@ export default function JoinGroupForm() {
       },
       onSubmit: async ({ value }: { value: zJoinGroupType }) => {
         joinGroupRequest.mutate(value, {
-          onSuccess: async (data) => {
-            await apiUtils.groups.invalidate()
-            await apiUtils.users.invalidate()
+          onSuccess: (data) => {
+            void apiUtils.groups.invalidate()
+            void apiUtils.users.invalidate()
           }
         })
       },

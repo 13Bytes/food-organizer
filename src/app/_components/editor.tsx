@@ -94,6 +94,7 @@ const UpdatePlugin = ({ value, pushedValue }: { value: string, pushedValue: stri
         console.error('Failed to update editor state:', e)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
   return null
 };
