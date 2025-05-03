@@ -11,10 +11,15 @@ type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 
 export default function FoodItems() {
   const modalRef = useRef<HTMLDialogElement>(null);
+  const [searchString, setSearchString] = useState("")
   const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined, open: boolean }>({ initialData: undefined, id: undefined, open: false });
-  const { data: getFoodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
   const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
   const apiUtils = api.useUtils();
+  const { data: foodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
+  const displayedFoodItems = foodItems?.filter((item) => {
+    const search = searchString.toLowerCase()
+    return item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
+  })
 
 
   useEffect(() => {
@@ -44,13 +49,22 @@ export default function FoodItems() {
   }
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <div className="container flex grow flex-row flex-wrap items-center justify-center gap-x-6 gap-y-2">
-          {getFoodItems?.map((item) => (
+      <div className="flex grow flex-row justify-center md:justify-end mb-3 px-4">
+        <input
+          type="text"
+          placeholder="Search"
+          className="input"
+          value={searchString}
+          onChange={(e) => setSearchString(e.target.value)}
+        />
+      </div>
+      <div className="flex flex-col">
+        <div className="grid grid-cols-[repeat(auto-fill,15rem)] justify-center gap-x-6 gap-y-2">
+          {displayedFoodItems?.map((item) => (
             <div
               key={item.id}
+              className="cursor-pointer flex flex-col w-full h-full mt-auto self-stretch"
               onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
-              className="cursor-pointer"
             >
               <IngredientCard id={item.id} initialData={item} />
             </div>

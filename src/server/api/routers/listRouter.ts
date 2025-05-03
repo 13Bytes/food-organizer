@@ -23,7 +23,14 @@ export const listRouter = createTRPCRouter({
             recipe: {
               include:
               {
-                recipeItems: { select: { foodItem: true, foodItemId: true, id: true, quantityPerServing: true, details: true } },
+                recipeItems: {
+                  select: {
+                    foodItem: true, foodItemId: true, id: true, quantityPerServing: true, details: true
+                  },
+                  where: {
+                    foodItem: { shoppingIgnore: false }
+                  }
+                },
               },
               omit: {
                 instructions: true,

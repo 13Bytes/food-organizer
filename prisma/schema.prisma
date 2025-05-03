@@ -34,16 +34,17 @@ model GroupInviteCode {
 }
 
 model FoodItem {
-    id          String           @id @default(cuid())
-    name        String
-    details     String?
-    description String?
-    unit        String
-    multiples   Float // which can be bought
-    recipeItems RecipeFoodItem[]
-    group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    id             String           @id @default(cuid())
+    shoppingIgnore Boolean          @default(false)
+    name           String
+    details        String?
+    description    String?
+    unit           String
+    multiples      Float // which can be bought
+    recipeItems    RecipeFoodItem[]
+    group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
-    groupId     String
+    groupId        String
 }
 
 model BoughtFoodItem {

@@ -1,6 +1,7 @@
 import { clerkClient } from '@clerk/nextjs/server';
 import type { Prisma } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
+import { commonIngredients } from '~/app/_utils/group_bootstrapping';
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -110,7 +111,12 @@ export const groupRouter = createTRPCRouter({
             description: input.description ?? "",
           }
         })
-        // finishOnboarding (create user and update clerk user)
+        await tx.foodItem.createMany({
+          data: commonIngredients.map(item => ({
+            ...item,
+            groupId: group.id
+          }))
+        })
         await finishOnboarding(tx, ctx.auth.userId, group.id)
         return group
       })

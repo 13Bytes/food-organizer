@@ -19,6 +19,7 @@ export const zFoodItem = z.object({
   description: z.string().optional(),
   unit: z.string(),
   multiples: z.number().default(0),
+  shoppingIgnore: z.boolean().default(false).optional(),
 });
 export type zFoodItemType = z.infer<typeof zFoodItem>
 

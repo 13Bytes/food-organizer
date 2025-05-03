@@ -12,30 +12,31 @@ const SelectorField = dynamic(() => import('~/app/_components/forms/selectorFiel
 const SliderField = dynamic(() => import('~/app/_components/forms/sliderField'))
 const RichTextField = dynamic(() => import('~/app/_components/forms/richTextField'))
 const DateTimeField = dynamic(() => import('~/app/_components/forms/datetimeField'))
-
+const SwitchField = dynamic(() => import('~/app/_components/forms/switchField'))
 
 function SubscribeButton({ label }: { label: string }) {
-    const form = useFormContext()
-    return (
-        <form.Subscribe selector={(state) => state.isSubmitting} >
-            {(isSubmitting) => <button className="btn btn-primary" disabled={isSubmitting}>{label}</button>}
-        </form.Subscribe>
-    )
+  const form = useFormContext()
+  return (
+    <form.Subscribe selector={(state) => state.isSubmitting} >
+      {(isSubmitting) => <button className="btn btn-primary" disabled={isSubmitting}>{label}</button>}
+    </form.Subscribe>
+  )
 }
 
 
 export const { useAppForm, withForm } = createFormHook({
-    fieldComponents: {
-        TextField,
-        RichTextField,
-        NumberField,
-        SelectorField,
-        SliderField,
-        DateTimeField
-    },
-    formComponents: {
-        SubscribeButton,
-    },
-    fieldContext,
-    formContext,
+  fieldComponents: {
+    TextField,
+    RichTextField,
+    NumberField,
+    SelectorField,
+    SliderField,
+    DateTimeField,
+    SwitchField
+  },
+  formComponents: {
+    SubscribeButton,
+  },
+  fieldContext,
+  formContext,
 })  

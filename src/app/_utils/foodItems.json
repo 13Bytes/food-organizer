@@ -1,0 +1,291 @@
+[
+  {
+    "name": "Banana",
+    "details": "Cavendish",
+    "description": "Yellow ripe bananas",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Lime",
+    "details": "Fresh",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Onions",
+    "details": "",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Salmon",
+    "details": "Fillet",
+    "description": "",
+    "unit": "g",
+    "multiples": 250
+  },
+  {
+    "name": "Rice",
+    "details": "Basmati",
+    "description": "",
+    "unit": "g",
+    "multiples": 1000
+  },
+  {
+    "name": "Butter",
+    "details": "",
+    "description": "",
+    "unit": "g",
+    "multiples": 250
+  },
+  {
+    "name": "Olive Oil",
+    "details": "Extra Virgin",
+    "description": "Cold-pressed olive oil",
+    "unit": "ml",
+    "multiples": 500
+  },
+  {
+    "name": "Pasta",
+    "details": "Spaghetti",
+    "description": "",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Peas",
+    "details": "Frozen",
+    "description": "Green peas",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Cheddar Cheese",
+    "details": "Mild",
+    "description": "",
+    "unit": "g",
+    "multiples": 200
+  },
+  {
+    "name": "Mushrooms",
+    "details": "Button",
+    "description": "",
+    "unit": "g",
+    "multiples": 250
+  },
+  {
+    "name": "Potatoes",
+    "details": "",
+    "description": "",
+    "unit": "kg",
+    "multiples": 0.5
+  },
+  {
+    "name": "Ground Beef",
+    "details": "Lean",
+    "description": "Lean minced beef",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Flour",
+    "details": "All-purpose",
+    "description": "Standard wheat flour",
+    "unit": "g",
+    "multiples": 1000,
+    "shoppingIgnore": true
+  },
+  {
+    "name": "Yogurt",
+    "details": "Plain",
+    "description": "",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Mozzarella",
+    "details": "Fresh",
+    "description": "",
+    "unit": "g",
+    "multiples": 125
+  },
+  {
+    "name": "Salt",
+    "details": "Sea salt",
+    "description": "",
+    "unit": "g",
+    "multiples": 500,
+    "shoppingIgnore": true
+  },
+  {
+    "name": "Cucumber",
+    "details": "English",
+    "description": "Seedless cucumber",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Tuna",
+    "details": "Canned",
+    "description": "",
+    "unit": "g",
+    "multiples": 185
+  },
+  {
+    "name": "Cream",
+    "details": "Heavy",
+    "description": "Whipping cream",
+    "unit": "ml",
+    "multiples": 250
+  },
+  {
+    "name": "Sugar",
+    "details": "White",
+    "description": "Granulated sugar",
+    "unit": "g",
+    "multiples": 1000
+  },
+  {
+    "name": "Zucchini",
+    "details": "",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Tortilla",
+    "details": "Wheat",
+    "description": "Soft flour tortillas",
+    "unit": "pcs",
+    "multiples": 6
+  },
+  {
+    "name": "Corn",
+    "details": "Canned",
+    "description": "",
+    "unit": "g",
+    "multiples": 340
+  },
+  {
+    "name": "Blueberries",
+    "details": "Fresh",
+    "description": "Juicy blue berries",
+    "unit": "g",
+    "multiples": 200
+  },
+  {
+    "name": "Apple",
+    "details": "",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Milk",
+    "details": "2%",
+    "description": "",
+    "unit": "L",
+    "multiples": 1
+  },
+  {
+    "name": "Broccoli",
+    "details": "Florets",
+    "description": "",
+    "unit": "g",
+    "multiples": 300
+  },
+  {
+    "name": "Raspberries",
+    "details": "Fresh",
+    "description": "Delicate red berries",
+    "unit": "g",
+    "multiples": 200
+  },
+  {
+    "name": "Tomatoes",
+    "details": "Canned",
+    "description": "",
+    "unit": "g",
+    "multiples": 400
+  },
+  {
+    "name": "Baking Soda",
+    "details": "Pure",
+    "description": "Sodium bicarbonate",
+    "unit": "g",
+    "multiples": 100
+  },
+  {
+    "name": "Vegetable Oil",
+    "details": "Canola",
+    "description": "Refined canola oil",
+    "unit": "ml",
+    "multiples": 1000
+  },
+  {
+    "name": "Garlic",
+    "details": "Fresh",
+    "description": "Whole garlic bulb",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Bell Pepper",
+    "details": "Red",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Carrots",
+    "details": "Organic",
+    "description": "",
+    "unit": "pcs",
+    "multiples": 1
+  },
+  {
+    "name": "Maple Syrup",
+    "details": "Grade A",
+    "description": "Real maple syrup",
+    "unit": "ml",
+    "multiples": 250
+  },
+  {
+    "name": "Bread Flour",
+    "details": "High-Gluten",
+    "description": "High-protein flour for baking bread",
+    "unit": "g",
+    "multiples": 1000
+  },
+  {
+    "name": "Brown Sugar",
+    "details": "",
+    "description": "",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Powdered Sugar",
+    "details": "",
+    "description": "",
+    "unit": "g",
+    "multiples": 500
+  },
+  {
+    "name": "Molasses",
+    "details": "Dark",
+    "description": "Thick baking molasses",
+    "unit": "ml",
+    "multiples": 250
+  },
+  {
+    "name": "Yeast",
+    "details": "Active Dry",
+    "description": "",
+    "unit": "g",
+    "multiples": 100
+  }
+]
