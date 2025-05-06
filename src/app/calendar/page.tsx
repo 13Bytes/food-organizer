@@ -14,20 +14,14 @@ export default function Calendar() {
   const deleteMealRequest = api.meals.deleteMeal.useMutation()
   const apiUtils = api.useUtils();
   const modalRef = useRef<HTMLDialogElement>(null);
-  const [editModalInitial, setEditModalInitial] = useState<{ initialData: Meal | undefined, id: zIdType | undefined, open: boolean }>(
-    { initialData: undefined, id: undefined, open: false });
+  const [editModalInitial, setEditModalInitial] =
+    useState<{ initialData: Meal | undefined, id: zIdType | undefined }>({
+      initialData: undefined, id: undefined
+    });
 
-  useEffect(() => {
-    if (editModalInitial.open) {
-      modalRef.current?.showModal()
-    }
-    else {
-      modalRef.current?.close();
-    }
-  }, [editModalInitial, modalRef])
 
   const closeEditModal = () => {
-    setEditModalInitial(state => ({ ...state, open: false }))
+    modalRef.current?.close();
   }
 
   const deleteAction = async (id: zIdType) => {
@@ -78,7 +72,10 @@ export default function Calendar() {
                     {meals.map((meal) => (
                       <div key={meal.id}
                         className={`grid grid-cols-2 rounded-box border border-base-300 p-4 cursor-pointer ${getBgColor(meal.datetime)}`}
-                        onClick={() => setEditModalInitial({ initialData: meal, id: meal.id, open: true })}
+                        onClick={() => {
+                          setEditModalInitial({ initialData: meal, id: meal.id });
+                          modalRef.current?.showModal();
+                        }}
                       >
                         <div className="text-xl font-bold">{dayjs(meal.datetime).format('HH:mm')}</div>
                         <div className="text-xl font-semibold">{meal.recipe.name}</div>
@@ -97,7 +94,10 @@ export default function Calendar() {
           })}
         </ul>
       </div>
-      <AddButton onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })} />
+      <AddButton onClick={() => {
+        setEditModalInitial({ initialData: undefined, id: undefined })
+        modalRef.current?.showModal()
+      }} />
 
       <dialog ref={modalRef} className="modal">
         <div className="modal-box">

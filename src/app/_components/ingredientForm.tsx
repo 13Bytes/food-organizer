@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
+import { zFoodItem, type zFoodItemType } from "~/types/validators";
 
 
 type FoodItem = RouterOutputs["foodItems"]["getFoodItem"]
@@ -23,7 +24,7 @@ export default function IngredientForm(props:
   const { data: item, isLoading: itemLoading } = api.foodItems.getFoodItem.useQuery({ id: props.id ?? "" }, { enabled: !hasNoId, initialData: props.initialData });
   const createFoodItem = api.foodItems.createFoodItem.useMutation();
 
-  const initialData = {
+  const initialData: zFoodItemType = {
     name: props.initialData?.name ?? "",
     details: props.initialData?.details ?? "",
     description: props.initialData?.description ?? "",
@@ -34,17 +35,20 @@ export default function IngredientForm(props:
 
   const formOpts = formOptions({
     defaultValues: initialData,
+    validators: {
+      onChange: zFoodItem,
+    },
     onSubmit: ({ value }: { value: CreateFoodItemRequest }) => {
       createFoodItem.mutate({ ...value, id: props.id }, {
-        onSettled: () => {
-          void apiUtils.foodItems.invalidate()
+        onSuccess() {
           props.finishAction?.()
-        }
+          void apiUtils.foodItems.invalidate()
+        },
       })
     },
   })
   const form = useAppForm({
-    ...formOpts
+    ...formOpts,
   })
 
   useEffect(() => {
@@ -53,10 +57,10 @@ export default function IngredientForm(props:
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
         e.stopPropagation()
-        void form.handleSubmit()
+        await form.handleSubmit()
       }}
     >
       <form.AppField name="name">

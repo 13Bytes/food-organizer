@@ -18,7 +18,6 @@ export default function EditRecipe(params: { id?: zIdType }) {
   const hasId = !!params.id
   const { data: recipe, isLoading } = api.recipes.getRecipe.useQuery({ id: params.id! }, { enabled: !!params.id });
   const modalRef = useRef<HTMLDialogElement>(null);
-  const [openIngredientModal, setOpenIngredientModal] = useState(false);
 
 
   const allFoodItems = api.foodItems.getAllFoodItems.useQuery();
@@ -71,15 +70,6 @@ export default function EditRecipe(params: { id?: zIdType }) {
       },
     })
   });
-
-  useEffect(() => {
-    if (openIngredientModal) {
-      modalRef.current?.showModal()
-    }
-    else {
-      modalRef.current?.close();
-    }
-  }, [openIngredientModal, modalRef])
 
   if (hasId && isLoading) return <LoadingIndicator />
 
@@ -177,7 +167,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
                       type="button"
                       className="btn btn-info btn-outline ml-3"
                       onClick={() =>
-                        setOpenIngredientModal(true)
+                        modalRef.current?.showModal()
                       }
                     >
                       Create <span className="font-extrabold">new</span> ingredient
@@ -216,7 +206,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
           <form method="dialog">
             <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
           </form>
-          <IngredientForm finishAction={() => setOpenIngredientModal(false)} />
+          <IngredientForm finishAction={() => modalRef.current?.close()} />
         </div>
         <form method="dialog" className="modal-backdrop">
           <button>close</button>

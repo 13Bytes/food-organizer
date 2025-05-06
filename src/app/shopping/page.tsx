@@ -4,6 +4,9 @@ import type { zFoodItemType } from "~/types/validators";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { roundUnits } from "../_utils/helper";
 import { useAutoAnimate } from '@formkit/auto-animate/react'
+import LoadingIndicator from "../_components/loadingIndicator";
+import AddButton from "../_components/addButton";
+import { useEffect, useRef, useState } from "react";
 
 
 type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
@@ -17,6 +20,7 @@ export default function ShoppingPage() {
   const trpcUtils = api.useUtils()
   const [toBuyListRef] = useAutoAnimate()
   const [recentlyBoughtListRef] = useAutoAnimate()
+  const modalRef = useRef<HTMLDialogElement>(null);
 
   const aggregatedItems = getItemsLeftToBuy.data?.reduce((acc: AggregatedItem[], item) => {
     const existingItem = acc.find(i => i.name === item.foodItem.name && i.unit === item.foodItem.unit);
@@ -54,10 +58,15 @@ export default function ShoppingPage() {
   }
 
   return (
+    <>
     <div className="max-w-2xl mx-auto px-4">
       <h1 className="text-2xl font-bold mb-6">Shopping List</h1>
 
-      {aggregatedItems.length === 0 && (
+        {getItemsLeftToBuy.isLoading &&
+          <LoadingIndicator />
+        }
+
+        {getItemsLeftToBuy.isSuccess && aggregatedItems.length === 0 && (
         <div className="text-center text-base-content/80 flex flex-col items-center gap-2">
           <CheckCircleIcon className="w-8 h-8" />
           <span className="font-semibold">You bought everything!</span>
@@ -134,6 +143,21 @@ export default function ShoppingPage() {
           </ul>
         </div>
       )}
+
+        {/* <AddButton onClick={() => modalRef.current?.showModal()} /> */}
     </div>
+
+      <dialog ref={modalRef} className="modal">
+        <div className="modal-box">
+          <form method="dialog">
+            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+          </form>
+          #TODO
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button>close</button>
+        </form>
+      </dialog>
+    </>
   );
 }

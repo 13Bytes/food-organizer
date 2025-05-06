@@ -12,7 +12,7 @@ type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 export default function FoodItems() {
   const modalRef = useRef<HTMLDialogElement>(null);
   const [searchString, setSearchString] = useState("")
-  const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined, open: boolean }>({ initialData: undefined, id: undefined, open: false });
+  const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined }>({ initialData: undefined, id: undefined });
   const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
   const apiUtils = api.useUtils();
   const { data: foodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
@@ -21,18 +21,8 @@ export default function FoodItems() {
     return item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
   })
 
-
-  useEffect(() => {
-    if (editModalInitial.open) {
-      modalRef.current?.showModal()
-    }
-    else {
-      modalRef.current?.close();
-    }
-  }, [editModalInitial, modalRef])
-
   const closeEditModal = () => {
-    setEditModalInitial(state => ({ ...state, open: false }))
+    modalRef.current?.close();
   }
 
   const deleteAction = async (id: zIdType) => {
@@ -64,7 +54,10 @@ export default function FoodItems() {
             <div
               key={item.id}
               className="cursor-pointer flex flex-col w-full h-full mt-auto self-stretch animate-in fade-in"
-              onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
+              onClick={() => {
+                setEditModalInitial({ initialData: item, id: item.id })
+                modalRef.current?.showModal()
+              }}
             >
               <IngredientCard id={item.id} initialData={item} />
             </div>
@@ -72,7 +65,10 @@ export default function FoodItems() {
         </div>
       </div>
 
-      <AddButton onClick={() => setEditModalInitial({ initialData: undefined, id: undefined, open: true })} />
+      <AddButton onClick={() => {
+        setEditModalInitial({ initialData: undefined, id: undefined })
+        modalRef.current?.showModal()
+      }} />
 
       <dialog ref={modalRef} className="modal">
         <div className="modal-box">

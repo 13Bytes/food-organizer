@@ -14,11 +14,11 @@ export type zRecipeFoodItemType = z.infer<typeof zRecipeFoodItem>;
 
 export const zFoodItem = z.object({
   id: zId.optional(),
-  name: z.string(),
+  name: z.string().min(1, { message: "Name is required" }),
   details: z.string().optional(),
   description: z.string().optional(),
   unit: z.string(),
-  multiples: z.number().default(0),
+  multiples: z.number().positive(),
   shoppingIgnore: z.boolean().default(false).optional(),
 });
 export type zFoodItemType = z.infer<typeof zFoodItem>
