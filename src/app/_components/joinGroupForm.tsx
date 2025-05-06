@@ -5,10 +5,11 @@ import { formOptions } from "@tanstack/react-form";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import { zJoinGroup, type zJoinGroupType } from "~/types/validators";
-
+import { useRouter } from "next/navigation";
 export default function JoinGroupForm() {
   const joinGroupRequest = api.groups.joinGroup.useMutation()
   const apiUtils = api.useUtils();
+  const router = useRouter()
   const joinGroupForm = useAppForm({
     ...formOptions({
       defaultValues: { groupCode: "" },
@@ -20,6 +21,7 @@ export default function JoinGroupForm() {
           onSuccess: (data) => {
             void apiUtils.groups.invalidate()
             void apiUtils.users.invalidate()
+            router.push('/')
           }
         })
       },
