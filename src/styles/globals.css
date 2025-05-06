@@ -3,3 +3,4 @@
 @plugin "daisyui" {
   themes: cupcake --default, sunset --prefersdark;
 }
+@plugin "tailwindcss-animate"

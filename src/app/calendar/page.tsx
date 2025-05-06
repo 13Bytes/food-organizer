@@ -61,14 +61,14 @@ export default function Calendar() {
   return (
     <>
       <div className='px-4'>
-        <ul className="timeline timeline-vertical [--timeline-col-start:1rem]">
+        <ul className="timeline timeline-vertical [--timeline-col-start:1rem] animate-in fade-in">
           {days.map((dayInc) => {
             const day = today.add(dayInc, 'day')
             const meals = plannedMeals.data
               .filter(meal => dayjs(meal.datetime).isSame(day, 'day'))
               .sort((a, b) => dayjs(a.datetime).isBefore(dayjs(b.datetime)) ? -1 : 1)
             return (
-              <li key={dayInc}>
+              <li key={dayInc} className=''>
                 <hr />
                 <div className="timeline-middle">
                   <div className="badge badge-xl">{day.format('DD.MM.YYYY')}</div>

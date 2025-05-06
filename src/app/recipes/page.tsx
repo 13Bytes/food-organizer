@@ -43,7 +43,7 @@ export default function Home() {
             onChange={(e) => setSearchString(e.target.value)}
           />
         </div>
-        <div className="flex flex-row items-center justify-center gap-x-6 gap-y-4 flex-wrap">
+        <div className="flex flex-row items-center justify-center gap-x-6 gap-y-4 flex-wrap animate-in fade-in">
           {displayedRecipes?.map((recipe) => (
             <RecipeCard key={recipe.id} data={recipe} />
           ))}

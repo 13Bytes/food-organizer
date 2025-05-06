@@ -3,6 +3,8 @@ import { api, type RouterOutputs } from "~/trpc/react";
 import type { zFoodItemType } from "~/types/validators";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { roundUnits } from "../_utils/helper";
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+
 
 type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
 type AggregatedItem = (zFoodItemType & { items: RequiredItem[] })
@@ -13,6 +15,8 @@ export default function ShoppingPage() {
   const addBoughtItem = api.list.addBoughtItem.useMutation()
   const removeBoughtItem = api.list.removeBoughtItem.useMutation()
   const trpcUtils = api.useUtils()
+  const [toBuyListRef] = useAutoAnimate()
+  const [recentlyBoughtListRef] = useAutoAnimate()
 
   const aggregatedItems = getItemsLeftToBuy.data?.reduce((acc: AggregatedItem[], item) => {
     const existingItem = acc.find(i => i.name === item.foodItem.name && i.unit === item.foodItem.unit);
@@ -61,7 +65,7 @@ export default function ShoppingPage() {
       )}
 
       {aggregatedItems.length > 0 && (
-        <ul className="list bg-base-100 rounded-box border-none gap-y-1">
+        <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-1">
           {aggregatedItems.map((item, index) => {
             const totalQuantity = item.items.reduce((acc, curr) => acc + curr.quantity, 0)
             return (
@@ -104,9 +108,9 @@ export default function ShoppingPage() {
       {recentlyBoughtItems.data && recentlyBoughtItems.data.length > 0 && (
         <div className="mt-12">
           <h2 className="text-xl font-semibold mb-4">Recently Bought Items</h2>
-          <ul className="list bg-base-100 rounded-box border-base-300 border">
+          <ul ref={recentlyBoughtListRef} className="list bg-base-100 rounded-box border-base-300 border">
             {recentlyBoughtItems.data.map(item => (
-              <li key={`${item.id}`} className="list-row flex w-full">
+              <li key={`${item.id}-${item.meal.id}`} className="list-row flex w-full">
                 <div className="grid w-full grid-cols-9 items-center gap-2">
                   <div className="col-span-1">
                     <input type="checkbox"

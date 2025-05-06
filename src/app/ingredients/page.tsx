@@ -63,7 +63,7 @@ export default function FoodItems() {
           {displayedFoodItems?.map((item) => (
             <div
               key={item.id}
-              className="cursor-pointer flex flex-col w-full h-full mt-auto self-stretch"
+              className="cursor-pointer flex flex-col w-full h-full mt-auto self-stretch animate-in fade-in"
               onClick={() => setEditModalInitial({ initialData: item, id: item.id, open: true })}
             >
               <IngredientCard id={item.id} initialData={item} />
