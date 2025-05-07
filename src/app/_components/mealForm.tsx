@@ -40,6 +40,7 @@ export default function MealForm(props:
         onSettled: () => {
           void apiUtils.meals.invalidate()
           void apiUtils.list.invalidate()
+          void apiUtils.recipes.invalidate()
           props.finishAction?.()
         }
       })

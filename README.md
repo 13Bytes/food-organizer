@@ -2,6 +2,7 @@
 > TDDD27 Advanced Web Programming 
 ## Open ToDos
 - [ ] Kategory of recipes
+- [ ] "Delete all" in Search-Fields 
 - [ ] real-time sync of shopping-list
 - [ ] images of recipes
 - [ ] Create new ingredient (inline in recipe) breaks after beeing closed once
