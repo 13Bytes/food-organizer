@@ -126,7 +126,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
                                   defaultSelectionText="Select ingredient"
                                   options={(allFoodItems.data ?? []).map((item) => ({
                                     id: item.id,
-                                    label: `${item.name} (${item.details}) [${item.unit}]`,
+                                    label: `${item.name} ${item.details ? "(" + item.details + ")" : ""} [${item.unit}]`,
                                   }))}
                                 />
                               )}
