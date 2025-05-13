@@ -15,7 +15,7 @@ export default function Calendar() {
   const apiUtils = api.useUtils();
   const modalRef = useRef<HTMLDialogElement>(null);
   const [editModalInitial, setEditModalInitial] =
-    useState<{ initialData: Meal | undefined, id: zIdType | undefined }>({
+    useState<{ initialData: Partial<Meal> | undefined, id: zIdType | undefined }>({
       initialData: undefined, id: undefined
     });
 
@@ -41,10 +41,10 @@ export default function Calendar() {
       return "bg-base-100"
     }
     else if (dayjs(datetime).hour() < 18) {
-      return "bg-base-200"
+      return "bg-base-300"
     }
     else {
-      return "bg-base-300"
+      return "bg-accent"
     }
   }
 
@@ -62,10 +62,18 @@ export default function Calendar() {
               .filter(meal => dayjs(meal.datetime).isSame(day, 'day'))
               .sort((a, b) => dayjs(a.datetime).isBefore(dayjs(b.datetime)) ? -1 : 1)
             return (
-              <li key={dayInc} className=''>
+              <li key={dayInc} className='gap-0.5'>
                 <hr />
                 <div className="timeline-middle">
-                  <div className="badge badge-xl">{day.format('DD.MM.YYYY')}</div>
+                  <div 
+                  className={`badge badge-xl cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
+                  onClick={() => {
+                    setEditModalInitial({ initialData: {datetime: day.toDate()}, id: undefined })
+                    modalRef.current?.showModal()
+                  }}
+                  >
+                    {day.format('dd - DD.MM.YYYY')}
+                  </div>
                 </div>
                 <div className="timeline-end">
                   <div className='flex flex-row flex-wrap gap-2 mt-3'>

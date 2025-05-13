@@ -3,7 +3,6 @@
 ## Open ToDos
 - [ ] Bug: Join group: nothing happens
 - [ ] Bug: Meal; time-update buggy on mac
-- [ ] Add weekdays to timeline (recolor weekends)
 - [ ] Category of Food-Items
 - [ ] Category of recipes
 - [ ] SMS notification
@@ -13,15 +12,12 @@
 - [ ] Comment / Like on recipe
 
 ### Optional 
-- [ ] Timeline: Click on Time prefills with time
 - [ ] Calculate recipe for different servings
 - [ ] send reminders (e.g. SMS) to all participants
 - [ ] user-user interaction?  - collaborative editing?
 - [ ] Real-Time sync uses Redis
 
 ### Feedback
-- [ ] Uni-Pack Symbol is confusiong
-- [ ] Increase color-differences in timeline-view between day-segments
 - [ ] Timeline-view: To agresive flex (items very fast bigger than others)
 
 

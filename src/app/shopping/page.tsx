@@ -2,7 +2,7 @@
 import { api, type RouterOutputs } from "~/trpc/react";
 import type { zFoodItemType } from "~/types/validators";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
-import { roundUnits } from "../_utils/helper";
+import { roundUnits, roundUnitsMultiples } from "../_utils/helper";
 import { useAutoAnimate } from '@formkit/auto-animate/react'
 import LoadingIndicator from "../_components/loadingIndicator";
 import AddButton from "../_components/addButton";
@@ -119,7 +119,7 @@ export default function ShoppingPage() {
                       )}
                     </div>
 
-                    <div className="text-xl font-light col-span-1">{roundUnits(totalQuantity, 2)} {item.unit}</div>
+                    <div className="text-xl font-light col-span-1">{roundUnitsMultiples(totalQuantity, 2, item.multiples)} {item.unit}</div>
                   </div>
                 </li>
               )

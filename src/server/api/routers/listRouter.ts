@@ -38,14 +38,6 @@ export const listRouter = createTRPCRouter({
     }),
 
 
-  subTest: protectedProcedure
-    .subscription(async function* (opts) {
-      yield { number: 1 };
-      yield { number: 2 };
-      yield { number: 3 };
-    }),
-
-
   addBoughtItem: protectedProcedure
     .input(zAddBoughtItem)
     .mutation(async (opts) => {

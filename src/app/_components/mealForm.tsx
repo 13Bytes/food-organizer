@@ -14,7 +14,7 @@ type CreateMealRequest = RouterInputs["meals"]["upsertMeal"]
 export default function MealForm(props:
   {
     id?: zIdType,
-    initialData?: Meal,
+    initialData?: Partial<Meal>,
     finishAction?: () => void,
     deleteAction?: (id: zIdType) => void
   }) {

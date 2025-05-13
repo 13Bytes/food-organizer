@@ -17,16 +17,16 @@ export default function IngredientCard(props: { id?: zIdType, initialData?: Food
 
 
   return (
-    <div className="grid h-full gap-x-6 py-2 grid-cols-2 bg-base-200 rounded-box border border-base-300 p-4">
-      <div className="">
+    <div className="grid h-full gap-x-6 py-2 grid-cols-3 bg-base-200 rounded-box border border-base-300 p-4 items-start justify-start auto-rows-[1fr]">
+      <div className="col-span-2">
         <p className="text-sm/6 font-bold text-base-content/95">{item?.name}</p>
       </div>
-      <div className="">
-        <p className="text-sm/6 text-base-content/95">{item?.details}</p>
+      <div className="tooltip col-span-1" data-tip={item?.details}>
+          <p className="text-sm/6 text-base-content/95 truncate">{item?.details}</p>
       </div>
-      <div className="flex flex-row items-center">
-        <p className="text-sm/6 text-base-content/95">{item?.multiples}</p>
+      <div className="flex flex-row items-center col-span-3">
         <ChartPieIcon className="h-4 w-4 base-content/95" />
+        <p className="text-sm/6 text-base-content/95">{item?.multiples}</p>
         <p className="text-sm/6 text-base-content/95">{item?.unit}</p>
       </div>
       <div className="col-span-2">
