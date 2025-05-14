@@ -12,7 +12,7 @@ export default async function Group() {
     return null;
   }
 
-  if (groupId === undefined) {
+  if (groupId == undefined) {
     return (
       <div className="px-4">
         <JoinGroupForm />

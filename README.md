@@ -1,7 +1,6 @@
 # Food Organizer
 > TDDD27 Advanced Web Programming 
 ## Open ToDos
-- [ ] Bug: Join group: nothing happens
 - [ ] Bug: Meal; time-update buggy on mac
 - [ ] Category of Food-Items
 - [ ] Category of recipes

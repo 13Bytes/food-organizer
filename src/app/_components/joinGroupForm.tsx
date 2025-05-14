@@ -6,10 +6,13 @@ import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import { zJoinGroup, type zJoinGroupType } from "~/types/validators";
 import { useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 export default function JoinGroupForm() {
   const joinGroupRequest = api.groups.joinGroup.useMutation()
   const apiUtils = api.useUtils();
   const router = useRouter()
+  const { user } = useUser()
+  
   const joinGroupForm = useAppForm({
     ...formOptions({
       defaultValues: { groupCode: "" },
@@ -18,10 +21,12 @@ export default function JoinGroupForm() {
       },
       onSubmit: async ({ value }: { value: zJoinGroupType }) => {
         joinGroupRequest.mutate(value, {
-          onSuccess: (data) => {
+          // eslint-disable-next-line @typescript-eslint/no-misused-promises
+          onSuccess: async (data) => {
             void apiUtils.groups.invalidate()
             void apiUtils.users.invalidate()
-            router.push('/')
+            await user?.reload()
+            router.push('/group')
           }
         })
       },
