@@ -5,6 +5,7 @@ import { TRPCReactProvider } from "~/trpc/react";
 import { Header } from "./_components/header";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ClerkProvider } from '@clerk/nextjs'
+import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
   title: "FoodOrganizer",
@@ -26,6 +27,7 @@ export default function RootLayout({
               <Header />
               <div className="flex-col w-full grow py-4">
                 {children}
+                <Analytics />
               </div>
             </main>
         </TRPCReactProvider>
