@@ -66,7 +66,7 @@ export default function Calendar() {
                 <hr />
                 <div className="timeline-middle">
                   <div 
-                  className={`badge badge-xl cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
+                  className={`badge badge-xl w-44 cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
                   onClick={() => {
                     setEditModalInitial({ initialData: {datetime: day.toDate()}, id: undefined })
                     modalRef.current?.showModal()
@@ -76,7 +76,7 @@ export default function Calendar() {
                   </div>
                 </div>
                 <div className="timeline-end">
-                  <div className='flex flex-row flex-wrap gap-2 mt-3'>
+                  <div className='flex flex-row flex-wrap gap-2 mt-10 md:mt-3'>
                     {meals.map((meal) => (
                       <div key={meal.id}
                         className={`grid grid-cols-2 rounded-box border border-base-300 p-4 cursor-pointer ${getBgColor(meal.datetime)}`}

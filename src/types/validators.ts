@@ -72,3 +72,12 @@ export const zUpdateUser = z.object({
   phoneNumber: z.string().regex(e164Regex, { message: "Phone number must be a valid number like +4911111111" }).optional(),
 })
 export type zUpdateUserType = z.infer<typeof zUpdateUser>
+
+export const zUpsertCustomListItem = z.object({
+  id: zId.optional(),
+  name: z.string().min(3, { message: "Name required" }),
+  details: z.string().optional(),
+  quantity: z.number().positive("How do you want to buy a negative amount?").optional(),
+  unit: z.string().optional(),
+});
+export type zUpsertCustomListItemType = z.infer<typeof zUpsertCustomListItem>

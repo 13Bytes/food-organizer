@@ -7,14 +7,16 @@ import {
   protectedProcedure,
 } from "~/server/api/trpc";
 import { redis } from "~/server/redis";
-import { zId, type zIdType } from "~/types/generalZod";
-import { zAddBoughtItem } from "~/types/validators";
+import { zId, zObjId, type zIdType } from "~/types/generalZod";
+import { zAddBoughtItem, zUpsertCustomListItem } from "~/types/validators";
 import type { Overwrite, Simplify } from "node_modules/@trpc/server/dist/unstable-core-do-not-import/types";
 import type { inferProcedureBuilderResolverOptions } from "@trpc/server";
+import { check } from "prettier";
 
 export const itemEE = new IterableEventEmitter<{
   getItemsLeftToBuy: [groupId: zIdType, data: ItemsToBuy],
   getRecentlyBought: [groupId: zIdType, data: RecentlyBougtItems],
+  getCustomListItems: [groupId: zIdType, data: CustomListItems],
 }>();
 
 export const listRouter = createTRPCRouter({
@@ -63,7 +65,7 @@ export const listRouter = createTRPCRouter({
     }),
 
 
-    getDynamicRecentlyBoughtItems: protectedProcedure
+  getDynamicRecentlyBoughtItems: protectedProcedure
     .subscription(async function* (opts) {
       const { ctx, signal } = opts;
       const staticData = await updateRecentlyBoughtItems(opts);
@@ -80,9 +82,7 @@ export const listRouter = createTRPCRouter({
 
 
   removeBoughtItem: protectedProcedure
-    .input(z.object({
-      id: zId
-    }))
+    .input(zObjId)
     .mutation(async (opts) => {
       const { ctx, input } = opts
       await ctx.db.boughtFoodItem.delete({
@@ -95,6 +95,86 @@ export const listRouter = createTRPCRouter({
         updateItemsLeftToBuy(opts),
         updateRecentlyBoughtItems(opts)
       ])
+    }),
+
+
+  upsertCustomListItem: protectedProcedure
+    .input(zUpsertCustomListItem)
+    .mutation(async (opts) => {
+      const { ctx, input } = opts
+      if (!!input.id) {
+        await ctx.db.customListItem.update({
+          where: {
+            id: input.id,
+            groupId: ctx.groupId!,
+          },
+          data: {
+            ...input
+          }
+        })
+      }
+      await ctx.db.customListItem.create({
+        data: {
+          name: input.name,
+          details: input.details,
+          quantity: input.quantity,
+          unit: input.unit,
+          groupId: ctx.groupId!,
+        }
+      })
+      await updateCustomListItems(opts)
+    }),
+
+
+  checkCustomListItem: protectedProcedure
+    .input(zObjId)
+    .mutation(async (opts) => {
+      const { ctx, input } = opts
+      const item = await ctx.db.customListItem.update({
+        where: {
+          id: input.id,
+          groupId: ctx.groupId!
+        },
+        data: {
+          boughtAt: new Date()
+        }
+      });
+      await updateCustomListItems(opts)
+      return item;
+    }),
+
+
+  unCheckCustomListItem: protectedProcedure
+    .input(zObjId)
+    .mutation(async (opts) => {
+      const { ctx, input } = opts
+      const item = await ctx.db.customListItem.update({
+        where: {
+          id: input.id,
+          groupId: ctx.groupId!
+        },
+        data: {
+          boughtAt: null
+        }
+      });
+      await updateCustomListItems(opts)
+      return item;
+    }),
+
+
+  getDynamicCustomListItems: protectedProcedure
+    .subscription(async function* (opts) {
+      const { ctx, signal } = opts;
+      const staticData = await updateCustomListItems(opts);
+      yield staticData;
+
+      for await (const [groupId, data] of itemEE.toIterable('getCustomListItems', {
+        signal: signal,
+      })) {
+        if (groupId === ctx.groupId!) {
+          yield data;
+        }
+      }
     }),
 });
 
@@ -210,3 +290,28 @@ const updateRecentlyBoughtItems = async (opts: inferProcedureBuilderResolverOpti
   return data
 }
 export type RecentlyBougtItems = Awaited<ReturnType<typeof updateRecentlyBoughtItems>>;
+
+const updateCustomListItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
+  const { ctx } = opts;
+  const data = await ctx.db.customListItem.findMany({
+    where: {
+      OR: [
+        {
+          groupId: ctx.groupId!,
+          boughtAt: {
+            gte: new Date(new Date().setDate(new Date().getDate() - 1)),
+          },
+        },
+        {
+          groupId: ctx.groupId!,
+          boughtAt: null
+        }
+      ]
+    },
+    include: {}
+  });
+  itemEE.emit('getCustomListItems', ctx.groupId!, data);
+  return data;
+}
+export type CustomListItems = Awaited<ReturnType<typeof updateCustomListItems>>;
+
