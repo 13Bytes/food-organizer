@@ -1,11 +1,11 @@
 # Food Organizer
-> TDDD27 Advanced Web Programming 
+> TDDD27 Advanced Web Programming
+
 ## Open ToDos
 - [ ] Bug: Meal; time-update buggy on mac
 - [ ] Category of Food-Items
 - [ ] Category of recipes
-- [ ] SMS notification
-- [ ] "Delete all" in Search-Fields 
+- [ ] "Delete all" in Search-Fields
 - [ ] Remove somebody/yourself from group
 - [ ] Images of recipes
 - [ ] Comment / Like on recipe
@@ -25,6 +25,7 @@
 - Responsive design for desktop & mobil (+ dark-mode based on system-setting)
 - CI/CD: Automatic builds and Deployment (of main-branch) to https://food.13bytes.de
 - Auth through JWT (using Clerk)
+- Daily SMS Notifications
 - Secure Group-segmentation
 - Fully Typesafe, Front- & Backend completely linked 💙
 - Current React/Next Technologies (App-router, SSR, SSC, Edge-Deployment)

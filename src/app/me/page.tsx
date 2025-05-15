@@ -67,7 +67,7 @@ export default function AccountPage() {
             {(field) => <field.TextField label="Name" />}
           </form.AppField>
           <form.AppField name="phoneNumber">
-            {(field) => <field.TextField label="Phone Number" placeholder="Optional" />}
+            {(field) => <field.TextField label="Phone Number (will receive daily reminders)" placeholder="Optional" />}
           </form.AppField>
           <form.AppForm>
             <form.SubscribeButton label="Save Changes" />

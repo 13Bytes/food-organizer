@@ -3,8 +3,13 @@ import { NextRequest, NextResponse } from 'next/server'
 
 const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)'])
 const isOnboardingRoute = createRouteMatcher(['/group(.*)', '/api/trpc/groups(.*)'])
+const isPublicCronRoute = createRouteMatcher(['/api/cron'])
 
 export default clerkMiddleware(async (auth, req) => {
+  if (isPublicCronRoute(req)) {
+    return NextResponse.next()
+  }
+
   const { userId, sessionClaims, redirectToSignIn } = await auth()
 
   // User is logged in and has a group -> allow everything
