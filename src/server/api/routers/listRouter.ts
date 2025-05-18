@@ -1,23 +1,18 @@
-import { z } from "zod";
 
-import type { FoodItem } from "@prisma/client";
-import { IterableEventEmitter } from "~/app/_utils/helper";
+import type { inferProcedureBuilderResolverOptions } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
 } from "~/server/api/trpc";
-import { redis } from "~/server/redis";
-import { zId, zObjId, type zIdType } from "~/types/generalZod";
+import { redisCustomListItem, redisItemsLeftToBuy, redisRecentlyBought } from "~/server/redis";
+import { zObjId } from "~/types/generalZod";
 import { zAddBoughtItem, zUpsertCustomListItem } from "~/types/validators";
-import type { Overwrite, Simplify } from "node_modules/@trpc/server/dist/unstable-core-do-not-import/types";
-import type { inferProcedureBuilderResolverOptions } from "@trpc/server";
-import { check } from "prettier";
 
-export const itemEE = new IterableEventEmitter<{
-  getItemsLeftToBuy: [groupId: zIdType, data: ItemsToBuy],
-  getRecentlyBought: [groupId: zIdType, data: RecentlyBougtItems],
-  getCustomListItems: [groupId: zIdType, data: CustomListItems],
-}>();
+// export const itemEE = new IterableEventEmitter<{
+//   getItemsLeftToBuy: [groupId: zIdType, data: ItemsToBuy],
+//   getRecentlyBought: [groupId: zIdType, data: RecentlyBougtItems],
+//   getCustomListItems: [groupId: zIdType, data: CustomListItems],
+// }>();
 
 export const listRouter = createTRPCRouter({
   getItemsLeftToBuy: protectedProcedure
@@ -28,13 +23,11 @@ export const listRouter = createTRPCRouter({
     .subscription(async function* (opts) {
       const { ctx, signal } = opts;
       const staticData = await updateItemsLeftToBuy(opts);
-      yield staticData;
+      yield staticData
 
-      for await (const [groupId, data] of itemEE.toIterable('getItemsLeftToBuy', {
-        signal: signal,
-      })) {
-        if (groupId === ctx.groupId!) {
-          yield data;
+      for await (const i of redisItemsLeftToBuy.subscribe()) {
+        if (i.groupId === ctx.groupId!) {
+          yield i.data;
         }
       }
     }),
@@ -71,11 +64,9 @@ export const listRouter = createTRPCRouter({
       const staticData = await updateRecentlyBoughtItems(opts);
       yield staticData;
 
-      for await (const [groupId, data] of itemEE.toIterable('getRecentlyBought', {
-        signal: signal,
-      })) {
-        if (groupId === ctx.groupId!) {
-          yield data;
+      for await (const i of redisRecentlyBought.subscribe()) {
+        if (i.groupId === ctx.groupId!) {
+          yield i.data;
         }
       }
     }),
@@ -168,18 +159,16 @@ export const listRouter = createTRPCRouter({
       const staticData = await updateCustomListItems(opts);
       yield staticData;
 
-      for await (const [groupId, data] of itemEE.toIterable('getCustomListItems', {
-        signal: signal,
-      })) {
-        if (groupId === ctx.groupId!) {
-          yield data;
+      for await (const i of redisCustomListItem.subscribe()) {
+        if (i.groupId === ctx.groupId!) {
+          yield i.data;
         }
       }
     }),
 });
 
 
-const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
+export const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
   const { ctx } = opts;
   const data = await ctx.db.$transaction(async (tx) => {
     const requiredMeals = await tx.meal.findMany({
@@ -248,15 +237,14 @@ const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOptions<t
     }, []);
     return flattenedItems
   })
-  // await redis.publish('getItemsLeftToBuy', JSON.stringify({ groupId: ctx.groupId!, data }));
-  itemEE.emit('getItemsLeftToBuy', ctx.groupId!, data);
+  await redisItemsLeftToBuy.publish({ value: { groupId: ctx.groupId!, data } });
   return data
 }
 export type ItemsToBuy = Awaited<ReturnType<typeof updateItemsLeftToBuy>>;
 
 
 
-const updateRecentlyBoughtItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
+export const updateRecentlyBoughtItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
   const { ctx } = opts;
   const boughtItems = await ctx.db.boughtFoodItem.findMany({
     where: {
@@ -285,13 +273,12 @@ const updateRecentlyBoughtItems = async (opts: inferProcedureBuilderResolverOpti
     ...item,
     quantity: item.recipeItem.quantityPerServing * item.meal.servings,
   }));
-
-  itemEE.emit('getRecentlyBought', ctx.groupId!, data);
+  await redisRecentlyBought.publish({ value: { groupId: ctx.groupId!, data } });
   return data
 }
 export type RecentlyBougtItems = Awaited<ReturnType<typeof updateRecentlyBoughtItems>>;
 
-const updateCustomListItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
+export const updateCustomListItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
   const { ctx } = opts;
   const data = await ctx.db.customListItem.findMany({
     where: {
@@ -310,7 +297,7 @@ const updateCustomListItems = async (opts: inferProcedureBuilderResolverOptions<
     },
     include: {}
   });
-  itemEE.emit('getCustomListItems', ctx.groupId!, data);
+  await redisCustomListItem.publish({ value: { groupId: ctx.groupId!, data } });
   return data;
 }
 export type CustomListItems = Awaited<ReturnType<typeof updateCustomListItems>>;

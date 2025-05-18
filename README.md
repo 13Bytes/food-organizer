@@ -2,6 +2,7 @@
 > TDDD27 Advanced Web Programming
 
 ## Open ToDos
+- [ ] IterableEventEmitter on vercel not working ?!
 - [ ] Bug: Meal; time-update buggy on mac
 - [ ] Category of Food-Items
 - [ ] Category of recipes
@@ -12,9 +13,7 @@
 
 ### Optional 
 - [ ] Calculate recipe for different servings
-- [ ] send reminders (e.g. SMS) to all participants
 - [ ] user-user interaction?  - collaborative editing?
-- [ ] Real-Time sync uses Redis
 
 ### Feedback
 - [ ] Timeline-view: To agresive flex (items very fast bigger than others)

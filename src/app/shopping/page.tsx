@@ -11,6 +11,7 @@ import type { CustomListItems, ItemsToBuy, RecentlyBougtItems } from "~/server/a
 import CustomShoppingItemForm from "../_components/customShoppingItemForm";
 import { ShoppingListItemCard, CustomItemShoppingListCard } from "../_components/shoppingListItemCard";
 import BoughtItemComponent from "../_components/boughtItemComponent";
+import type { RecentlyBoughtDynamic } from "~/server/redis";
 
 
 export type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
@@ -20,10 +21,11 @@ export default function ShoppingPage() {
   const [itemsLeftToBuy, setItemsLeftToBuy] = useState<ItemsToBuy>([])
   const getDynamicItemsLeftToBuyRequest = api.list.getDynamicItemsLeftToBuy.useSubscription(undefined, {
     onData(event) {
+      console.warn("Items left to buy", event)
       setItemsLeftToBuy(event)
     }
   })
-  const [recentlyBoughtItems, setRecentlyBoughtItems] = useState<RecentlyBougtItems>([])
+  const [recentlyBoughtItems, setRecentlyBoughtItems] = useState<RecentlyBoughtDynamic[]>([])
   const getDynamicRecentlyBoughtItemsRequest = api.list.getDynamicRecentlyBoughtItems.useSubscription(undefined, {
     onData(event) {
       setRecentlyBoughtItems(event)

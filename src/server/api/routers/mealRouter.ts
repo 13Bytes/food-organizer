@@ -7,6 +7,7 @@ import {
 } from "~/server/api/trpc";
 import { zId } from "~/types/generalZod";
 import { zUpsertMeal } from "~/types/validators";
+import { updateItemsLeftToBuy } from "./listRouter";
 
 export const mealRouter = createTRPCRouter({
   getNextMeals: protectedProcedure
@@ -27,7 +28,8 @@ export const mealRouter = createTRPCRouter({
 
   upsertMeal: protectedProcedure
     .input(zUpsertMeal)
-    .mutation(async ({ ctx, input }) => {
+    .mutation(async (opts) => {
+      const { ctx, input } = opts
       // Check if the recipe belongs to the user's group
       await ctx.db.recipe.findUniqueOrThrow({
         where: {
@@ -49,13 +51,15 @@ export const mealRouter = createTRPCRouter({
           }
         })
       }
-      return ctx.db.meal.create({
+      const meal = await ctx.db.meal.create({
         data: {
           recipeId: input.recipeId,
           servings: input.servings,
           datetime: input.datetime,
         }
       })
+      await updateItemsLeftToBuy(opts)
+      return meal
     }),
 
   deleteMeal: protectedProcedure

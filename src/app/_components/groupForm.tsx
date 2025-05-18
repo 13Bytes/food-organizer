@@ -9,11 +9,14 @@ import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
 import LoadingIndicator from "./loadingIndicator";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useUser } from "@clerk/nextjs";
+
 
 export default function GroupForm(props: { groupId?: zIdType }) {
   const hasId = !!props.groupId
   const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
   const router = useRouter()
+  const { user } = useUser()
   const [isLoading, setIsLoading] = useState(false)
   const upsertGroupRequest = api.groups.upsertGroup.useMutation()
   const apiUtils = api.useUtils();
@@ -29,10 +32,12 @@ export default function GroupForm(props: { groupId?: zIdType }) {
       onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
         setIsLoading(true)
         upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
-          onSuccess: () => {
+          // eslint-disable-next-line @typescript-eslint/no-misused-promises
+          onSuccess: async (data) => {
             void apiUtils.groups.invalidate()
             void apiUtils.users.invalidate()
-            router.push("/")
+            await user?.reload()
+            router.push("/group")
           },
           onSettled: () => {
             setIsLoading(false)
