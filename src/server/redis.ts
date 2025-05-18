@@ -1,7 +1,7 @@
 import type { FoodItem } from "@prisma/client";
 import Redis from "ioredis";
 import { env } from "~/env";
-import { RedisPubSub } from "@soundxyz/redis-pubsub";
+import { RedisPubSub } from "@13bytes/redis-pubsub";
 import { z } from "zod";
 import { zId } from "~/types/generalZod";
 
