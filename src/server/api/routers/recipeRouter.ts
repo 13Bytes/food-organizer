@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import {
@@ -5,7 +6,7 @@ import {
   protectedProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
-import { zId } from "~/types/generalZod";
+import { zId, zObjId } from "~/types/generalZod";
 import { zCreateRecipe, zFoodItem, zRecipe } from "~/types/validators";
 
 export const recipesRouter = createTRPCRouter({
@@ -129,5 +130,70 @@ export const recipesRouter = createTRPCRouter({
           name: "asc"
         }
       })
-    })
-});
+    }),
+
+  getLikes: protectedProcedure
+    .input(zObjId)
+    .query(async ({ ctx, input }) => {
+      return await ctx.db.likedRecipe.findMany({
+        where: {
+          recipeId: input.id,
+          recipe: { groupId: ctx.groupId! }
+        },
+        include: {
+          user: {
+            select: {
+              name: true,
+              id: true,
+            }
+          }
+        }
+      })
+    }),
+
+  like: protectedProcedure
+    .input(z.object({
+      recipeId: zId
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.$transaction(async (tx) => {
+        // Check if user already liked the recipe
+        const existingLike = await tx.likedRecipe.findMany({
+          where: {
+            recipeId: input.recipeId,
+            recipe: { groupId: ctx.groupId! },
+            userId: ctx.auth.userId
+          },
+        })
+        if (existingLike.length > 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "You already liked this recipe",
+          })
+        }
+        return await tx.likedRecipe.create({
+          data: {
+            recipe: { connect: { id: input.recipeId } },
+            user: { connect: { id: ctx.auth.userId } }
+          }
+        })
+      })
+    }),
+
+  unlike: protectedProcedure
+    .input(z.object({
+      recipeId: zId
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.$transaction(async (tx) => {
+        return await tx.likedRecipe.deleteMany({
+          where: {
+            recipeId: input.recipeId,
+            recipe: { groupId: ctx.groupId! },
+            userId: ctx.auth.userId
+          }
+        })
+      })
+    }),
+
+})

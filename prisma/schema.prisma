@@ -84,6 +84,28 @@ model Recipe {
     recipeItems  RecipeFoodItem[]
     //
     groupId      String
+    likes        LikedRecipe[]
+    comments     RecipeComment[]
+}
+
+model LikedRecipe {
+    id        String   @id @default(cuid())
+    recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    createdAt DateTime @default(now())
+    //
+    recipeId  String
+    userId    String
+}
+
+model RecipeComment {
+    id       String @id @default(cuid())
+    recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+    comment  String @db.Text
+    //
+    recipeId String
+    userId   String
 }
 
 model Meal {
@@ -97,28 +119,30 @@ model Meal {
 }
 
 model CustomListItem {
-    id         String  @id @default(cuid())
+    id         String    @id @default(cuid())
     boughtAt   DateTime?
-    createdAt  DateTime @default(now())
+    createdAt  DateTime  @default(now())
     name       String
     details    String?
     quantity   Float?
     unit       String?
-    group      Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
     groupId    String
     foodItemId String?
 }
 
 model User {
-    id            String    @id @default(cuid())
+    id            String          @id @default(cuid())
     name          String?
-    email         String?   @unique
+    email         String?         @unique
     emailVerified DateTime?
     image         String?
     phoneNumber   String?
-    group         Group?    @relation(fields: [groupId], references: [id])
+    group         Group?          @relation(fields: [groupId], references: [id])
     groupId       String?
-    createdAt     DateTime  @default(now())
-    updatedAt     DateTime  @updatedAt
+    createdAt     DateTime        @default(now())
+    updatedAt     DateTime        @updatedAt
+    likedRecipes  LikedRecipe[]
+    comments      RecipeComment[]
 }

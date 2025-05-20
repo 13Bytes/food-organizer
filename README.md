@@ -2,14 +2,13 @@
 > TDDD27 Advanced Web Programming
 
 ## Open ToDos
-- [ ] IterableEventEmitter on vercel not working ?!
 - [ ] Bug: Meal; time-update buggy on mac
 - [ ] Category of Food-Items
 - [ ] Category of recipes
 - [ ] "Delete all" in Search-Fields
 - [ ] Remove somebody/yourself from group
 - [ ] Images of recipes
-- [ ] Comment / Like on recipe
+- [ ] Comment on recipe
 
 ### Optional 
 - [ ] Calculate recipe for different servings
@@ -37,6 +36,11 @@
 - MySQL DB (e.g. running in docker: `docker run --name FO-db --detach -e MYSQL_ROOT_PASSWORD=mypass -p 3306:3306 mariadb`)
 - Redis (e.g. running in docker: `docker run --name FO-redis --detach -p 6379:6379 redis`)
 
+
+## Common Tasks
+- Create DB migration to new schema: `npx prisma migrate dev --name <description>`
+- Apply migration on dev-db `npx prisma migrate deploy`\
+  (Production will auto-migrate with next build)
 ---
 
 <details>
