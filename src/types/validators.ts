@@ -81,3 +81,9 @@ export const zUpsertCustomListItem = z.object({
   unit: z.string().optional(),
 });
 export type zUpsertCustomListItemType = z.infer<typeof zUpsertCustomListItem>
+
+export const zAddRecipeComment = z.object({
+  recipeId: zId,
+  comment: z.string().min(1, { message: "Comment is required" }),
+})
+export type zAddRecipeCommentType = z.infer<typeof zAddRecipeComment>

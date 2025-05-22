@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { PencilSquareIcon } from "@heroicons/react/20/solid";
 import Editor from "~/app/_components/editor";
 import RecipeLikeBox from "~/app/_components/recipeLikeBox";
+import RecipeCommentBox from "~/app/_components/recipeCommentBox";
 
 type Recipe = RouterOutputs["recipes"]["getRecipe"];
 
@@ -59,14 +60,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <RecipeLikeBox recipeId={id} />
         </div>
 
-         {/* <div className="card md:shadow-xl bg-base-200 mt-4">
-           <div className="card-body">
-            <div className="flex flex-row justify-between">
-              <h1 className="card-title text-xl font-bold">Comments</h1>
-            </div>
-            <p className="text-gray-600">Hi</p>
-          </div>
-        </div> */}
+        <RecipeCommentBox recipe={recipe} className="mt-4" />
       </div>
     </HydrateClient>
   );

@@ -7,7 +7,7 @@ import {
   publicProcedure,
 } from "~/server/api/trpc";
 import { zId, zObjId } from "~/types/generalZod";
-import { zCreateRecipe, zFoodItem, zRecipe } from "~/types/validators";
+import { zAddRecipeComment, zCreateRecipe, zFoodItem, zRecipe } from "~/types/validators";
 
 export const recipesRouter = createTRPCRouter({
   getRecipe: protectedProcedure
@@ -20,6 +20,7 @@ export const recipesRouter = createTRPCRouter({
         },
         include: {
           recipeItems: { include: { foodItem: true } },
+          comments: { include: { user: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" } }
         }
       })
       return {
@@ -195,5 +196,54 @@ export const recipesRouter = createTRPCRouter({
         })
       })
     }),
+
+  getComments: protectedProcedure
+    .input(z.object({ recipeId: zId }))
+    .query(async ({ ctx, input }) => {
+      return await ctx.db.recipeComment.findMany({
+        where: {
+          recipeId: input.recipeId,
+          recipe: { groupId: ctx.groupId }
+        },
+        include: {
+          user: {
+            select: {
+              name: true,
+              id: true,
+            }
+          }
+        },
+        orderBy: {
+          createdAt: "desc"
+        }
+      })
+    }),
+
+  addComment: protectedProcedure
+    .input(zAddRecipeComment)
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.recipeComment.create({
+        data: {
+          recipe: { connect: { id: input.recipeId } },
+          user: { connect: { id: ctx.auth.userId } },
+          comment: input.comment,
+        }
+      })
+    }
+    ),
+
+  deleteComment: protectedProcedure
+    .input(z.object({
+      commentId: zId
+    }))
+    .mutation(async ({ ctx, input }) => {
+      return await ctx.db.recipeComment.delete({
+        where: {
+          id: input.commentId,
+          userId: ctx.auth.userId
+        }
+      })
+    }
+    )
 
 })

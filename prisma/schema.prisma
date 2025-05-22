@@ -103,6 +103,7 @@ model RecipeComment {
     recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
     user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
     comment  String @db.Text
+    createdAt DateTime @default(now())
     //
     recipeId String
     userId   String

@@ -8,7 +8,6 @@
 - [ ] "Delete all" in Search-Fields
 - [ ] Remove somebody/yourself from group
 - [ ] Images of recipes
-- [ ] Comment on recipe
 
 ### Optional 
 - [ ] Calculate recipe for different servings
@@ -23,11 +22,12 @@
 - Responsive design for desktop & mobil (+ dark-mode based on system-setting)
 - CI/CD: Automatic builds and Deployment (of main-branch) to https://food.13bytes.de
 - Auth through JWT (using Clerk)
+- Live-Sync of Shopping-List across devices
 - Daily SMS Notifications
 - Secure Group-segmentation
 - Fully Typesafe, Front- & Backend completely linked 💙
 - Current React/Next Technologies (App-router, SSR, SSC, Edge-Deployment)
-- [Production-version](https://food.13bytes.de) with real users
+- [Production-version](https://food.13bytes.de) with real users (free registration)
 
 
 
