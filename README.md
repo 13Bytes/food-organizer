@@ -24,7 +24,8 @@
 - Auth through JWT (using Clerk)
 - Live-Sync of Shopping-List across devices
 - Daily SMS Notifications
-- Secure Group-segmentation
+- Full group-segmentation
+- Actual security (of API-requests, ...)
 - Fully Typesafe, Front- & Backend completely linked 💙
 - Current React/Next Technologies (App-router, SSR, SSC, Edge-Deployment)
 - [Production-version](https://food.13bytes.de) with real users (free registration)

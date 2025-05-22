@@ -2,15 +2,9 @@ import Link from "next/link";
 
 import { Bars3Icon } from "@heroicons/react/24/outline";
 import { SignInOutButton } from "./signInOutButton";
+import { MenuItems } from "./headerMenuItems";
 
 export function Header() {
-    const MenuItems = () => <>
-        <li><Link href={"/calendar"}>Plan</Link></li>
-        <li><Link href={"/shopping"}>Shopping-List</Link></li>
-        <li><Link href={"/recipes"}>Recipes</Link></li>
-        <li><Link href={"/ingredients"}>Ingredients</Link></li>
-        <li><Link href={"/group"}>Your Group</Link></li>
-    </>
     return (
         <div className="navbar bg-base-100 shadow-sm">
             <div className="navbar-start">
