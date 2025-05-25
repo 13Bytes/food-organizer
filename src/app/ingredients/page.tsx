@@ -13,12 +13,27 @@ export default function FoodItems() {
   const modalRef = useRef<HTMLDialogElement>(null);
   const [searchString, setSearchString] = useState("")
   const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined }>({ initialData: undefined, id: undefined });
+  const [categoryList, setCategoryList] = useState<{ name: string, id: zIdType, active: boolean }[]>([]);
+ 
   const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
   const apiUtils = api.useUtils();
   const { data: foodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
+ 
+  const allCategoriesRequest = api.categories.getAll.useQuery()
+  useEffect(() => {
+    if (allCategoriesRequest.data) {
+      setCategoryList(allCategoriesRequest.data.map(category => ({ ...category, active: true })));
+    }
+  }, [allCategoriesRequest.data]);
+
   const displayedFoodItems = foodItems?.filter((item) => {
     const search = searchString.toLowerCase()
-    return item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
+    const inSearch =  item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
+    let inCategory = true;
+    if(item.categoryId){
+      inCategory = categoryList.filter(cat => cat.active).find(cat => cat.id === item.categoryId) ? true : false;
+    }
+    return inSearch && inCategory;
   })
 
   const closeEditModal = () => {
@@ -34,12 +49,22 @@ export default function FoodItems() {
     })
   }
 
+
   if (getFoodItemsLoading) {
     return <LoadingIndicator />
   }
   return (
     <>
-      <div className="flex grow flex-row justify-center md:justify-end mb-3 px-4">
+      <div className="flex grow flex-row justify-center flex-wrap-reverse gap-2 md:flex-nowrap md:justify-between mb-3 px-4 items-center">
+        <div className="flex grow justify-center flex-wrap gap-y-1.5">
+          {categoryList.map((category) => (
+            <span key={category.id}
+              className={`badge transition ease-in-out select-none badge-outline mr-2 whitespace-nowrap cursor-pointer ${category.active ? 'badge-primary ' : ''}`}
+              onClick={() => setCategoryList(prev => prev.map(cat => cat.id === category.id ? { ...cat, active: !cat.active } : cat))}>
+              {category.name}
+            </span>
+          ))}
+        </div>
         <input
           type="text"
           placeholder="Search"

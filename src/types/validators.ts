@@ -20,6 +20,7 @@ export const zFoodItem = z.object({
   unit: z.string(),
   multiples: z.number().positive(),
   shoppingIgnore: z.boolean().default(false).optional(),
+  categoryId: zId.nullish()
 });
 export type zFoodItemType = z.infer<typeof zFoodItem>
 
@@ -79,6 +80,9 @@ export const zUpsertCustomListItem = z.object({
   details: z.string().optional(),
   quantity: z.number().positive("How do you want to buy a negative amount?").optional(),
   unit: z.string().optional(),
+  categoryId: z.string()
+    .cuid().nullish()
+    // .transform(val => val === "" ? undefined : val)
 });
 export type zUpsertCustomListItemType = z.infer<typeof zUpsertCustomListItem>
 
@@ -87,3 +91,9 @@ export const zAddRecipeComment = z.object({
   comment: z.string().min(1, { message: "Comment is required" }),
 })
 export type zAddRecipeCommentType = z.infer<typeof zAddRecipeComment>
+
+export const createCategory = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  description: z.string().nullish()
+})
+export type zCreateCategoryType = z.infer<typeof createCategory>

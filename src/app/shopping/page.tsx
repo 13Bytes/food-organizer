@@ -97,17 +97,18 @@ export default function ShoppingPage() {
         <h1 className="text-2xl font-bold mb-6">Shopping List</h1>
 
         {getDynamicItemsLeftToBuyRequest.status == 'connecting' &&
-          <LoadingIndicator />
+          <LoadingIndicator className="my-5" />
         }
 
-        {getDynamicItemsLeftToBuyRequest.status == 'idle' && aggregatedItems.length === 0 && (
+
+        {getDynamicItemsLeftToBuyRequest.status == 'pending' && aggregatedItems.length === 0 && uncheckedCustomItems.length === 0 && (
           <div className="text-center text-base-content/80 flex flex-col items-center gap-2">
             <CheckCircleIcon className="w-8 h-8" />
             <span className="font-semibold">You bought everything!</span>
           </div>
         )}
 
-        {aggregatedItems.length > 0 && (
+        {(aggregatedItems.length > 0 || uncheckedCustomItems.length > 0) && (
           <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-1">
             {aggregatedItems.map(item => (
               <ShoppingListItemCard key={item.id} item={item} checkAll={checkAll} checkSingle={checkSingle} />
@@ -118,7 +119,7 @@ export default function ShoppingPage() {
           </ul>
         )}
 
-        {recentlyBoughtItems && recentlyBoughtItems.length > 0 && (
+        {((recentlyBoughtItems && recentlyBoughtItems.length > 0)|| (checkedCustomItems && checkedCustomItems.length > 0)) && (
           <div className="mt-12">
             <h2 className="text-xl font-semibold mb-4">Recently Bought Items</h2>
             <ul ref={recentlyBoughtListRef} className="list bg-base-100 rounded-box border-base-300 border">

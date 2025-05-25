@@ -1,11 +1,11 @@
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
+import { categoryRouter } from "./routers/categoryRouter";
 import { foodItemRouter } from "./routers/foodItemRouter";
+import { groupRouter } from "./routers/groupRouter";
+import { listRouter } from "./routers/listRouter";
 import { mealRouter } from "./routers/mealRouter";
 import { recipesRouter } from "./routers/recipeRouter";
 import { userRouter } from "./routers/userRouter";
-import { listRouter } from "./routers/listRouter";
-import { groupRouter } from "./routers/groupRouter";
-import { group } from "console";
 
 /**
  * This is the primary router for your server.
@@ -13,12 +13,13 @@ import { group } from "console";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-  recipes: recipesRouter,
+  categories: categoryRouter,
   foodItems: foodItemRouter,
-  users: userRouter,
-  meals: mealRouter,
-  list: listRouter,
   groups: groupRouter,
+  list: listRouter,
+  meals: mealRouter,
+  recipes: recipesRouter,
+  users: userRouter,
 });
 
 // export type definition of API

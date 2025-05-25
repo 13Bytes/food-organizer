@@ -4,6 +4,7 @@ import { env } from "~/env";
 import { RedisPubSub } from "@13bytes/redis-pubsub";
 import { z } from "zod";
 import { zId } from "~/types/generalZod";
+import { group } from "console";
 
 const itemsLeftToBuySchema = z.object({
   quantity: z.number(),
@@ -19,7 +20,14 @@ const itemsLeftToBuySchema = z.object({
     shoppingIgnore: z.boolean(),
     details: z.string().nullable(),
     unit: z.string(),
-    multiples: z.number()
+    multiples: z.number(),
+    category: z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      groupId: z.string()
+    }).nullable(),
+    categoryId: z.string().nullable(),
   }),
   details: z.string().nullable(),
   foodItemId: z.string(),
@@ -58,6 +66,13 @@ const customItemsSchema = z.object({
   boughtAt: z.date().nullable(),
   quantity: z.number().nullable(),
   foodItemId: zId.nullable(),
+   category: z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string().nullable(),
+      groupId: z.string()
+    }).nullable(),
+    categoryId: z.string().nullable(),
 })
 export type CustomItemsDynamic = z.infer<typeof customItemsSchema>;
 

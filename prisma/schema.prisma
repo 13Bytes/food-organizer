@@ -23,6 +23,7 @@ model Group {
     boughtFoodItems  BoughtFoodItem[]
     groupInviteCodes GroupInviteCode[]
     customListItems  CustomListItem[]
+    categories       Category[]
 }
 
 model GroupInviteCode {
@@ -42,6 +43,19 @@ model FoodItem {
     unit           String
     multiples      Float // which can be bought
     recipeItems    RecipeFoodItem[]
+    group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    category       Category?        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+    //
+    groupId        String
+    categoryId     String?
+}
+
+model Category {
+    id             String           @id @default(cuid())
+    name           String
+    description    String?
+    foodItems      FoodItem[]
+    customListItems CustomListItem[]
     group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
     groupId        String
@@ -99,14 +113,14 @@ model LikedRecipe {
 }
 
 model RecipeComment {
-    id       String @id @default(cuid())
-    recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-    comment  String @db.Text
+    id        String   @id @default(cuid())
+    recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    comment   String   @db.Text
     createdAt DateTime @default(now())
     //
-    recipeId String
-    userId   String
+    recipeId  String
+    userId    String
 }
 
 model Meal {
@@ -127,8 +141,10 @@ model CustomListItem {
     details    String?
     quantity   Float?
     unit       String?
+    category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
     group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
     //
+    categoryId String?
     groupId    String
     foodItemId String?
 }

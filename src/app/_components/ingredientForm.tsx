@@ -1,4 +1,5 @@
 "use client";
+import { useAuth } from "@clerk/nextjs";
 import { formOptions } from "@tanstack/react-form";
 import { useEffect, useMemo } from "react";
 import { useAppForm } from "~/server/forms/forms";
@@ -20,9 +21,18 @@ export default function IngredientForm(props:
   }) {
   const hasNoId = (!props.id)
   const apiUtils = api.useUtils();
+    const { userId, sessionClaims } = useAuth()
+  
 
   const { data: item, isLoading: itemLoading } = api.foodItems.getFoodItem.useQuery({ id: props.id ?? "" }, { enabled: !hasNoId, initialData: props.initialData });
   const createFoodItem = api.foodItems.createFoodItem.useMutation();
+  const getAllCategories = api.categories.getAll.useQuery();
+  const newCategoryRequest = api.categories.addCategroy.useMutation()
+
+  const allCategories = (getAllCategories.data ?? []).map((category) => ({
+    id: category.id,
+    label: category.name,
+  }));
 
   const initialData: zFoodItemType = {
     name: props.initialData?.name ?? "",
@@ -31,6 +41,7 @@ export default function IngredientForm(props:
     unit: props.initialData?.unit ?? "",
     multiples: props.initialData?.multiples ?? 1,
     shoppingIgnore: props.initialData?.shoppingIgnore ?? false,
+    categoryId: props.initialData?.categoryId ?? null,
   }
 
   const formOpts = formOptions({
@@ -55,6 +66,16 @@ export default function IngredientForm(props:
     form.reset()
   }, [form, props.id])
 
+  const createNewCategory = async (name: string) => {
+    const newCategory = await newCategoryRequest.mutateAsync({ name });
+    void apiUtils.categories.invalidate();
+    apiUtils.categories.getAll.setData(undefined, (old) => {
+      if (!old) return [];
+      return [...old, { ...newCategory}];
+    })
+    return {id: newCategory.id, label: newCategory.name};
+  }
+
   return (
     <form
       onSubmit={async (e) => {
@@ -78,8 +99,11 @@ export default function IngredientForm(props:
       <form.AppField name="unit">
         {(field) => <field.TextField label="Unit" placeholder="Can, Bag, pcs, L, g, ..." />}
       </form.AppField>
+      <form.AppField name="categoryId">
+        {(field) => <field.SelectorFieldAutocomplete label="Category" options={allCategories} createNewItem={createNewCategory} />}
+      </form.AppField>
       <form.AppField name="shoppingIgnore">
-        {(field) => <field.SwitchField label="Ignore on Shopping-List" />}
+        {(field) => <field.SwitchField label="Ignore on Shopping-List" className="mt-3" />}
       </form.AppField>
 
 

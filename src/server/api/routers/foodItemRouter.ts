@@ -15,6 +15,9 @@ export const foodItemRouter = createTRPCRouter({
         where: {
           groupId: ctx.groupId
         },
+        include: {
+          category: true
+        },
         orderBy: {
           name: 'asc'
         }
@@ -30,6 +33,9 @@ export const foodItemRouter = createTRPCRouter({
         where: {
           groupId: ctx.groupId,
           id: input.id
+        },
+        include: {
+          category: true
         }
       })
     }),
@@ -42,7 +48,7 @@ export const foodItemRouter = createTRPCRouter({
         return ctx.db.foodItem.update({
           where: {
             id: input.id,
-            groupId: ctx.groupId
+            groupId: ctx.groupId!
           },
           data: {
             ...input,
@@ -54,14 +60,15 @@ export const foodItemRouter = createTRPCRouter({
         return ctx.db.foodItem.create({
           data: {
             ...input,
-            group: { connect: { id: ctx.groupId } }
+            groupId: ctx.groupId!
+
           }
         });
       }
     }
     ),
 
-    deleteFoodItem: protectedProcedure
+  deleteFoodItem: protectedProcedure
     .input(z.object({
       id: zId
     }))
@@ -73,4 +80,5 @@ export const foodItemRouter = createTRPCRouter({
         }
       })
     }),
+
 });

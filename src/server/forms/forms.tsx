@@ -13,6 +13,7 @@ const SliderField = dynamic(() => import('~/app/_components/forms/sliderField'))
 const RichTextField = dynamic(() => import('~/app/_components/forms/richTextField'))
 const DateTimeField = dynamic(() => import('~/app/_components/forms/datetimeField'))
 const SwitchField = dynamic(() => import('~/app/_components/forms/switchField'))
+const SelectorFieldAutocomplete = dynamic(() => import('~/app/_components/forms/selectorFieldAutocomplete'))
 
 function SubscribeButton({ label }: { label: string }) {
   const form = useFormContext()
@@ -32,7 +33,8 @@ export const { useAppForm, withForm } = createFormHook({
     SelectorField,
     SliderField,
     DateTimeField,
-    SwitchField
+    SwitchField,
+    SelectorFieldAutocomplete
   },
   formComponents: {
     SubscribeButton,

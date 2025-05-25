@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
-import {  zUpsertCustomListItem, type zUpsertCustomListItemType } from "~/types/validators";
+import { zUpsertCustomListItem, type zUpsertCustomListItemType } from "~/types/validators";
 
 
 export default function CustomShoppingItemForm(props:
@@ -18,12 +18,30 @@ export default function CustomShoppingItemForm(props:
   const apiUtils = api.useUtils();
 
   const upsertCustomListItem = api.list.upsertCustomListItem.useMutation();
+  const getAllCategories = api.categories.getAll.useQuery();
+  const newCategoryRequest = api.categories.addCategroy.useMutation()
 
   const initialData: zUpsertCustomListItemType = {
     name: props.initialData?.name ?? "",
     details: props.initialData?.details ?? "",
     quantity: props.initialData?.quantity ?? 1,
     unit: props.initialData?.unit ?? "",
+    categoryId: props.initialData?.categoryId ?? null,
+  }
+
+  const allCategories = (getAllCategories.data ?? []).map((category) => ({
+    id: category.id,
+    label: category.name,
+  }));
+
+  const createNewCategory = async (name: string) => {
+    const newCategory = await newCategoryRequest.mutateAsync({ name });
+    void apiUtils.categories.invalidate();
+    apiUtils.categories.getAll.setData(undefined, (old) => {
+      if (!old) return [];
+      return [...old, { ...newCategory }];
+    })
+    return { id: newCategory.id, label: newCategory.name };
   }
 
   const formOpts = formOptions({
@@ -67,6 +85,9 @@ export default function CustomShoppingItemForm(props:
       </form.AppField>
       <form.AppField name="unit">
         {(field) => <field.TextField label="Unit" placeholder="Optional: e.g: Can, Bag, pcs, L, g, ..." />}
+      </form.AppField>
+      <form.AppField name="categoryId">
+        {(field) => <field.SelectorFieldAutocomplete label="Category" options={allCategories} createNewItem={createNewCategory} />}
       </form.AppField>
 
       <form.AppForm>

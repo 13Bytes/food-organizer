@@ -1,7 +1,8 @@
 @import "tailwindcss";
+
 @plugin "@tailwindcss/typography";
 @plugin "daisyui" {
   themes: cupcake --default, sunset --prefersdark;
   exclude: rootscrollgutter
 }
-@plugin "tailwindcss-animate"
+@plugin "tailwindcss-animate";

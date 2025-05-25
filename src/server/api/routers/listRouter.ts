@@ -185,7 +185,7 @@ export const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOp
           {
             recipeItems: {
               select: {
-                foodItem: true, foodItemId: true, id: true, quantityPerServing: true, details: true
+                foodItem: {include: {category: true}}, foodItemId: true, id: true, quantityPerServing: true, details: true
               },
               where: {
                 foodItem: { shoppingIgnore: false }
@@ -215,7 +215,11 @@ export const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOp
           include: {
             recipeItem: {
               include: {
-                foodItem: true
+                foodItem: {
+                  include: {
+                    category: true,
+                  }
+                }
               }
             }
           }
@@ -295,7 +299,9 @@ export const updateCustomListItems = async (opts: inferProcedureBuilderResolverO
         }
       ]
     },
-    include: {}
+    include: {
+      category: true
+    }
   });
   await redisCustomListItem.publish({ value: { groupId: ctx.groupId!, data } });
   return data;
