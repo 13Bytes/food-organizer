@@ -50,7 +50,7 @@ export default function ShoppingPage() {
   const [toBuyListRef] = useAutoAnimate()
   const [recentlyBoughtListRef] = useAutoAnimate()
 
-  const aggregatedItems = itemsLeftToBuy.reduce((acc: AggregatedItem[], item) => {
+  const recipeItems = itemsLeftToBuy.reduce((acc: AggregatedItem[], item) => {
     const existingItem = acc.find(i => i.name === item.foodItem.name && i.unit === item.foodItem.unit);
     if (existingItem) {
       existingItem.items.push(item)
@@ -64,6 +64,42 @@ export default function ShoppingPage() {
     }
     return acc;
   }, []) ?? [];
+
+  const aggreatedItems = [...recipeItems, ...uncheckedCustomItems].sort((a, b) => {
+    let catA: string;
+    let catB: string;
+    if ("items" in a) {
+      catA = a.items[0]!.foodItem.category?.name ?? 'Uncategorized';
+    }
+    else {
+      catA = a.category?.name ?? 'Uncategorized';
+    }
+    if ("items" in b) {
+      catB = b.items[0]!.foodItem.category?.name ?? 'Uncategorized';
+    }
+    else {
+      catB = b.category?.name ?? 'Uncategorized';
+    }
+    return catA.localeCompare(catB);
+  });
+
+  type RenderItem = Record<string, typeof aggreatedItems>
+
+  const aggreatedItemsWithCat = aggreatedItems.reduce((acc, item) => {
+    const uncategorizedKey = 'Uncategorized';
+    let categoryName: string
+    if ('items' in item) {
+      categoryName = item.items[0]!.foodItem.category?.name ?? uncategorizedKey
+    }
+    else {
+      categoryName = item.category?.name ?? uncategorizedKey
+    }
+    if (!(categoryName in acc)) {
+      acc[categoryName] = [];
+    }
+    acc[categoryName]!.push(item);
+    return acc
+  }, {} as RenderItem);
 
   const handleRemoveBoughtItem = async (id: string) => {
     await removeBoughtItem.mutateAsync({ id });
@@ -101,25 +137,33 @@ export default function ShoppingPage() {
         }
 
 
-        {getDynamicItemsLeftToBuyRequest.status == 'pending' && aggregatedItems.length === 0 && uncheckedCustomItems.length === 0 && (
+        {getDynamicItemsLeftToBuyRequest.status == 'pending' && aggreatedItems.length === 0 && (
           <div className="text-center text-base-content/80 flex flex-col items-center gap-2">
             <CheckCircleIcon className="w-8 h-8" />
             <span className="font-semibold">You bought everything!</span>
           </div>
         )}
 
-        {(aggregatedItems.length > 0 || uncheckedCustomItems.length > 0) && (
+        {(aggreatedItems.length > 0) && (
           <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-1">
-            {aggregatedItems.map(item => (
-              <ShoppingListItemCard key={item.id} item={item} checkAll={checkAll} checkSingle={checkSingle} />
-            ))}
-            {uncheckedCustomItems.map(item => (
-              <CustomItemShoppingListCard key={item.id} item={item} check={checkCustomItem} />
+            {Object.entries(aggreatedItemsWithCat).map(([category, items]) => (
+              <div key={category} className="py-2 border-base-300">
+                <h2 className="text-lg font-semibold mb-2">{category}</h2>
+                <div className="space-y-2">
+                  {items.map(item => (
+                    'items' in item ? (
+                      <ShoppingListItemCard key={item.id} aggItem={item} checkAll={checkAll} checkSingle={checkSingle} />
+                    ) : (
+                      <CustomItemShoppingListCard key={item.id} item={item} check={checkCustomItem} />
+                    )
+                  ))}
+                </div>
+              </div>
             ))}
           </ul>
         )}
 
-        {((recentlyBoughtItems && recentlyBoughtItems.length > 0)|| (checkedCustomItems && checkedCustomItems.length > 0)) && (
+        {((recentlyBoughtItems && recentlyBoughtItems.length > 0) || (checkedCustomItems && checkedCustomItems.length > 0)) && (
           <div className="mt-12">
             <h2 className="text-xl font-semibold mb-4">Recently Bought Items</h2>
             <ul ref={recentlyBoughtListRef} className="list bg-base-100 rounded-box border-base-300 border">

@@ -2,16 +2,15 @@
 > TDDD27 Advanced Web Programming
 
 ## Open ToDos
-- [ ] Bug: Meal; time-update buggy on mac
-- [ ] Category of Food-Items
-- [ ] Category of recipes
+- [ ] Images of recipes
 - [ ] "Delete all" in Search-Fields
 - [ ] Remove somebody/yourself from group
-- [ ] Images of recipes
+- [ ] Edit/delete categories after creation
 
 ### Optional 
 - [ ] Calculate recipe for different servings
 - [ ] user-user interaction?  - collaborative editing?
+- [ ] Meal: time-update-field buggy on mac
 
 ### Feedback
 - [ ] Timeline-view: To agresive flex (items very fast bigger than others)
