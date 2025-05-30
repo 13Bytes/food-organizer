@@ -6,10 +6,8 @@ import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertMeal } from "~/types/validators";
 
-
 type Meal = RouterOutputs["meals"]["getNextMeals"][number]
 type CreateMealRequest = RouterInputs["meals"]["upsertMeal"]
-
 
 export default function MealForm(props:
   {

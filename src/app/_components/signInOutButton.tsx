@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SignOutButton } from "./singOutButton";
 import { auth } from '@clerk/nextjs/server'
-import { env } from "process";
+import { env } from "~/env";
 
 export async function SignInOutButton() {
   const { userId } = await auth()

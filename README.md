@@ -8,7 +8,10 @@
 - [ ] Edit/delete categories after creation
 
 ### Optional 
+- [ ] Custom shopping-list item: select existing ingredient
+- [ ] Dark-mode is pretty low on contrast - hard to read
 - [ ] Calculate recipe for different servings
+- [ ] Edit custom items on ShoppingList
 - [ ] user-user interaction?  - collaborative editing?
 - [ ] Meal: time-update-field buggy on mac
 

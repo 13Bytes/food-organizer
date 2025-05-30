@@ -38,24 +38,24 @@ export default async function Home() {
         <div className="container mx-auto px-4 py-16">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div className="rounded-lg bg-base-100 p-6 shadow-lg">
-              <BuildingStorefrontIcon className="h-12 w-12 text-primary" />
-              <h2 className="mt-4 text-xl font-bold">Smart Shopping Lists</h2>
+              <BookOpenIcon className="h-12 w-12 text-primary" />
+              <h2 className="mt-4 text-xl font-bold">Recipe Management</h2>
               <p className="mt-2 text-base-content">
-                Create and manage your shopping lists with ease. Never forget an item again!
+                Store and organize your favorite recipes in one place.
               </p>
             </div>
             <div className="rounded-lg bg-base-100 p-6 shadow-lg">
               <CalendarDaysIcon className="h-12 w-12 text-primary" />
               <h2 className="mt-4 text-xl font-bold">Meal Planning</h2>
               <p className="mt-2 text-base-content">
-                Plan your meals ahead and automatically generate shopping lists.
+                Plan your meals ahead - together with your family or friends.
               </p>
             </div>
             <div className="rounded-lg bg-base-100 p-6 shadow-lg">
-              <BookOpenIcon className="h-12 w-12 text-primary" />
-              <h2 className="mt-4 text-xl font-bold">Recipe Management</h2>
+              <BuildingStorefrontIcon className="h-12 w-12 text-primary" />
+              <h2 className="mt-4 text-xl font-bold">Smart Shopping Lists</h2>
               <p className="mt-2 text-base-content">
-                Store and organize your favorite recipes in one place.
+                Get an automatically generated shopping list. Never forget an item again!
               </p>
             </div>
           </div>
