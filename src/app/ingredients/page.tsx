@@ -6,6 +6,7 @@ import AddButton from "../_components/addButton";
 import IngredientCard from "../_components/ingredientCard";
 import IngredientForm from "../_components/ingredientForm";
 import LoadingIndicator from "../_components/loadingIndicator";
+import SearchBar from "../_components/searchbar";
 
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 
@@ -14,11 +15,11 @@ export default function FoodItems() {
   const [searchString, setSearchString] = useState("")
   const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined }>({ initialData: undefined, id: undefined });
   const [categoryList, setCategoryList] = useState<{ name: string, id: zIdType, active: boolean }[]>([]);
- 
+
   const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
   const apiUtils = api.useUtils();
   const { data: foodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
- 
+
   const allCategoriesRequest = api.categories.getAll.useQuery()
   useEffect(() => {
     if (allCategoriesRequest.data) {
@@ -28,9 +29,9 @@ export default function FoodItems() {
 
   const displayedFoodItems = foodItems?.filter((item) => {
     const search = searchString.toLowerCase()
-    const inSearch =  item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
+    const inSearch = item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
     let inCategory = true;
-    if(item.categoryId){
+    if (item.categoryId) {
       inCategory = categoryList.filter(cat => cat.active).find(cat => cat.id === item.categoryId) ? true : false;
     }
     return inSearch && inCategory;
@@ -65,13 +66,9 @@ export default function FoodItems() {
             </span>
           ))}
         </div>
-        <input
-          type="text"
-          placeholder="Search"
-          className="input"
-          value={searchString}
-          onChange={(e) => setSearchString(e.target.value)}
-        />
+
+        <SearchBar searchString={searchString} setSearchString={setSearchString} />
+
       </div>
       <div className="flex flex-col">
         <div className="grid grid-cols-[repeat(auto-fill,15rem)] justify-center gap-x-6 gap-y-2">
