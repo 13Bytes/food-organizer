@@ -5,6 +5,7 @@ import { RedisPubSub } from "@13bytes/redis-pubsub";
 import { z } from "zod";
 import { zId } from "~/types/generalZod";
 import { group } from "console";
+import type { Prettify } from "~/types/prettify";
 
 const itemsLeftToBuySchema = z.object({
   quantity: z.number(),
@@ -33,7 +34,7 @@ const itemsLeftToBuySchema = z.object({
   foodItemId: z.string(),
   quantityPerServing: z.number()
 })
-export type ItemsLeftToBuyDynamic = z.infer<typeof itemsLeftToBuySchema>;
+export type ItemsLeftToBuyDynamic = Prettify<z.infer<typeof itemsLeftToBuySchema>>;
 
 const recentlyBoughtItemsSchema = z.object({
   quantity: z.number(),
@@ -54,7 +55,7 @@ const recentlyBoughtItemsSchema = z.object({
     datetime: z.date(),
   }),
 })
-export type RecentlyBoughtDynamic = z.infer<typeof recentlyBoughtItemsSchema>;
+export type RecentlyBoughtDynamic = Prettify<z.infer<typeof recentlyBoughtItemsSchema>>;
 
 const customItemsSchema = z.object({
   name: z.string(),
