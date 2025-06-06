@@ -8,7 +8,7 @@ export async function SignInOutButton() {
   if (!userId) {
     return (
       <Link
-        href={`${env.NEXT_PUBLIC_CLERK_SIGN_IN_URL}`}
+        href={{ pathname: '/sign-in', query: { redirect_url: '/' } }}
         className="btn"
       >
         Sign in

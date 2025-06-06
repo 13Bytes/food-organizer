@@ -24,7 +24,7 @@ export default async function Home() {
                   </button>
                 </Link>
               ) : (
-                  <Link href="/sign-in">
+                  <Link href={{ pathname: '/sign-in', query: { redirect_url: '/' } }}>
                   <button className="btn btn-neutral">
                     Get Started
                   </button>
