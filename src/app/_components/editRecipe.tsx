@@ -1,14 +1,14 @@
 "use client";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import { formOptions } from "@tanstack/react-form";
+import { useRouter } from 'next/navigation';
+import { useRef } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api, type RouterOutputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zCreateRecipe, type zCreateRecipeType } from "~/types/validators";
-import LoadingIndicator from "./loadingIndicator";
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from "react";
 import IngredientForm from "./ingredientForm";
+import LoadingIndicator from "./loadingIndicator";
 
 type UpdatedRecipe = RouterOutputs["recipes"]["updateRecipe"]
 type CreatedRecipe = RouterOutputs["recipes"]["createRecipe"]
@@ -38,9 +38,9 @@ export default function EditRecipe(params: { id?: zIdType }) {
       details: item.details ?? "",
     })) ?? [{
       foodItemId: "fallback",
-        quantity: 0,
-        details: "",
-      }]
+      quantity: 0,
+      details: "",
+    }]
   }
 
   const onSettled = (data: UpdatedRecipe | CreatedRecipe | undefined) => {

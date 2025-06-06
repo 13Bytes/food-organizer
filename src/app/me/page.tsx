@@ -28,10 +28,10 @@ export default function AccountPage() {
       setRequestInAction(true)
       updateUser.mutate(value, {
         onSuccess: () => {
-          void apiUtils.users.invalidate();
           router.push("/");
         },
         onSettled: () => {
+          void apiUtils.users.invalidate();
           setRequestInAction(false)
         }
       });

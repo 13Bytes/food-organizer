@@ -3,7 +3,6 @@
 import { useStore } from '@tanstack/react-form'
 import { Check, ChevronsUpDown, CirclePlus } from "lucide-react"
 import { useState } from 'react'
-import { set } from 'zod'
 import {
     Command,
     CommandEmpty,
@@ -26,7 +25,7 @@ export default function SelectorFieldAutocomplete(props:
         options: { id: string, label: string }[] | undefined,
         createNewItem?: (name: string) => Promise<{ id: string, label: string }>
     }) {
-    const field = useFieldContext<string|null>()
+    const field = useFieldContext<string | null>()
 
     const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
     const [open, setOpen] = useState(false)
