@@ -1,17 +1,16 @@
 "use client";
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { useRef, useState } from "react";
+import type { CustomListItems, ItemsToBuy } from "~/server/api/routers/listRouter";
+import type { RecentlyBoughtDynamic } from "~/server/redis";
 import { api, type RouterOutputs } from "~/trpc/react";
 import type { zFoodItemType } from "~/types/validators";
-import { CheckCircleIcon } from "@heroicons/react/24/outline";
-import { roundUnits, roundUnitsMultiples } from "../_utils/helper";
-import { useAutoAnimate } from '@formkit/auto-animate/react'
-import LoadingIndicator from "../_components/loadingIndicator";
 import AddButton from "../_components/addButton";
-import { useEffect, useRef, useState } from "react";
-import type { CustomListItems, ItemsToBuy, RecentlyBougtItems } from "~/server/api/routers/listRouter";
-import CustomShoppingItemForm from "../_components/customShoppingItemForm";
-import { ShoppingListItemCard, CustomItemShoppingListCard } from "../_components/shoppingListItemCard";
 import BoughtItemComponent from "../_components/boughtItemComponent";
-import type { RecentlyBoughtDynamic } from "~/server/redis";
+import CustomShoppingItemForm from "../_components/customShoppingItemForm";
+import LoadingIndicator from "../_components/loadingIndicator";
+import { CustomItemShoppingListCard, ShoppingListItemCard } from "../_components/shoppingListItemCard";
 
 
 export type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]

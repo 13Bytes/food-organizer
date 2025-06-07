@@ -1,16 +1,11 @@
 "use client";
-import { PlusCircleIcon } from "@heroicons/react/24/outline";
-import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from 'next/navigation';
 import { useState } from "react";
-import { type RouterOutputs, api } from "~/trpc/react";
+import { api } from "~/trpc/react";
 import AddButton from "../_components/addButton";
-import { useRouter } from 'next/navigation'
 import LoadingIndicator from "../_components/loadingIndicator";
 import RecipeCard from "../_components/recipeCard";
 import SearchBar from "../_components/searchbar";
-
-type Recipe = RouterOutputs['recipes']['getAllRecipes'];
 
 export default function Home() {
   const router = useRouter()
@@ -36,7 +31,7 @@ export default function Home() {
     return (
       <>
         <div className="flex grow flex-row justify-center md:justify-end mb-3 px-4">
-        <SearchBar searchString={searchString} setSearchString={setSearchString} />
+          <SearchBar searchString={searchString} setSearchString={setSearchString} />
         </div>
         <div className="flex flex-row items-center justify-center gap-x-6 gap-y-4 flex-wrap animate-in fade-in">
           {displayedRecipes?.map((recipe) => (

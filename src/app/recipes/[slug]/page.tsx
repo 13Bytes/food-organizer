@@ -1,13 +1,10 @@
-import Image from "next/image";
-import { api, HydrateClient } from "~/trpc/server";
-import type { RouterOutputs } from "~/trpc/react";
-import Link from 'next/link'
 import { PencilSquareIcon } from "@heroicons/react/20/solid";
+import Image from "next/image";
+import Link from 'next/link';
 import Editor from "~/app/_components/editor";
-import RecipeLikeBox from "~/app/_components/recipeLikeBox";
 import RecipeCommentBox from "~/app/_components/recipeCommentBox";
-
-type Recipe = RouterOutputs["recipes"]["getRecipe"];
+import RecipeLikeBox from "~/app/_components/recipeLikeBox";
+import { api, HydrateClient } from "~/trpc/server";
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: id } = await params;

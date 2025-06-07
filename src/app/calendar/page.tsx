@@ -1,12 +1,12 @@
 "use client"
-import dayjs from 'dayjs'
-import { api, type RouterOutputs } from '~/trpc/react'
 import { UserIcon } from "@heroicons/react/24/outline";
-import LoadingIndicator from '../_components/loadingIndicator';
-import AddButton from '../_components/addButton';
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
-import MealForm from '../_components/mealForm';
+import dayjs from 'dayjs';
+import { useRef, useState } from 'react';
+import { api, type RouterOutputs } from '~/trpc/react';
 import type { zIdType } from '~/types/generalZod';
+import AddButton from '../_components/addButton';
+import LoadingIndicator from '../_components/loadingIndicator';
+import MealForm from '../_components/mealForm';
 
 type Meal = RouterOutputs["meals"]["getNextMeals"][number]
 
@@ -65,12 +65,12 @@ export default function Calendar() {
               <li key={dayInc} className='gap-0.5'>
                 <hr />
                 <div className="timeline-middle">
-                  <div 
-                  className={`badge badge-xl w-44 cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
-                  onClick={() => {
-                    setEditModalInitial({ initialData: {datetime: day.toDate()}, id: undefined })
-                    modalRef.current?.showModal()
-                  }}
+                  <div
+                    className={`badge badge-xl w-44 cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
+                    onClick={() => {
+                      setEditModalInitial({ initialData: { datetime: day.toDate() }, id: undefined })
+                      modalRef.current?.showModal()
+                    }}
                   >
                     {day.format('dd - DD.MM.YYYY')}
                   </div>

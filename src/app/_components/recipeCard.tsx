@@ -1,11 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
-import { api, type RouterOutputs } from "~/trpc/react";
 import { DocumentTextIcon } from "@heroicons/react/24/outline";
-import Image from "next/image";
-import type { zIdType } from "~/types/generalZod";
-import { randomUUID } from "crypto";
-import { ChartPieIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
+import { type RouterOutputs } from "~/trpc/react";
 
 type Recipe = RouterOutputs['recipes']['getAllRecipes'][number]
 
@@ -28,13 +23,6 @@ export default function RecipeCard(props: { data: Recipe }) {
   return (
     <Link href={`/recipes/${recipe.id}`}>
       <div className="bg-base-200 rounded-box border border-base-300 p-4 flex flex-row gap-x-4">
-        {/* <Image
-          src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
-          className="size-12 flex-none rounded-full bg-base-200"
-          alt="Image"
-          width={48}
-          height={48}
-        /> */}
         <DocumentTextIcon className="h-9 w-9 text-primary" />
         <div className="flex-auto">
           <p className="text-sm/6 font-semibold text-base-content/95">{recipe.name}</p>
