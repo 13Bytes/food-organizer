@@ -1,7 +1,14 @@
 # Food Organizer
 > TDDD27 Advanced Web Programming
 
-### Further developments
+## Project Presentation:
+[https://youtu.be/MzPbfxYyqK0](https://youtu.be/MzPbfxYyqK0)
+
+## Code Presentation:
+[https://youtu.be/KlyqqcvdsJc](https://youtu.be/KlyqqcvdsJc)
+
+
+## Further developments
 - [ ] Images inside recipes
 - [ ] Remove somebody/yourself from group
 - [ ] Edit/delete categories after creation
