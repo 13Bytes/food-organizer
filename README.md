@@ -10,7 +10,6 @@
 
 ## Further developments
 - [ ] Images inside recipes
-- [ ] Remove somebody/yourself from group
 - [ ] Edit/delete categories after creation
 - [ ] Custom shopping-list item: select existing ingredient
 - [ ] Dark-mode is pretty low on contrast - hard to read

@@ -4,8 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { commonIngredients } from '~/app/_utils/group_bootstrapping';
 import {
   createTRPCRouter,
-  protectedProcedure,
-  publicProcedure
+  protectedProcedure
 } from "~/server/api/trpc";
 import { zId, type zIdType } from "~/types/generalZod";
 import { zJoinGroup, zUpsertGroup } from "~/types/validators";
@@ -13,8 +12,14 @@ import { zJoinGroup, zUpsertGroup } from "~/types/validators";
 const client = await clerkClient()
 
 const finishOnboarding = async (tx: Prisma.TransactionClient, userID: zIdType, groupId: zIdType) => {
-  await tx.user.create({
-    data: {
+  await tx.user.upsert({
+    where: {
+      id: userID
+    },
+    update: {
+      group: { connect: { id: groupId } },
+    },
+    create: {
       id: userID,
       group: { connect: { id: groupId } },
     },
@@ -80,6 +85,26 @@ export const groupRouter = createTRPCRouter({
           }
         })
         await finishOnboarding(tx, ctx.auth.userId, invitation.groupId)
+      })
+    }),
+
+  leaveGroup: protectedProcedure
+    .mutation(async ({ ctx }) => {
+      return await ctx.db.$transaction(async (tx) => {
+        await tx.user.update({
+          where: {
+            id: ctx.auth.userId,
+            groupId: ctx.groupId!,
+          },
+          data: {
+            groupId: null,
+          },
+        })
+        await client.users.updateUser(ctx.auth.userId, {
+          publicMetadata: {
+            groupId: undefined
+          },
+        })
       })
     }),
 

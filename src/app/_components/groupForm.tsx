@@ -1,15 +1,15 @@
 "use client";
 
+import { useUser } from "@clerk/nextjs";
+import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { formOptions } from "@tanstack/react-form";
-import { useClerk } from '@clerk/nextjs';
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
 import LoadingIndicator from "./loadingIndicator";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useUser } from "@clerk/nextjs";
 
 
 export default function GroupForm(props: { groupId?: zIdType }) {
@@ -20,6 +20,20 @@ export default function GroupForm(props: { groupId?: zIdType }) {
   const [isLoading, setIsLoading] = useState(false)
   const upsertGroupRequest = api.groups.upsertGroup.useMutation()
   const apiUtils = api.useUtils();
+
+  const leaveGroupRequest = api.groups.leaveGroup.useMutation()
+  const leaveGroup = async () => {
+    leaveGroupRequest.mutate(undefined, {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      onSuccess: async () => {
+        void apiUtils.groups.invalidate()
+        void apiUtils.users.invalidate()
+        await user?.reload()
+        router.push('/')
+      }
+    })
+  }
+
   const createGroupForm = useAppForm({
     ...formOptions({
       defaultValues: {
@@ -69,6 +83,28 @@ export default function GroupForm(props: { groupId?: zIdType }) {
           <createGroupForm.SubscribeButton label={hasId ? "Submit" : "Create"} />
         </createGroupForm.AppForm>
       </form>
+
+      {/* Leave group */}
+      {hasId &&
+        <div className="mt-4 flex w-full flex-col items-end">
+          <button className="btn btn-sm btn-warning" onClick={() => (document.getElementById('my_modal_1') as HTMLDialogElement)?.showModal()}>
+            <ExclamationCircleIcon className="h-5 w-5" />
+            Leave Group
+          </button>
+          <dialog id="my_modal_1" className="modal">
+            <div className="modal-box">
+              <h3 className="font-bold text-lg my-1">Leave group</h3>
+              <p className="">Are you sure you want to leave this group permanently?</p>
+              <div className="modal-action">
+                <form method="dialog" className="flex gap-2">
+                  <button className="btn">Abort</button>
+                  <button className="btn btn-warning" onClick={leaveGroup}>Leave Group</button>
+                </form>
+              </div>
+            </div>
+          </dialog>
+        </div>
+      }
     </div>
   )
 }
