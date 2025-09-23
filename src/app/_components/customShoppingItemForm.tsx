@@ -1,8 +1,8 @@
 "use client";
-import { formOptions } from "@tanstack/react-form";
-import { useEffect } from "react";
+import { formOptions, useStore } from "@tanstack/react-form";
+import { useEffect, useMemo, useCallback, useState } from "react";
 import { useAppForm } from "~/server/forms/forms";
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertCustomListItem, type zUpsertCustomListItemType } from "~/types/validators";
 
@@ -19,7 +19,9 @@ export default function CustomShoppingItemForm(props:
 
   const upsertCustomListItem = api.list.upsertCustomListItem.useMutation();
   const getAllCategories = api.categories.getAll.useQuery();
-  const newCategoryRequest = api.categories.addCategroy.useMutation()
+  const newCategoryRequest = api.categories.addCategroy.useMutation();
+  // Fetch all existing food items for suggestion (scoped to group via backend)
+  const foodItemsQuery = api.foodItems.getAllFoodItems.useQuery();
 
   const initialData: zUpsertCustomListItemType = {
     name: props.initialData?.name ?? "",
@@ -60,11 +62,49 @@ export default function CustomShoppingItemForm(props:
   })
   const form = useAppForm({
     ...formOpts,
-  })
+  });
 
+  // Reset form when switching editing id
   useEffect(() => {
-    form.reset()
-  }, [form, props.id])
+    form.reset();
+  }, [form, props.id]);
+
+
+  type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number];
+
+  const enteredTitle: string = useStore(form.store, (s) => {
+    return s.values.name
+  });
+
+  const suggestions = useMemo(() => {
+    const input = enteredTitle.trim().toLowerCase();
+    if (input.length < 2) {
+      return [] as FoodItem[]
+    };
+    const existing = foodItemsQuery.data ?? [];
+
+    const score = (candidate: string) => {
+      const lc = candidate.toLowerCase();
+      if (lc === input) return 0;
+      if (lc.startsWith(input)) return 1;
+      if (lc.includes(input)) return 2;
+      return 10 + Math.abs(lc.length - input.length);
+    };
+
+    return existing
+      .map(it => ({ item: it, s: score(it.name) }))
+      .sort((a, b) => a.s - b.s)
+      .slice(0, 5)
+      .map(r => r.item);
+  }, [enteredTitle, foodItemsQuery.data]);
+
+  const applySuggestion = useCallback((item: FoodItem) => {
+    form.setFieldValue("name", item.name);
+    form.setFieldValue("details", item.details ?? "");
+    form.setFieldValue("unit", item.unit ?? "");
+    form.setFieldValue("categoryId", item.categoryId ?? null);
+  }, [form]);
+
 
   return (
     <form
@@ -75,7 +115,30 @@ export default function CustomShoppingItemForm(props:
       }}
     >
       <form.AppField name="name">
-        {(field) => <field.TextField label="Name" />}
+        {(field) => (
+          <div className="flex flex-col gap-2">
+            <field.TextField label="Name" />
+            {suggestions.length > 0 && (
+              <div className="flex flex-col gap-1">
+
+                <div className="text-xs opacity-60">Similar items:</div>
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map(s => (
+                    <button
+                      type="button"
+                      key={s.id}
+                      className="btn btn-xs btn-outline"
+                      onClick={() => applySuggestion(s)}
+                    >
+                      {s.name}
+                      {s.unit ? <span className="opacity-60 ms-1">{s.unit}</span> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </form.AppField>
       <form.AppField name="details">
         {(field) => <field.TextField label="Details" placeholder="Optional" />}

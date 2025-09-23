@@ -22,9 +22,12 @@ import { useFieldContext } from '~/server/forms/forms'
 export default function SelectorFieldAutocomplete(props:
     {
         label?: string, placeholder?: string,
-        options: { id: string, label: string }[] | undefined,
-        createNewItem?: (name: string) => Promise<{ id: string, label: string }>
+        options?: { id: string, label: string }[] | undefined,
+        createNewItem?: (name: string) => Promise<{ id: string, label: string }>,
+        showOptions?: "never" | "always" | "auto",
+        defaultSelectionText?: string
     }) {
+    const showOptions = props.showOptions ?? "auto";
     const field = useFieldContext<string | null>()
 
     const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
@@ -89,7 +92,7 @@ export default function SelectorFieldAutocomplete(props:
                         >
                             {value
                                 ? (props.options ?? []).find((option) => option.id === value)?.label
-                                : "Select ..."}
+                                : props.defaultSelectionText ?? "Select ..."}
                             <ChevronsUpDown className="opacity-50" />
                         </button>
                     </PopoverTrigger>
@@ -103,13 +106,15 @@ export default function SelectorFieldAutocomplete(props:
                                 return 0;
                             }}
                         >
-                            <CommandInput placeholder="Loading..." className="h-9" onValueChange={setSearchQuery} />
-                            <CommandList>
+                            <CommandInput placeholder={props.defaultSelectionText ?? "..."} className="h-9" onValueChange={setSearchQuery} />
+                            <CommandList hidden={!(showOptions === "always" || (showOptions === "auto" && (searchQuery.length > 0 || value)))}>
                                 <CommandEmpty className='flex flex-col pl-1 py-1 w-full'>
                                     <div>
-                                        No status found.
+                                        Nothing found.
                                     </div>
-                                    <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
+                                    {props.createNewItem &&
+                                        <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
+                                    }
                                 </CommandEmpty>
                                 <CommandGroup>
                                     {props.options?.map((option) => (
@@ -118,6 +123,7 @@ export default function SelectorFieldAutocomplete(props:
                                             value={option.id}
                                             onSelect={(currentValue) => {
                                                 setValue(currentValue === value ? "" : currentValue)
+                                                setOpen(false)
                                             }}
                                             keywords={[option.label]}
                                         >
@@ -130,7 +136,9 @@ export default function SelectorFieldAutocomplete(props:
                                             />
                                         </CommandItem>
                                     ))}
-                                    <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
+                                    {props.createNewItem &&
+                                        <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
+                                    }
                                 </CommandGroup>
                             </CommandList>
                         </Command>

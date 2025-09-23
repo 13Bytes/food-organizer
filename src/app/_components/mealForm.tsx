@@ -63,13 +63,19 @@ export default function MealForm(props:
       <form.AppField name="datetime">
         {(field) => <field.DateTimeField label="Date and Time" />}
       </form.AppField>
+
       <form.AppField name="recipeId">
-        {(field) => <field.SelectorField defaultSelectionText="Select Recipe"
+        {(field) => <field.SelectorFieldAutocomplete
           options={(allRecipes.data ?? []).map((item) => ({
             id: item.id,
             label: `${item.name}`,
-          }))} />}
+          }))}
+          label="Recipe"
+          defaultSelectionText="Select Recipe"
+          showOptions="auto"
+        />}
       </form.AppField>
+
       <form.AppField name="servings">
         {(field) => <field.SliderField label="Servings" min={0} step={1} max={20} />}
       </form.AppField>

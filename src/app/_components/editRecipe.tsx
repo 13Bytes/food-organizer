@@ -75,7 +75,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
 
   return (
     <>
-      <div className="bg-base-200 rounded-box border-base-300 max-w-3xl border p-4">
+      <div className="bg-base-200 rounded-box border-base-300 max-w-3xl border p-4 md:mx-10">
         <form
           onSubmit={async (e) => {
             e.preventDefault()
@@ -105,7 +105,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
             {(field) => (
               <>
                 <div className="mt-12 overflow-x-auto">
-                  <table className="table-sm table">
+                  <table className="table table-xs">
                     <thead>
                       <tr>
                         <th>Name</th>
