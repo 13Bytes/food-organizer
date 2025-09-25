@@ -193,7 +193,7 @@ export default function EditRecipe(params: { id?: zIdType }) {
           </form.Field>
 
           <form.AppField name="instructions">
-            {(field) => <field.RichTextField label="Instructions" />}
+            {(field) => <field.RichTextField />}
           </form.AppField>
           <form.AppForm>
             <form.SubscribeButton label="Submit" />
