@@ -5,9 +5,7 @@
 Use for free at: [food.13bytes.de](https://food.13bytes.de/)
 
 ## Further developments
-- [ ] Images inside recipes
 - [ ] Edit/delete categories after creation
-- [ ] Custom shopping-list item: select existing ingredient
 - [ ] Dark-mode is pretty low on contrast - hard to read
 - [ ] Calculate recipe for different servings
 - [ ] Edit custom items on ShoppingList

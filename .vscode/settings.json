@@ -5,9 +5,4 @@
         "TAG_EDITMSG": "git-commit",
         "plyconfig.json": "jsonc"
     },
-    "github.copilot.chat.codeGeneration.instructions": [
-        {
-            "file": "./.vscode/daisyui.md"
-        }
-    ]
 }

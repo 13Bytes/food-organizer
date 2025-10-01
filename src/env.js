@@ -15,13 +15,14 @@ export const env = createEnv({
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
-   CRON_SECRET:
+    CRON_SECRET:
       process.env.NODE_ENV === "production"
         ? z.string()
         : z.string().optional(),
     SMS_46ELKS_API_USERNAME: z.string().optional(),
     SMS_46ELKS_API_PASSWORD: z.string().optional(),
-    REDIS_URL: z.string()
+    REDIS_URL: z.string(),
+    BLOB_READ_WRITE_TOKEN: z.string(),
   },
 
   /**
@@ -54,8 +55,9 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL,
     NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL:
       process.env.NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL,
-      CRON_SECRET: process.env.CRON_SECRET,
-      REDIS_URL: process.env.REDIS_URL,
+    CRON_SECRET: process.env.CRON_SECRET,
+    REDIS_URL: process.env.REDIS_URL,
+    BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially
