@@ -144,16 +144,16 @@ export default function ShoppingPage() {
         )}
 
         {(aggreatedItems.length > 0) && (
-          <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-1">
+          <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-0.5 px-1 py-1">
             {Object.entries(aggreatedItemsWithCat).map(([category, items]) => (
-              <div key={category} className="py-2 border-base-300">
-                <h2 className="text-lg font-semibold mb-2">{category}</h2>
-                <div className="space-y-2">
+              <div key={category} className="py-1 border-base-300">
+                <h2 className="text-base font-semibold mb-1 text-base-content/90 tracking-tight leading-tight">{category}</h2>
+                <div className="space-y-1">
                   {items.map(item => (
                     'items' in item ? (
                       <ShoppingListItemCard key={item.id} aggItem={item} checkAll={checkAll} checkSingle={checkSingle} />
                     ) : (
-                      <CustomItemShoppingListCard key={item.id} item={item} check={checkCustomItem} />
+                        <CustomItemShoppingListCard key={item.id} item={item} check={checkCustomItem} />
                     )
                   ))}
                 </div>

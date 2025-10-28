@@ -22,7 +22,7 @@ export default function GroupCodeComponent() {
                     <div className="">valid until {code.expiresAt.toLocaleString()}</div>
                 </ div>
             ))}
-            <button className="btn mt-4 btn-info btn-outline" onClick={() => {
+            <button className="btn mt-4 btn-info btn-outline rounded" onClick={() => {
                 requestCodeRequest.mutate(undefined,{onSuccess: () => {
                     void apiUtils.groups.invalidate()
                 }})

@@ -18,7 +18,7 @@ export function Header() {
                         <MenuItems />
                     </ul>
                 </div>
-                <Link className="btn btn-ghost text-xl" href="/">FoodOrganizer</Link>
+                <Link className="btn btn-ghost text-xl rounded-2xl" href="/">FoodOrganizer</Link>
             </div>
             <div className="navbar-center hidden md:flex">
                 <ul className="menu menu-horizontal px-1">

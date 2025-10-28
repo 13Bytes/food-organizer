@@ -112,7 +112,7 @@ export default function IngredientForm(props:
       </form.AppForm>
       {!hasNoId && props.deleteAction &&
         <form.AppForm>
-          <button className="btn btn-warning btn-xs btn-outline mt-2 absolute right-3" onClick={(e) => { e.preventDefault(); props.deleteAction!(props.id!) }}>delete</button>
+          <button className="btn btn-warning btn-xs btn-outline mt-2 absolute right-3 rounded" onClick={(e) => { e.preventDefault(); props.deleteAction!(props.id!) }}>delete</button>
         </form.AppForm>
       }
     </form>

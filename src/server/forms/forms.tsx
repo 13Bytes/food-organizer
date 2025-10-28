@@ -19,7 +19,7 @@ function SubscribeButton({ label }: { label: string }) {
   const form = useFormContext()
   return (
     <form.Subscribe selector={(state) => state.isSubmitting} >
-      {(isSubmitting) => <button className="btn btn-primary" disabled={isSubmitting}>{label}</button>}
+      {(isSubmitting) => <button className="btn btn-primary rounded" disabled={isSubmitting}>{label}</button>}
     </form.Subscribe>
   )
 }

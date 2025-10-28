@@ -16,7 +16,7 @@ export function SignOutButton() {
     return (
         <button
             onClick={handleSignOut}
-            className="btn"
+        className="btn rounded"
         >
             Sign out
         </button>

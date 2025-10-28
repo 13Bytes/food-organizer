@@ -28,11 +28,11 @@ export default async function Group() {
           <div className="flex justify-start items-center gap-3">
             <h1 className="text-2xl font-bold">{group.name}</h1>
             <div className="grow"></div>
-            <Link href="/group/manage" className="btn btn-secondary">
+            <Link href="/group/manage" className="btn btn-secondary rounded">
               <UserGroupIcon className="h-5 w-5" />
               Manage Group
             </Link>
-            <Link href="/me" className="btn btn-primary">
+            <Link href="/me" className="btn btn-primary rounded">
               <PencilSquareIcon className="h-5 w-5" />
               Edit Profile
             </Link>

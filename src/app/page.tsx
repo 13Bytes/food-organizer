@@ -19,7 +19,7 @@ export default async function Home() {
               </p>
               {userId ? (
                 <Link href="/shopping">
-                  <button className="btn btn-neutral">
+                  <button className="btn btn-neutral rounded">
                     Go to your Shopping List
                   </button>
                 </Link>
