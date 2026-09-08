@@ -118,14 +118,22 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  */
 const isAuthed = t.middleware(({ next, ctx }) => {
   if (!ctx.auth.userId) {
-    throw new TRPCError({ code: 'UNAUTHORIZED' })
+    throw new TRPCError({ code: "UNAUTHORIZED" });
   }
-  return next({
-    ctx: {
-      auth: ctx.auth,
-      groupId: ctx.auth.sessionClaims.metadata.groupId ?? undefined
-    },
-  })
-})
+  return next({ ctx: { auth: ctx.auth } });
+});
 
-export const protectedProcedure = t.procedure.use(isAuthed)
+/** Authentication only: onboarding and the caller's own profile. */
+export const authenticatedProcedure = t.procedure.use(isAuthed);
+
+/** Tenant access always uses current database membership, never session metadata. */
+export const protectedProcedure = authenticatedProcedure.use(async ({ ctx, next }) => {
+  const membership = await ctx.db.user.findUnique({
+    where: { id: ctx.auth.userId },
+    select: { groupId: true, group: { select: { timeZone: true } } },
+  });
+  if (!membership?.groupId) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Join or create a household to continue." });
+  }
+  return next({ ctx: { groupId: membership.groupId, groupTimeZone: membership.group?.timeZone ?? "UTC" } });
+});

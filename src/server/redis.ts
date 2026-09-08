@@ -1,128 +1,54 @@
-import type { FoodItem } from "@prisma/client";
 import Redis from "ioredis";
-import { env } from "~/env";
 import { RedisPubSub } from "@13bytes/redis-pubsub";
 import { z } from "zod";
-import { zId } from "~/types/generalZod";
-import { group } from "console";
-import type { Prettify } from "~/types/prettify";
+import { env } from "~/env";
+import type { readShoppingList } from "~/server/services/shopping";
 
-const itemsLeftToBuySchema = z.object({
-  quantity: z.number(),
-  mealId: z.string(),
-  meal: z.string(),
-  requiredAt: z.date(),
-  id: z.string(),
-  foodItem: z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string().nullable(),
-    groupId: z.string(),
-    shoppingIgnore: z.boolean(),
-    details: z.string().nullable(),
-    unit: z.string(),
-    multiples: z.number(),
-    category: z.object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string().nullable(),
-      groupId: z.string()
-    }).nullable(),
-    categoryId: z.string().nullable(),
-  }),
-  details: z.string().nullable(),
-  foodItemId: z.string(),
-  quantityPerServing: z.number()
-})
-export type ItemsLeftToBuyDynamic = Prettify<z.infer<typeof itemsLeftToBuySchema>>;
+// Compatibility types; actual realtime messages contain invalidations only.
+export type RecentlyBoughtDynamic = Awaited<ReturnType<typeof readShoppingList>>["recentlyBought"][number];
+export type ItemsLeftToBuyDynamic = Awaited<ReturnType<typeof readShoppingList>>["itemsToBuy"][number];
+export type CustomItemsDynamic = Awaited<ReturnType<typeof readShoppingList>>["customItems"][number];
 
-const recentlyBoughtItemsSchema = z.object({
-  quantity: z.number(),
-  id: zId,
-  mealId: zId,
-  recipeItem: z.object({
-    foodItem: z.object({
-      id: zId,
-      name: z.string(),
-      unit: z.string(),
-    })
-  }),
-  meal: z.object({
-    id: zId,
-    recipe: z.object({
-      name: z.string(),
-    }),
-    datetime: z.date(),
-  }),
-})
-export type RecentlyBoughtDynamic = Prettify<z.infer<typeof recentlyBoughtItemsSchema>>;
-
-const customItemsSchema = z.object({
-  name: z.string(),
-  id: zId,
-  groupId: zId,
-  createdAt: z.date(),
-  details: z.string().nullable(),
-  unit: z.string().nullable(),
-  boughtAt: z.date().nullable(),
-  quantity: z.number().nullable(),
-  foodItemId: zId.nullable(),
-   category: z.object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string().nullable(),
-      groupId: z.string()
-    }).nullable(),
-    categoryId: z.string().nullable(),
-})
-export type CustomItemsDynamic = z.infer<typeof customItemsSchema>;
-
-
-
-const createRedisClients = async () => {
-  const { createChannel } = RedisPubSub({
-    publisher: new Redis(env.REDIS_URL),
-    subscriber: new Redis(env.REDIS_URL),
-  })
-
-  const redisItemsLeftToBuy = createChannel({
-    name: "itemsLeftToBuy",
-    schema: z.object({
-      groupId: zId,
-      data: z.array(itemsLeftToBuySchema)
-    })
-  });
-  const redisRecentlyBought = createChannel({
-    name: "recentlyBought",
-    schema: z.object({
-      groupId: zId,
-      data: z.array(recentlyBoughtItemsSchema)
-    })
-  });
-  const redisCustomListItem = createChannel({
-    name: "customListItem",
-    schema: z.object({
-      groupId: zId,
-      data: z.array(customItemsSchema)
-    })
-  });
-
+function createRedisChannels() {
+  const options = { lazyConnect: true, enableOfflineQueue: false, maxRetriesPerRequest: 1, connectTimeout: 1000 };
+  const publisher = new Redis(env.REDIS_URL, options);
+  const subscriber = new Redis(env.REDIS_URL, options);
+  publisher.on("error", () => console.error("Realtime publisher unavailable."));
+  subscriber.on("error", () => console.error("Realtime subscriber unavailable."));
+  const { createChannel } = RedisPubSub({ publisher, subscriber });
+  const channel = createChannel({ name: "shoppingChanges:", schema: z.object({ changedAt: z.number() }) });
   return {
-    redisItemsLeftToBuy,
-    redisRecentlyBought,
-    redisCustomListItem
-  }
-};
+    shoppingChanges: {
+      async publish(value: { identifier: string; value: { changedAt: number } }) {
+        await waitForReady(publisher);
+        return channel.publish(value);
+      },
+      async *subscribe(args: { identifier: string; abortSignal?: AbortSignal }) {
+        if (args.abortSignal?.aborted) return;
+        await waitForReady(subscriber);
+        if (!args.abortSignal?.aborted) yield* channel.subscribe(args);
+      },
+    },
+  };
+}
 
+/** Importing an API route during builds or a normal query never opens Redis sockets. */
+function waitForReady(client: Redis): Promise<unknown> {
+  if (client.status === "ready") return Promise.resolve();
+  if (client.status === "wait") return client.connect();
+  return new Promise<void>((resolve, reject) => {
+    const finish = (error?: Error) => {
+      clearTimeout(timer); client.off("ready", ready); client.off("error", failed);
+      if (error) reject(error); else resolve();
+    };
+    const ready = () => finish();
+    const failed = (error: Error) => finish(error);
+    const timer = setTimeout(() => finish(new Error("Realtime connection timeout")), 1000);
+    client.once("ready", ready); client.once("error", failed);
+  });
+}
 
-const globalForRedis = globalThis as unknown as {
-  redis: Awaited<ReturnType<typeof createRedisClients>> | undefined;
-};
-
-const redisChannels = await (globalForRedis.redis ?? createRedisClients());
-
-export const redisItemsLeftToBuy = redisChannels.redisItemsLeftToBuy;
-export const redisRecentlyBought = redisChannels.redisRecentlyBought;
-export const redisCustomListItem = redisChannels.redisCustomListItem;
-
-if (env.NODE_ENV !== "production") globalForRedis.redis = redisChannels;
+const globalForRedis = globalThis as unknown as { shoppingRedis?: ReturnType<typeof createRedisChannels> };
+const channels = globalForRedis.shoppingRedis ?? createRedisChannels();
+if (env.NODE_ENV !== "production") globalForRedis.shoppingRedis = channels;
+export const redisShoppingChanges = channels.shoppingChanges;

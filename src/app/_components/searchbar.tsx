@@ -1,26 +1,8 @@
-import { XMarkIcon, MagnifyingGlassIcon  } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 
-
-export default function SearchBar(props: {
-    searchString: string;
-    setSearchString: (value: string) => void;
-}) {
-    return (
-        <label className="input">
-           <MagnifyingGlassIcon className="h-5 w-5 text-gray-500" />
-            <input
-                type="text"
-                placeholder="Search"
-                value={props.searchString}
-                onChange={(e) => props.setSearchString(e.target.value)}
-            />
-            <span
-             className="cursor-pointer"
-             onClick={() => props.setSearchString("")}
-            >
-                <XMarkIcon className="h-4 w-4 text-gray-500" />
-            </span>
-        </label>
-
-    );
+export default function SearchBar({ searchString, setSearchString }: { searchString: string; setSearchString: (value: string) => void }) {
+  return <div className="input flex w-full max-w-sm items-center gap-2"><MagnifyingGlassIcon className="size-5 shrink-0" aria-hidden="true" />
+    <input type="search" className="min-w-0 grow" aria-label="Search" placeholder="Search" value={searchString} onChange={event => setSearchString(event.target.value)} />
+    {searchString && <button type="button" className="btn btn-ghost btn-sm" aria-label="Clear search" onClick={() => setSearchString("")}>Clear</button>}
+  </div>;
 }

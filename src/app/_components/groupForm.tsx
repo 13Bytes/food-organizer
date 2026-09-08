@@ -1,110 +1,69 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
-import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
-import { formOptions } from "@tanstack/react-form";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
 import type { zIdType } from "~/types/generalZod";
 import { zUpsertGroup, type zUpsertGroupType } from "~/types/validators";
 import LoadingIndicator from "./loadingIndicator";
+import { FormError, RequestError } from "./requestState";
+import { useMembershipTransition } from "./membershipTransition";
 
+export default function GroupForm({ groupId }: { groupId?: zIdType }) {
+  const group = api.groups.get.useQuery(groupId!, { enabled: !!groupId });
+  if (groupId && group.isLoading) return <LoadingIndicator />;
+  if (groupId && group.error) return <RequestError error={group.error} retry={group.refetch} />;
+  return <GroupEditor key={groupId ?? "new"} initialValues={{ id: groupId, name: group.data?.name ?? "", description: group.data?.description ?? "", timeZone: group.data?.timeZone ?? "Europe/Berlin" }} />;
+}
 
-export default function GroupForm(props: { groupId?: zIdType }) {
-  const hasId = !!props.groupId
-  const group = api.groups.get.useQuery(props.groupId!, { enabled: hasId })
-  const router = useRouter()
-  const { user } = useUser()
-  const [isLoading, setIsLoading] = useState(false)
-  const upsertGroupRequest = api.groups.upsertGroup.useMutation()
-  const apiUtils = api.useUtils();
-
-  const leaveGroupRequest = api.groups.leaveGroup.useMutation()
-  const leaveGroup = async () => {
-    leaveGroupRequest.mutate(undefined, {
-      // eslint-disable-next-line @typescript-eslint/no-misused-promises
-      onSuccess: async () => {
-        void apiUtils.groups.invalidate()
-        void apiUtils.users.invalidate()
-        await user?.reload()
-        router.push('/')
-      }
-    })
-  }
-
-  const createGroupForm = useAppForm({
-    ...formOptions({
-      defaultValues: {
-        name: group.data?.name ?? "",
-        description: group.data?.description ?? "",
-      } as zUpsertGroupType,
-      validators: {
-        onChange: zUpsertGroup,
-      },
-      onSubmit: async ({ value }: { value: zUpsertGroupType }) => {
-        setIsLoading(true)
-        upsertGroupRequest.mutate({ ...value, id: props.groupId }, {
-          // eslint-disable-next-line @typescript-eslint/no-misused-promises
-          onSuccess: async (data) => {
-            void apiUtils.groups.invalidate()
-            void apiUtils.users.invalidate()
-            await user?.reload()
-            router.push("/group")
-          },
-          onSettled: () => {
-            setIsLoading(false)
-          }
-        })
-      },
-    })
+function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
+  const update = api.groups.upsertGroup.useMutation();
+  const leave = api.groups.leaveGroup.useMutation();
+  const transition = useMembershipTransition();
+  const [error, setError] = useState<unknown>();
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const hasId = !!initialValues.id;
+  const form = useAppForm({
+    defaultValues: initialValues,
+    validators: { onChange: zUpsertGroup },
+    onSubmit: async ({ value }) => {
+      setError(undefined);
+      try { const result = await update.mutateAsync(value); await transition(result.metadataSynced); }
+      catch (error) { setError(error); }
+    },
   });
-  if ((hasId && group.isLoading) || isLoading) {
-    return <LoadingIndicator />
-  }
-  return (
-    <div className="container flex flex-col items-center justify-center bg-base-200 rounded-box border-base-300 border p-4">
-      <h1 className="text-3xl font-bold">{hasId ? "Manage" : "Create"} group</h1>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          await createGroupForm.handleSubmit();
-        }}
-      >
-        <createGroupForm.AppField name="name">
-          {(field) => <field.TextField label="Group Name" />}
-        </createGroupForm.AppField>
-        <createGroupForm.AppField name="description">
-          {(field) => <field.TextField label="Description" />}
-        </createGroupForm.AppField>
-        <createGroupForm.AppForm>
-          <createGroupForm.SubscribeButton label={hasId ? "Submit" : "Create"} />
-        </createGroupForm.AppForm>
-      </form>
-
-      {/* Leave group */}
-      {hasId &&
-        <div className="mt-4 flex w-full flex-col items-end">
-          <button className="btn btn-sm btn-warning" onClick={() => (document.getElementById('my_modal_1') as HTMLDialogElement)?.showModal()}>
-            <ExclamationCircleIcon className="h-5 w-5" />
-            Leave Group
-          </button>
-          <dialog id="my_modal_1" className="modal">
-            <div className="modal-box">
-              <h3 className="font-bold text-lg my-1">Leave group</h3>
-              <p className="">Are you sure you want to leave this group permanently?</p>
-              <div className="modal-action">
-                <form method="dialog" className="flex gap-2">
-                  <button className="btn">Abort</button>
-                  <button className="btn btn-warning" onClick={leaveGroup}>Leave Group</button>
-                </form>
-              </div>
-            </div>
-          </dialog>
+  return <div className="mx-auto max-w-xl space-y-6">
+    <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">
+      <h1 className="mb-3 text-3xl font-bold">{hasId ? "Household settings" : "Create your household"}</h1>
+      {!hasId && <p className="mb-5">A household keeps your recipes and shopping list together. You can use it on your own and invite people later.</p>}
+      <form onSubmit={async event => { event.preventDefault(); await form.handleSubmit(); }}>
+        <form.AppField name="name">{field => <field.TextField label="Household name" placeholder="My kitchen" />}</form.AppField>
+        <form.AppField name="description">{field => <field.TextField label="Description (optional)" />}</form.AppField>
+        <form.AppField name="timeZone">{field => <field.TextField label="Time zone" placeholder="Europe/Berlin" />}</form.AppField>
+        <p className="mb-4 text-sm">Use an IANA time zone such as Europe/Berlin or America/Vancouver. Meal times, shopping days, and reminders use this zone.</p>
+        <FormError error={error} />
+        <div className="flex flex-wrap gap-3">
+          <form.AppForm><form.SubscribeButton label={hasId ? "Save household" : "Create household"} /></form.AppForm>
+          <Link className="btn btn-ghost" href="/group">Cancel</Link>
         </div>
-      }
-    </div>
-  )
+      </form>
+    </section>
+    {hasId && <section className="rounded-box border border-base-300 p-5">
+      <h2 className="mb-2 text-xl font-semibold">Leave this household</h2>
+      <p className="mb-4">Recipes and shopping history stay with the household. You will need a new invitation to rejoin. If you are the last member, create an invitation before leaving if you want to return.</p>
+      {!confirmLeave ? <button className="btn btn-outline" disabled={update.isPending} onClick={() => setConfirmLeave(true)}>Leave household…</button> : <div role="group" aria-label="Confirm leaving household" className="space-y-3">
+        <p className="font-semibold">Leave this household now?</p>
+        <div className="flex flex-wrap gap-3">
+          <button className="btn btn-error" disabled={leaving} aria-busy={leaving} onClick={async () => {
+            setLeaving(true); setError(undefined);
+            try { const result = await leave.mutateAsync(); await transition(result.metadataSynced); }
+            catch (error) { setError(error); setLeaving(false); }
+          }}>{leaving ? "Leaving…" : "Yes, leave household"}</button>
+          <button className="btn" disabled={leaving} onClick={() => setConfirmLeave(false)}>Stay in household</button>
+        </div>
+      </div>}
+    </section>}
+  </div>;
 }

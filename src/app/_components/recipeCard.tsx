@@ -1,45 +1,35 @@
-import { DocumentTextIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
-import { type RouterOutputs } from "~/trpc/react";
+import { DocumentTextIcon } from "@heroicons/react/24/outline"
+import Link from "next/link"
+import { type RouterOutputs } from "~/trpc/react"
 
-type Recipe = RouterOutputs['recipes']['getAllRecipes'][number]
+type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
 
-enum Status {
-  Today = "Today",
-  ThisWeek = "This Week",
-  Other = "Not this week"
-};
-
-export default function RecipeCard(props: { data: Recipe }) {
-  const recipe = props.data
-
-  const status: Status = recipe.meals.some(meal =>
-    meal.datetime.toDateString() === new Date().toDateString())
-    ? Status.Today
-    : recipe.meals.length > 0
-      ? Status.ThisWeek
-      : Status.Other
-
+export default function RecipeCard({ data: recipe }: { data: Recipe }) {
+  // The API scopes these meals to the household's next seven local days.
+  const planned = recipe.meals.length > 0
   return (
-    <Link href={`/recipes/${recipe.id}`}>
-      <div className="bg-base-200 rounded-box border border-base-300 p-4 flex flex-row gap-x-4">
-        <DocumentTextIcon className="h-9 w-9 text-primary" />
-        <div className="flex-auto">
-          <p className="text-sm/6 font-semibold text-base-content/95">{recipe.name}</p>
-          <p className="mt-1 truncate text-xs/5 text-base-content/60">{recipe.description}</p>
-        </div>
-        <div className="hidden shrink-0 sm:flex sm:flex-col sm:items-end">
-          <p className="text-sm/6 text-base-content/95">{recipe.totalTimeMin}min</p>
-          <div className="mt-1 flex items-center gap-x-1.5">
-            <div className="inline-grid *:[grid-area:1/1]">
-              {status === Status.Today && <div className="status status-success"></div>}
-              {status === Status.ThisWeek && <div className="status status-info"></div>}
-              {status === Status.Other && <div className="status status-neutral"></div>}
-            </div>
-            <p className="text-xs/5 text-base-content/60">{status}</p>
-          </div>
+    <Link
+      href={`/recipes/${recipe.id}`}
+      className="rounded-box border-base-300 bg-base-200 flex gap-3 border p-4"
+    >
+      <DocumentTextIcon
+        className="text-primary size-8 shrink-0"
+        aria-hidden="true"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold break-words">{recipe.name}</p>
+        <p className="text-base-content/80 mt-1 line-clamp-2 text-sm break-words">
+          {recipe.description}
+        </p>
+        <div className="text-base-content/80 mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          {recipe.totalTimeMin > 0 && <span>{recipe.totalTimeMin} min</span>}
+          <span>
+            {planned
+              ? "Planned in the next 7 days"
+              : "Not planned in the next 7 days"}
+          </span>
         </div>
       </div>
     </Link>
-  );
+  )
 }

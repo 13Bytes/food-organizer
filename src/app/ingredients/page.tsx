@@ -1,108 +1,171 @@
-"use client";
-import { useEffect, useRef, useState } from "react";
-import { api, type RouterOutputs } from "~/trpc/react";
-import type { zIdType } from "~/types/generalZod";
-import AddButton from "../_components/addButton";
-import IngredientCard from "../_components/ingredientCard";
-import IngredientForm from "../_components/ingredientForm";
-import LoadingIndicator from "../_components/loadingIndicator";
-import SearchBar from "../_components/searchbar";
+"use client"
+import { useRef, useState } from "react"
+import { api, type RouterOutputs } from "~/trpc/react"
+import IngredientCard from "../_components/ingredientCard"
+import IngredientForm from "../_components/ingredientForm"
+import LoadingIndicator from "../_components/loadingIndicator"
+import CategoryManager from "../_components/categoryManager"
 
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
+function matchesIngredient(
+  item: Pick<FoodItem, "name" | "description" | "details">,
+  search: string,
+) {
+  const term = search.trim().toLocaleLowerCase()
+  return [item.name, item.description, item.details].some((value) =>
+    value?.toLocaleLowerCase().includes(term),
+  )
+}
 
 export default function FoodItems() {
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const [searchString, setSearchString] = useState("")
-  const [editModalInitial, setEditModalInitial] = useState<{ initialData: FoodItem | undefined, id: zIdType | undefined }>({ initialData: undefined, id: undefined });
-  const [categoryList, setCategoryList] = useState<{ name: string, id: zIdType, active: boolean }[]>([]);
-
-  const deleteFoodItem = api.foodItems.deleteFoodItem.useMutation()
-  const apiUtils = api.useUtils();
-  const { data: foodItems, isLoading: getFoodItemsLoading } = api.foodItems.getAllFoodItems.useQuery();
-
-  const allCategoriesRequest = api.categories.getAll.useQuery()
-  useEffect(() => {
-    if (allCategoriesRequest.data) {
-      setCategoryList(allCategoriesRequest.data.map(category => ({ ...category, active: true })));
-    }
-  }, [allCategoriesRequest.data]);
-
-  const displayedFoodItems = foodItems?.filter((item) => {
-    const search = searchString.toLowerCase()
-    const inSearch = item.name.toLowerCase().includes(search) ?? item.description?.toLowerCase().includes(search) ?? item.details?.toLowerCase().includes(search)
-    let inCategory = true;
-    if (item.categoryId) {
-      inCategory = categoryList.filter(cat => cat.active).find(cat => cat.id === item.categoryId) ? true : false;
-    }
-    return inSearch && inCategory;
+  const modal = useRef<HTMLDialogElement>(null)
+  const [search, setSearch] = useState("")
+  // Store only exclusions, so newly created categories appear without resetting filters.
+  const [excluded, setExcluded] = useState<string[]>([])
+  const [editing, setEditing] = useState<{ key: number; item?: FoodItem }>({
+    key: 0,
   })
-
-  const closeEditModal = () => {
-    modalRef.current?.close();
+  const ingredients = api.foodItems.getAllFoodItems.useQuery()
+  const categories = api.categories.getAll.useQuery()
+  const remove = api.foodItems.deleteFoodItem.useMutation()
+  const utils = api.useUtils()
+  const open = (item?: FoodItem) => {
+    setEditing((previous) => ({ key: previous.key + 1, item }))
+    modal.current?.showModal()
   }
-
-  const deleteAction = async (id: zIdType) => {
-    closeEditModal()
-    deleteFoodItem.mutate({ id }, {
-      onSettled: () => {
-        void apiUtils.foodItems.invalidate()
-      }
-    })
-  }
-
-
-  if (getFoodItemsLoading) {
-    return <LoadingIndicator />
-  }
+  const displayed = (ingredients.data ?? []).filter(
+    (item) =>
+      matchesIngredient(item, search) &&
+      !excluded.includes(item.categoryId ?? "uncategorized"),
+  )
+  const filters = [
+    ...(categories.data ?? []),
+    { id: "uncategorized", name: "Uncategorized" },
+  ]
   return (
-    <>
-      <div className="flex grow flex-row justify-center flex-wrap-reverse gap-2 md:flex-nowrap md:justify-between mb-3 px-4 items-center">
-        <div className="flex grow justify-center flex-wrap gap-y-1.5">
-          {categoryList.map((category) => (
-            <span key={category.id}
-              className={`badge transition ease-in-out select-none badge-outline mr-2 whitespace-nowrap cursor-pointer ${category.active ? 'badge-primary ' : ''}`}
-              onClick={() => setCategoryList(prev => prev.map(cat => cat.id === category.id ? { ...cat, active: !cat.active } : cat))}>
-              {category.name}
-            </span>
-          ))}
-        </div>
-
-        <SearchBar searchString={searchString} setSearchString={setSearchString} />
-
+    <div className="mx-auto max-w-6xl px-4 pb-10">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Ingredients</h1>
+        <button className="btn btn-primary" onClick={() => open()}>
+          Add ingredient
+        </button>
       </div>
-      <div className="flex flex-col">
-        <div className="grid grid-cols-[repeat(auto-fill,15rem)] justify-center gap-x-6 gap-y-2">
-          {displayedFoodItems?.map((item) => (
-            <div
-              key={item.id}
-              className="cursor-pointer flex flex-col w-full h-full mt-auto self-stretch animate-in fade-in"
-              onClick={() => {
-                setEditModalInitial({ initialData: item, id: item.id })
-                modalRef.current?.showModal()
-              }}
+      <label className="mb-4 flex max-w-md flex-col gap-1">
+        Search ingredients
+        <input
+          className="input w-full"
+          type="search"
+          value={search}
+          placeholder="Name, details, or description"
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </label>
+      <div
+        aria-label="Ingredient category filters"
+        className="mb-4 flex flex-wrap gap-2"
+      >
+        {filters.map((category) => (
+          <button
+            type="button"
+            key={category.id}
+            aria-pressed={!excluded.includes(category.id)}
+            className={`btn btn-sm ${excluded.includes(category.id) ? "btn-outline" : "btn-primary"}`}
+            onClick={() =>
+              setExcluded((previous) =>
+                previous.includes(category.id)
+                  ? previous.filter((id) => id !== category.id)
+                  : [...previous, category.id],
+              )
+            }
+          >
+            {category.name}
+          </button>
+        ))}
+        {excluded.length > 0 && (
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={() => setExcluded([])}
+          >
+            Show all categories
+          </button>
+        )}
+      </div>
+      <CategoryManager />
+      {categories.error && (
+        <p role="alert" className="mb-3">
+          Categories could not load.{" "}
+          <button
+            className="btn btn-sm"
+            onClick={() => void categories.refetch()}
+          >
+            Retry categories
+          </button>
+        </p>
+      )}
+      {ingredients.error && (
+        <p role="alert" className="alert alert-error mb-3">
+          Ingredients could not load.{" "}
+          <button
+            className="btn btn-sm"
+            onClick={() => void ingredients.refetch()}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+      {ingredients.isLoading && <LoadingIndicator />}
+      {ingredients.data && displayed.length === 0 && (
+        <p className="rounded-box bg-base-200 p-5">
+          {ingredients.data.length
+            ? "No ingredients match these filters."
+            : "Add your first ingredient to start building recipes."}
+        </p>
+      )}
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {displayed.map((item) => (
+          <li key={item.id}>
+            <button
+              className="rounded-box focus-visible:outline-primary h-full w-full text-left focus-visible:outline-2"
+              aria-label={`Edit ${item.name}`}
+              onClick={() => open(item)}
             >
-              <IngredientCard id={item.id} initialData={item} />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <AddButton onClick={() => {
-        setEditModalInitial({ initialData: undefined, id: undefined })
-        modalRef.current?.showModal()
-      }} />
-
-      <dialog ref={modalRef} className="modal">
+              <IngredientCard initialData={item} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <dialog
+        ref={modal}
+        className="modal"
+        aria-label={editing.item ? "Edit ingredient" : "Add ingredient"}
+      >
         <div className="modal-box">
-          <form method="dialog">
-            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
-          </form>
-          <IngredientForm id={editModalInitial.id} initialData={editModalInitial.initialData} finishAction={closeEditModal} deleteAction={deleteAction} />
+          <button
+            className="btn btn-sm btn-circle btn-ghost absolute top-2 right-2"
+            aria-label="Close ingredient editor"
+            onClick={() => modal.current?.close()}
+          >
+            ✕
+          </button>
+          <IngredientForm
+            key={editing.key}
+            id={editing.item?.id}
+            initialData={editing.item}
+            finishAction={() => modal.current?.close()}
+            deleteAction={async (id) => {
+              await remove.mutateAsync({ id })
+              await Promise.all([
+                utils.foodItems.invalidate(),
+                utils.list.invalidate(),
+              ])
+              modal.current?.close()
+            }}
+          />
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>close</button>
+          <button>Close</button>
         </form>
       </dialog>
-    </>
-  );
+    </div>
+  )
 }

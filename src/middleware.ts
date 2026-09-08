@@ -1,18 +1,26 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 
 const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)'])
 const isOnboardingRoute = createRouteMatcher(['/group(.*)', '/api/trpc/groups(.*)'])
+const isApiRoute = createRouteMatcher(['/api/trpc(.*)'])
 const isPublicCronRoute = createRouteMatcher(['/api/cron'])
+const isBlobUploadRoute = createRouteMatcher(['/api/images/upload'])
 
 export default clerkMiddleware(async (auth, req) => {
-  if (isPublicCronRoute(req)) {
+  if (isPublicCronRoute(req) || isBlobUploadRoute(req)) {
+    // Cron verifies its secret; Blob verifies signed callbacks and token-generation membership.
     return NextResponse.next()
   }
 
   const { userId, sessionClaims, redirectToSignIn } = await auth()
 
-  // User is logged in and has a group -> allow everything
+  // tRPC checks current database membership, including onboarding recovery.
+  if (userId && isApiRoute(req)) {
+    return NextResponse.next()
+  }
+
+  // Session metadata is a navigation hint only; tenant APIs verify membership.
   if (userId && !!(sessionClaims?.metadata?.groupId)) {
     return NextResponse.next()
   }

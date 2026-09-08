@@ -6,3 +6,60 @@
   exclude: rootscrollgutter
 }
 @plugin "tailwindcss-animate";
+
+/* Explicit foreground/background pairs keep controls legible in both themes. */
+:root {
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f7f4;
+  --color-base-300: #d7dfd7;
+  --color-base-content: #17221b;
+  --color-primary: #166534;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1e40af;
+  --color-secondary-content: #ffffff;
+  --color-accent: #9d174d;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1f2937;
+  --color-neutral-content: #f9fafb;
+  --color-info: #1e40af;
+  --color-info-content: #ffffff;
+  --color-success: #166534;
+  --color-success-content: #ffffff;
+  --color-warning: #854d0e;
+  --color-warning-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-base-100: #111827;
+    --color-base-200: #1f2937;
+    --color-base-300: #374151;
+    --color-base-content: #f3f4f6;
+    --color-primary: #86efac;
+    --color-primary-content: #052e16;
+    --color-secondary: #93c5fd;
+    --color-secondary-content: #172554;
+    --color-accent: #f9a8d4;
+    --color-accent-content: #500724;
+    --color-neutral: #d1d5db;
+    --color-neutral-content: #111827;
+    --color-info: #93c5fd;
+    --color-info-content: #172554;
+    --color-success: #86efac;
+    --color-success-content: #052e16;
+    --color-warning: #fde68a;
+    --color-warning-content: #422006;
+    --color-error: #fca5a5;
+    --color-error-content: #450a0a;
+  }
+}
+body { background: var(--color-base-200); color: var(--color-base-content); }
+:where(a, button, input, textarea, select, summary):focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.skip-link { position: fixed; z-index: 100; top: .5rem; left: .5rem; transform: translateY(-150%); padding: .75rem 1rem; border-radius: .5rem; background: var(--color-base-100); color: var(--color-base-content); }
+.skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

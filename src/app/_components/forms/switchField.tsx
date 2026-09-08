@@ -1,30 +1,39 @@
-import { useStore } from '@tanstack/react-form'
-import type { ComponentProps } from 'react'
-import { useFieldContext } from '~/server/forms/forms'
+import { useStore } from "@tanstack/react-form"
+import { useId, type ComponentProps } from "react"
+import { useFieldContext } from "~/server/forms/forms"
+import { FieldErrors } from "../requestState"
 
-export default function SwitchField(props: { label?: string, className?: ComponentProps<'div'>['className'] }) {
+export default function SwitchField({
+  label,
+  className = "",
+}: {
+  label?: string
+  className?: ComponentProps<"div">["className"]
+}) {
   const field = useFieldContext<boolean>()
-
-  const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
-
+  const id = useId()
+  const errors = useStore(
+    field.store,
+    (state) => state.meta.errors as unknown[],
+  )
   return (
-    <div className={`my-2 ${props.className}`}>
-      <label>
-        {props.label && <div className='my-1'>{props.label}</div>}
+    <div className={`my-3 ${className}`}>
+      <label htmlFor={id} className="flex items-center gap-3">
         <input
+          id={id}
+          name={field.name}
           type="checkbox"
-          className="toggle toggle-warning"
-          title={field.name}
+          role="switch"
+          className="toggle toggle-primary"
           checked={field.state.value}
+          aria-invalid={errors.length > 0}
+          aria-describedby={errors.length ? `${id}-errors` : undefined}
           onBlur={field.handleBlur}
-          onChange={(e) => field.handleChange(e.target.checked)}
+          onChange={(event) => field.handleChange(event.target.checked)}
         />
+        <span>{label ?? field.name}</span>
       </label>
-      {errors.map((error, index) => (
-        <div key={error.code} className='text-error text-sm'>
-          {error.message}
-        </div>
-      ))}
+      <FieldErrors id={`${id}-errors`} errors={errors} />
     </div>
   )
 }

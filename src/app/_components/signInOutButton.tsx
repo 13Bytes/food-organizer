@@ -1,23 +1,8 @@
 import Link from "next/link";
 import { SignOutButton } from "./singOutButton";
-import { auth } from '@clerk/nextjs/server'
-import { env } from "~/env";
+import { auth } from "@clerk/nextjs/server";
 
 export async function SignInOutButton() {
-  const { userId } = await auth()
-  if (!userId) {
-    return (
-      <Link
-        href={{ pathname: '/sign-in', query: { redirect_url: '/' } }}
-        className="btn"
-      >
-        Sign in
-      </Link>
-    )
-  }
-  else {
-    return (
-      <SignOutButton />
-    );
-  }
+  const { userId } = await auth();
+  return userId ? <SignOutButton /> : <Link href="/sign-in?redirect_url=%2F" className="btn btn-sm sm:btn-md">Sign in</Link>;
 }

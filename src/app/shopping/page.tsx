@@ -1,209 +1,332 @@
-"use client";
-import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { CheckCircleIcon } from "@heroicons/react/24/outline";
-import { useRef, useState } from "react";
-import type { CustomListItems, ItemsToBuy } from "~/server/api/routers/listRouter";
-import type { RecentlyBoughtDynamic } from "~/server/redis";
-import { api, type RouterOutputs } from "~/trpc/react";
-import type { zFoodItemType } from "~/types/validators";
-import AddButton from "../_components/addButton";
-import BoughtItemComponent from "../_components/boughtItemComponent";
-import CustomShoppingItemForm from "../_components/customShoppingItemForm";
-import LoadingIndicator from "../_components/loadingIndicator";
-import { CustomItemShoppingListCard, ShoppingListItemCard } from "../_components/shoppingListItemCard";
-
+"use client"
+import { useRef, useState } from "react"
+import { addCalendarDays } from "~/lib/dates"
+import { api, type RouterOutputs } from "~/trpc/react"
+import BoughtItemComponent from "../_components/boughtItemComponent"
+import CustomShoppingItemForm from "../_components/customShoppingItemForm"
+import LoadingIndicator from "../_components/loadingIndicator"
+import {
+  CustomItemShoppingListCard,
+  ShoppingListItemCard,
+} from "../_components/shoppingListItemCard"
 
 export type RequiredItem = RouterOutputs["list"]["getItemsLeftToBuy"][number]
-export type AggregatedItem = (zFoodItemType & { items: RequiredItem[] })
+export type AggregatedItem = RequiredItem["foodItem"] & {
+  items: RequiredItem[]
+}
+type CustomItem =
+  RouterOutputs["list"]["getShoppingList"]["customItems"][number]
 
 export default function ShoppingPage() {
-  const [itemsLeftToBuy, setItemsLeftToBuy] = useState<ItemsToBuy>([])
-  const getDynamicItemsLeftToBuyRequest = api.list.getDynamicItemsLeftToBuy.useSubscription(undefined, {
-    onData(event) {
-      console.warn("Items left to buy", event)
-      setItemsLeftToBuy(event)
-    }
+  const [startDate, setStartDate] = useState<string>()
+  const [days, setDays] = useState(7)
+  const utils = api.useUtils()
+  const list = api.list.getShoppingList.useQuery(
+    { startDate, days },
+    {
+      refetchInterval: 30_000,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+    },
+  )
+  const changes = api.list.getShoppingChanges.useSubscription(undefined, {
+    onStarted: () => {
+      void utils.list.getShoppingList.invalidate()
+    },
+    onData: () => {
+      void utils.list.getShoppingList.invalidate()
+    },
   })
-  const [recentlyBoughtItems, setRecentlyBoughtItems] = useState<RecentlyBoughtDynamic[]>([])
-  const getDynamicRecentlyBoughtItemsRequest = api.list.getDynamicRecentlyBoughtItems.useSubscription(undefined, {
-    onData(event) {
-      setRecentlyBoughtItems(event)
-    }
+  const buy = api.list.addBoughtItems.useMutation()
+  const checkCustom = api.list.checkCustomListItem.useMutation()
+  const uncheckCustom = api.list.unCheckCustomListItem.useMutation()
+  const undo = api.list.removeBoughtItem.useMutation()
+  const deleteCustom = api.list.deleteCustomListItem.useMutation()
+  const [pending, setPending] = useState(false)
+  const busy = useRef(false)
+  const [error, setError] = useState<string>()
+  const lastAction = useRef<(() => Promise<unknown>) | undefined>(undefined)
+  const modal = useRef<HTMLDialogElement>(null)
+  const [editing, setEditing] = useState<{ key: number; item?: CustomItem }>({
+    key: 0,
   })
-  const [customShoppingItems, setCustomShoppingItems] = useState<CustomListItems>([])
-  const getDynamicCustomItemsRequest = api.list.getDynamicCustomListItems.useSubscription(undefined, {
-    onData(event) {
-      setCustomShoppingItems(event)
-    }
-  })
-  const uncheckedCustomItems = customShoppingItems.filter(item => !item.boughtAt);
-  const checkedCustomItems = customShoppingItems.filter(item => !!item.boughtAt);
-
-  const addBoughtItem = api.list.addBoughtItem.useMutation()
-  const checkCustomListItem = api.list.checkCustomListItem.useMutation()
-  const unCheckCustomListItem = api.list.unCheckCustomListItem.useMutation()
-  const removeBoughtItem = api.list.removeBoughtItem.useMutation()
-
-  const trpcUtils = api.useUtils()
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const [toBuyListRef] = useAutoAnimate()
-  const [recentlyBoughtListRef] = useAutoAnimate()
-
-  const recipeItems = itemsLeftToBuy.reduce((acc: AggregatedItem[], item) => {
-    const existingItem = acc.find(i => i.name === item.foodItem.name && i.unit === item.foodItem.unit);
-    if (existingItem) {
-      existingItem.items.push(item)
-    } else {
-      acc.push({
-        ...item.foodItem,
-        description: item.foodItem.description ?? undefined,
-        details: item.foodItem.details ?? undefined,
-        items: [item]
-      });
-    }
-    return acc;
-  }, []) ?? [];
-
-  const aggreatedItems = [...recipeItems, ...uncheckedCustomItems].sort((a, b) => {
-    let catA: string;
-    let catB: string;
-    if ("items" in a) {
-      catA = a.items[0]!.foodItem.category?.name ?? 'Uncategorized';
-    }
-    else {
-      catA = a.category?.name ?? 'Uncategorized';
-    }
-    if ("items" in b) {
-      catB = b.items[0]!.foodItem.category?.name ?? 'Uncategorized';
-    }
-    else {
-      catB = b.category?.name ?? 'Uncategorized';
-    }
-    return catA.localeCompare(catB);
-  });
-
-  type RenderItem = Record<string, typeof aggreatedItems>
-
-  const aggreatedItemsWithCat = aggreatedItems.reduce((acc, item) => {
-    const uncategorizedKey = 'Uncategorized';
-    let categoryName: string
-    if ('items' in item) {
-      categoryName = item.items[0]!.foodItem.category?.name ?? uncategorizedKey
-    }
-    else {
-      categoryName = item.category?.name ?? uncategorizedKey
-    }
-    if (!(categoryName in acc)) {
-      acc[categoryName] = [];
-    }
-    acc[categoryName]!.push(item);
-    return acc
-  }, {} as RenderItem);
-
-  const handleRemoveBoughtItem = async (id: string) => {
-    await removeBoughtItem.mutateAsync({ id });
-    await trpcUtils.list.invalidate();
-  };
-
-  const checkAll = async (aggrItem: AggregatedItem) => {
-    await Promise.all(aggrItem.items.map(item => addBoughtItem.mutateAsync({
-      recipeItemId: item.id,
-      mealId: item.mealId,
-    }))).finally(() => {
-      void trpcUtils.list.invalidate();
-    })
+  const openCustom = (item?: CustomItem) => {
+    setEditing((previous) => ({ key: previous.key + 1, item }))
+    modal.current?.showModal()
   }
-  const checkSingle = async (item: RequiredItem) => {
-    addBoughtItem.mutate({
-      recipeItemId: item.id,
-      mealId: item.mealId,
-    }, { onSettled: () => void trpcUtils.list.invalidate() })
+  const act = async (action: () => Promise<unknown>) => {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    setError(undefined)
+    lastAction.current = action
+    try {
+      await action()
+      await utils.list.invalidate()
+      lastAction.current = undefined
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not update your list. Please retry.",
+      )
+    } finally {
+      busy.current = false
+      setPending(false)
+    }
   }
-  const checkCustomItem = async (id: string) => {
-    checkCustomListItem.mutate({ id }, { onSettled: () => void trpcUtils.list.invalidate() })
+  const aggregated = new Map<string, AggregatedItem>()
+  for (const item of list.data?.itemsToBuy ?? []) {
+    const current = aggregated.get(item.foodItem.id)
+    if (current) current.items.push(item)
+    else aggregated.set(item.foodItem.id, { ...item.foodItem, items: [item] })
   }
-  const unCheckCustomItem = async (id: string) => {
-    unCheckCustomListItem.mutate({ id }, { onSettled: () => void trpcUtils.list.invalidate() })
+  const groups = new Map<
+    string,
+    { name: string; items: (AggregatedItem | CustomItem)[] }
+  >()
+  const customItems = list.data?.customItems ?? []
+  for (const item of [
+    ...aggregated.values(),
+    ...customItems.filter((item) => !item.boughtAt),
+  ]) {
+    const category =
+      "items" in item ? item.items[0]?.foodItem.category : item.category
+    const key = category?.id ?? "uncategorized"
+    const group = groups.get(key) ?? {
+      name: category?.name ?? "Uncategorized",
+      items: [],
+    }
+    group.items.push(item)
+    groups.set(key, group)
   }
-
+  const purchased = list.data?.recentlyBought ?? []
+  const checkedCustom = customItems.filter((item) => !!item.boughtAt)
   return (
-    <>
-      <div className="max-w-2xl mx-auto px-4">
-        <h1 className="text-2xl font-bold mb-6">Shopping List</h1>
-
-        {getDynamicItemsLeftToBuyRequest.status == 'connecting' &&
-          <LoadingIndicator className="my-5" />
-        }
-
-
-        {getDynamicItemsLeftToBuyRequest.status == 'pending' && aggreatedItems.length === 0 && (
-          <div className="text-center text-base-content/80 flex flex-col items-center gap-2">
-            <CheckCircleIcon className="w-8 h-8" />
-            <span className="font-semibold">You bought everything!</span>
-          </div>
-        )}
-
-        {(aggreatedItems.length > 0) && (
-          <ul ref={toBuyListRef} className="list bg-base-100 rounded-box border-none gap-y-0.5 px-1 py-1">
-            {Object.entries(aggreatedItemsWithCat).map(([category, items]) => (
-              <div key={category} className="py-1 border-base-300">
-                <h2 className="text-base font-semibold mb-1 text-base-content/90 tracking-tight leading-tight">{category}</h2>
-                <div className="space-y-1">
-                  {items.map(item => (
-                    'items' in item ? (
-                      <ShoppingListItemCard key={item.id} aggItem={item} checkAll={checkAll} checkSingle={checkSingle} />
-                    ) : (
-                        <CustomItemShoppingListCard key={item.id} item={item} check={checkCustomItem} />
-                    )
-                  ))}
-                </div>
-              </div>
+    <div className="mx-auto max-w-3xl px-4 pb-10">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Shopping list</h1>
+        <button className="btn btn-primary" onClick={() => openCustom()}>
+          Add item
+        </button>
+      </div>
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          Starting date
+          <input
+            type="date"
+            className="input w-44"
+            value={startDate ?? list.data?.startDate ?? ""}
+            onChange={(event) => setStartDate(event.target.value || undefined)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Planning range
+          <select
+            className="select w-36"
+            value={days}
+            onChange={(event) => setDays(Number(event.target.value))}
+          >
+            <option value={1}>1 day</option>
+            <option value={7}>7 days</option>
+            <option value={14}>14 days</option>
+            <option value={21}>21 days</option>
+          </select>
+        </label>
+        <button
+          className="btn btn-outline"
+          onClick={() => setStartDate(undefined)}
+        >
+          Today
+        </button>
+      </div>
+      {list.data && (
+        <p className="text-base-content/80 mb-2 text-sm">
+          Meals from {list.data.startDate} through{" "}
+          {addCalendarDays(list.data.startDate, list.data.days - 1)} ·{" "}
+          {list.data.timeZone}
+        </p>
+      )}
+      <div
+        role="status"
+        className="mb-4 flex flex-wrap items-center gap-2 text-sm"
+      >
+        <span>
+          {changes.status === "pending"
+            ? "Live updates connected"
+            : "Live updates reconnecting · refreshing every 30 seconds"}
+        </span>
+        {list.isFetching && <span>Refreshing…</span>}
+        <button
+          className="btn btn-xs btn-ghost"
+          disabled={list.isFetching}
+          onClick={() => void list.refetch()}
+        >
+          Refresh
+        </button>
+      </div>
+      {list.error && (
+        <div role="alert" className="alert alert-error mb-4">
+          {list.data
+            ? "Showing your last loaded list. Updates could not be loaded."
+            : "Could not load the shopping list."}
+          <button className="btn btn-sm" onClick={() => void list.refetch()}>
+            Retry
+          </button>
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="alert alert-error mb-4">
+          {error}
+          <button
+            className="btn btn-sm"
+            disabled={pending}
+            onClick={() => {
+              if (lastAction.current) void act(lastAction.current)
+            }}
+          >
+            Retry update
+          </button>
+        </div>
+      )}
+      {list.isLoading && <LoadingIndicator />}
+      {list.data && groups.size === 0 && (
+        <p className="rounded-box bg-base-200 p-5">
+          Nothing left to buy for this range. Plan a meal or add an item.
+        </p>
+      )}
+      <div className="space-y-6">
+        {[...groups.entries()]
+          .sort(([, a], [, b]) => a.name.localeCompare(b.name))
+          .map(([key, group]) => (
+            <section key={key}>
+              <h2 className="mb-2 font-semibold">{group.name}</h2>
+              <ul className="space-y-2">
+                {group.items.map((item) =>
+                  "items" in item ? (
+                    <ShoppingListItemCard
+                      key={item.id}
+                      aggItem={item}
+                      timeZone={list.data?.timeZone}
+                      pending={pending}
+                      checkAll={(aggregate) =>
+                        void act(() =>
+                          buy.mutateAsync({
+                            items: aggregate.items.map((required) => ({
+                              mealId: required.mealId,
+                              recipeItemId: required.id,
+                            })),
+                          }),
+                        )
+                      }
+                      checkSingle={(required) =>
+                        void act(() =>
+                          buy.mutateAsync({
+                            items: [
+                              {
+                                mealId: required.mealId,
+                                recipeItemId: required.id,
+                              },
+                            ],
+                          }),
+                        )
+                      }
+                    />
+                  ) : (
+                    <CustomItemShoppingListCard
+                      key={item.id}
+                      item={item}
+                      pending={pending}
+                      check={(id) =>
+                        void act(() => checkCustom.mutateAsync({ id }))
+                      }
+                      edit={() => openCustom(item)}
+                    />
+                  ),
+                )}
+              </ul>
+            </section>
+          ))}
+      </div>
+      {(purchased.length > 0 || checkedCustom.length > 0) && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-xl font-semibold">Purchased items</h2>
+          <p className="mb-2 text-sm">
+            Includes purchases for this range and the last 24 hours. Uncheck an
+            item to return it to the list.
+          </p>
+          <ul className="divide-base-300 rounded-box border-base-300 divide-y border">
+            {purchased.map((item) => (
+              <BoughtItemComponent
+                key={item.id}
+                itemId={item.id}
+                mainDescription={`${item.recipeItem.foodItem.name} · ${item.quantity} ${item.recipeItem.foodItem.unit}`}
+                secondRowDescription={item.meal.recipe.name}
+                datetime={item.createdAt}
+                timeZone={list.data?.timeZone}
+                pending={pending}
+                onClick={(id) => void act(() => undo.mutateAsync({ id }))}
+              />
+            ))}
+            {checkedCustom.map((item) => (
+              <BoughtItemComponent
+                key={item.id}
+                itemId={item.id}
+                mainDescription={item.name}
+                datetime={item.boughtAt ?? undefined}
+                timeZone={list.data?.timeZone}
+                pending={pending}
+                onClick={(id) =>
+                  void act(() => uncheckCustom.mutateAsync({ id }))
+                }
+                edit={() => openCustom(item)}
+              />
             ))}
           </ul>
-        )}
-
-        {((recentlyBoughtItems && recentlyBoughtItems.length > 0) || (checkedCustomItems && checkedCustomItems.length > 0)) && (
-          <div className="mt-12">
-            <h2 className="text-xl font-semibold mb-4">Recently Bought Items</h2>
-            <ul ref={recentlyBoughtListRef} className="list bg-base-100 rounded-box border-base-300 border">
-              {recentlyBoughtItems.map(item => (
-                <BoughtItemComponent
-                  key={`${item.id}-${item.mealId}`}
-                  itemId={item.id}
-                  mainDescription={`${item.recipeItem.foodItem.name} - ${item.quantity} ${item.recipeItem.foodItem.unit}`}
-                  secondRowDescription={item.meal.recipe.name}
-                  datetime={item.meal.datetime}
-                  onClick={handleRemoveBoughtItem}
-                />
-              ))}
-              {checkedCustomItems.map(item => (
-                <BoughtItemComponent
-                  key={item.id}
-                  itemId={item.id}
-                  mainDescription={`${item.name}`}
-                  datetime={item.boughtAt ?? undefined}
-                  onClick={unCheckCustomItem}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <AddButton onClick={() => modalRef.current?.showModal()} />
-      </div>
-
-      <dialog ref={modalRef} className="modal">
+        </section>
+      )}
+      <dialog
+        ref={modal}
+        className="modal"
+        aria-label={editing.item ? "Edit shopping item" : "Add shopping item"}
+      >
         <div className="modal-box">
-          <form method="dialog">
-            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
-          </form>
-          <h2 className="text-xl mb-4">Add custom Shopping-Item</h2>
-          <CustomShoppingItemForm finishAction={() => modalRef.current?.close()} />
+          <button
+            type="button"
+            className="btn btn-sm btn-circle btn-ghost absolute top-2 right-2"
+            aria-label="Close item editor"
+            onClick={() => modal.current?.close()}
+          >
+            ✕
+          </button>
+          <h2 className="mb-4 text-xl font-semibold">
+            {editing.item ? "Edit shopping item" : "Add shopping item"}
+          </h2>
+          <CustomShoppingItemForm
+            key={editing.key}
+            id={editing.item?.id}
+            initialData={
+              editing.item
+                ? {
+                    ...editing.item,
+                    quantity: editing.item.quantity ?? undefined,
+                    details: editing.item.details ?? undefined,
+                    unit: editing.item.unit ?? undefined,
+                  }
+                : undefined
+            }
+            finishAction={() => modal.current?.close()}
+            deleteAction={async (id) => {
+              await deleteCustom.mutateAsync({ id })
+              await utils.list.invalidate()
+              modal.current?.close()
+            }}
+          />
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>close</button>
+          <button>Close</button>
         </form>
       </dialog>
-    </>
-  );
+    </div>
+  )
 }

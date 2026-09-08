@@ -18,7 +18,7 @@ Purpose: equip AI agents to work productively in this Next.js + tRPC + Prisma ap
 - Install/run: `npm install`; `npm run dev`.
 - Scripts (`package.json`): `dev`, `build`, `preview`, `start`, `check` (lint+tsc), `typecheck`, `lint[:fix]`, `format:*`.
 - Prisma: `db:generate`, `db:migration`, `db:deploy`, `db:push`, `db:studio`. CI uses `vercel-build` (generate + migrate deploy + build).
-- Env (validated in `src/env.js`): DATABASE_URL, REDIS_URL, Clerk keys, IMAGES_READ_WRITE_TOKEN. Docker compose can run with SQLite file DB.
+- Env (validated in `src/env.js`): DATABASE_URL, REDIS_URL, Clerk keys, BLOB_READ_WRITE_TOKEN. Docker Compose runs MySQL and Redis; SQLite is not supported by this schema or its migrations.
 
 ## Conventions and patterns
 
@@ -69,7 +69,7 @@ Purpose: equip AI agents to work productively in this Next.js + tRPC + Prisma ap
 - Clerk: context in `src/server/api/trpc.ts`; provider in `src/app/layout.tsx`; server auth in pages (e.g., `src/app/page.tsx`).
 - Redis Pub/Sub channels: `itemsLeftToBuy`, `recentlyBought`, `customListItem` in `src/server/redis.ts` (strict Zod schemas).
 - Cron: `vercel.json` schedules `/api/cron` (whitelisted in middleware).
-- Images: EditorJS image uploads via Vercel Blob in `src/app/_components/editor.tsx` (needs IMAGES_READ_WRITE_TOKEN).
+- Images: EditorJS image uploads via Vercel Blob in `src/app/_components/editor.tsx` (needs BLOB_READ_WRITE_TOKEN).
 
 ## Gotchas
 

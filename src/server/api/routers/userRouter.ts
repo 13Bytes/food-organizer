@@ -1,13 +1,13 @@
 import {
   createTRPCRouter,
-  protectedProcedure
+  authenticatedProcedure
 } from "~/server/api/trpc";
 import { zUpdateUser } from "~/types/validators";
 
 export const userRouter = createTRPCRouter({
-  getMe: protectedProcedure
+  getMe: authenticatedProcedure
     .query(async ({ ctx }) => {
-      return ctx.db.user.findUniqueOrThrow({
+      return ctx.db.user.findUnique({
         where: {
           id: ctx.auth.userId,
         },
@@ -17,7 +17,7 @@ export const userRouter = createTRPCRouter({
       });
     }),
 
-  updateUser: protectedProcedure
+  updateUser: authenticatedProcedure
     .input(zUpdateUser)
     .mutation(async ({ ctx, input }) => {
       const usr = await ctx.db.user.update({
@@ -26,7 +26,8 @@ export const userRouter = createTRPCRouter({
         },
         data: {
           name: input.name,
-          phoneNumber: input.phoneNumber,
+          phoneNumber: input.phoneNumber === "" ? null : input.phoneNumber,
+          remindersEnabled: input.remindersEnabled,
         },
       });
       return usr;
