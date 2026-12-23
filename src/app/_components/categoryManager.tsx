@@ -1,10 +1,11 @@
 "use client"
-import { useState } from "react"
+import { useState, useRef } from "react"
 import { api } from "~/trpc/react"
 
 export default function CategoryManager() {
+  const inputRef = useRef<HTMLInputElement>(null)
   const categories = api.categories.getAll.useQuery()
-  const create = api.categories.addCategroy.useMutation()
+  const create = api.categories.addCategory.useMutation()
   const update = api.categories.updateCategory.useMutation()
   const remove = api.categories.deleteCategory.useMutation()
   const utils = api.useUtils()
@@ -21,8 +22,8 @@ export default function CategoryManager() {
       utils.list.invalidate(),
     ])
   return (
-    <details className="rounded-box border-base-300 mb-6 border p-3">
-      <summary className="focus-visible:outline-primary cursor-pointer font-medium focus-visible:outline-2">
+    <details className="border-base-300 border-t pt-3">
+      <summary className="focus-visible:outline-primary cursor-pointer text-sm font-medium focus-visible:outline-2">
         Manage categories
       </summary>
       <p className="my-3 text-sm">
@@ -61,10 +62,11 @@ export default function CategoryManager() {
           }
         }}
       >
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="flex min-w-0 flex-auto flex-col gap-1 text-sm">
           {id ? "Rename category" : "New category"}
           <input
-            className="input"
+            className="input w-full"
+            ref={inputRef}
             required
             maxLength={191}
             value={name}
@@ -100,6 +102,7 @@ export default function CategoryManager() {
               disabled={busy}
               aria-label={`Rename ${category.name}`}
               onClick={() => {
+                inputRef.current?.focus()
                 setId(category.id)
                 setName(category.name)
                 setConfirmDelete(undefined)
@@ -116,7 +119,7 @@ export default function CategoryManager() {
               Delete
             </button>
             {confirmDelete === category.id && (
-              <div className="bg-base-200 flex w-full flex-wrap items-center gap-2 rounded p-2">
+              <div className="bg-base-200 flex w-full flex-wrap items-center gap-2 rounded p-2 [overflow-wrap:anywhere]">
                 <span className="text-sm">
                   Remove “{category.name}”? Its items will be kept.
                 </span>

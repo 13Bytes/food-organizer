@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react"
 import type { CustomListItems } from "~/server/api/routers/listRouter"
 import { roundUnits, roundUnitsMultiples } from "../_utils/helper"
 import type { AggregatedItem, RequiredItem } from "../shopping/page"
@@ -20,32 +21,31 @@ export function ShoppingListItemCard({
     0,
   )
   return (
-    <li
-      className="rounded-box border-base-300 border p-3 sm:p-4"
-      aria-busy={pending}
-    >
-      <div className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={false}
-          disabled={pending}
-          className="checkbox checkbox-primary shrink-0"
-          aria-label={`Mark all ${aggItem.name} as bought`}
-          onChange={() => checkAll(aggItem)}
-        />
+    <li className="p-3 [overflow-wrap:anywhere] sm:p-4" aria-busy={pending}>
+      <div className="flex items-center gap-2 sm:gap-3">
+        <label className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={false}
+            disabled={pending}
+            className="checkbox checkbox-primary shrink-0"
+            aria-label={`Mark all ${aggItem.name} as bought`}
+            onChange={() => checkAll(aggItem)}
+          />
+        </label>
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{aggItem.name}</p>
           {aggItem.details && (
             <p className="text-base-content/80 text-sm">{aggItem.details}</p>
           )}
         </div>
-        <span className="shrink-0 font-medium">
+        <span className="text-primary max-w-[35%] text-right font-semibold tabular-nums">
           {roundUnitsMultiples(totalQuantity, 2, aggItem.multiples)}{" "}
           {aggItem.unit}
         </span>
       </div>
-      <details className="mt-3 pl-9">
-        <summary className="focus-visible:outline-primary cursor-pointer text-sm focus-visible:outline-2">
+      <details className="pl-11 sm:pl-12">
+        <summary className="focus-visible:outline-primary text-base-content/70 cursor-pointer py-1 text-sm focus-visible:outline-2">
           For {aggItem.items.length} planned{" "}
           {aggItem.items.length === 1 ? "meal" : "meals"}
         </summary>
@@ -53,7 +53,7 @@ export function ShoppingListItemCard({
           {aggItem.items.map((item) => (
             <label
               key={`${item.id}-${item.mealId}`}
-              className="flex items-start gap-3 text-sm"
+              className="flex min-h-10 cursor-pointer items-center gap-3 text-sm"
             >
               <input
                 type="checkbox"
@@ -98,37 +98,36 @@ export function CustomItemShoppingListCard({
   pending?: boolean
 }) {
   return (
-    <li
-      className="rounded-box border-base-300 border p-3 sm:p-4"
-      aria-busy={pending}
-    >
-      <div className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={false}
-          disabled={pending}
-          className="checkbox checkbox-primary shrink-0"
-          aria-label={`Mark ${item.name} as bought`}
-          onChange={() => check(item.id)}
-        />
+    <li className="p-3 [overflow-wrap:anywhere] sm:p-4" aria-busy={pending}>
+      <div className="flex items-center gap-2 sm:gap-3">
+        <label className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={false}
+            disabled={pending}
+            className="checkbox checkbox-primary shrink-0"
+            aria-label={`Mark ${item.name} as bought`}
+            onChange={() => check(item.id)}
+          />
+        </label>
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{item.name}</p>
           <p className="text-base-content/80 text-sm">
-            {item.details ?? "Manually added"}
+            {item.details?.trim() ? item.details : "Manually added"}
           </p>
         </div>
-        <span>
+        <span className="text-primary max-w-[30%] text-right font-semibold tabular-nums">
           {roundUnits(item.quantity ?? 1, 2)} {item.unit}
         </span>
         {edit && (
           <button
             type="button"
-            className="btn btn-sm btn-ghost"
+            className="btn btn-ghost btn-circle text-base-content/70"
             disabled={pending}
             aria-label={`Edit ${item.name}`}
             onClick={edit}
           >
-            Edit
+            <Pencil aria-hidden="true" className="size-4" />
           </button>
         )}
       </div>

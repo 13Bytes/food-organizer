@@ -1,5 +1,16 @@
 "use client"
 import { useRef, useState } from "react"
+import Link from "next/link"
+import {
+  CalendarDays,
+  CheckCheck,
+  Plus,
+  RefreshCw,
+  ShoppingBasket,
+  X,
+} from "lucide-react"
+import { errorMessage } from "../_components/requestState"
+import { roundUnits } from "../_utils/helper"
 import { addCalendarDays } from "~/lib/dates"
 import { api, type RouterOutputs } from "~/trpc/react"
 import BoughtItemComponent from "../_components/boughtItemComponent"
@@ -67,7 +78,7 @@ export default function ShoppingPage() {
     } catch (cause) {
       setError(
         cause instanceof Error
-          ? cause.message
+          ? errorMessage(cause)
           : "Could not update your list. Please retry.",
       )
     } finally {
@@ -90,8 +101,7 @@ export default function ShoppingPage() {
     ...aggregated.values(),
     ...customItems.filter((item) => !item.boughtAt),
   ]) {
-    const category =
-      "items" in item ? item.items[0]?.foodItem.category : item.category
+    const category = item.category
     const key = category?.id ?? "uncategorized"
     const group = groups.get(key) ?? {
       name: category?.name ?? "Uncategorized",
@@ -102,68 +112,107 @@ export default function ShoppingPage() {
   }
   const purchased = list.data?.recentlyBought ?? []
   const checkedCustom = customItems.filter((item) => !!item.boughtAt)
+  const remaining = aggregated.size + customItems.length - checkedCustom.length
+  const bought = purchased.length + checkedCustom.length
+  const buyItems = (items: RequiredItem[]) =>
+    void act(() =>
+      buy.mutateAsync({
+        items: items.map(({ mealId, id }) => ({ mealId, recipeItemId: id })),
+      }),
+    )
+  const formatDay = (day: string) =>
+    new Date(day + "T12:00:00Z").toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-10">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Shopping list</h1>
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:px-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Shopping list</h1>
         <button className="btn btn-primary" onClick={() => openCustom()}>
-          Add item
+          <Plus aria-hidden="true" className="size-4" /> Add item
         </button>
       </div>
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Starting date
-          <input
-            type="date"
-            className="input w-44"
-            value={startDate ?? list.data?.startDate ?? ""}
-            onChange={(event) => setStartDate(event.target.value || undefined)}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Planning range
-          <select
-            className="select w-36"
-            value={days}
-            onChange={(event) => setDays(Number(event.target.value))}
-          >
-            <option value={1}>1 day</option>
-            <option value={7}>7 days</option>
-            <option value={14}>14 days</option>
-            <option value={21}>21 days</option>
-          </select>
-        </label>
-        <button
-          className="btn btn-outline"
-          onClick={() => setStartDate(undefined)}
-        >
-          Today
-        </button>
-      </div>
-      {list.data && (
-        <p className="text-base-content/80 mb-2 text-sm">
-          Meals from {list.data.startDate} through{" "}
-          {addCalendarDays(list.data.startDate, list.data.days - 1)} ·{" "}
-          {list.data.timeZone}
-        </p>
-      )}
-      <div
-        role="status"
-        className="mb-4 flex flex-wrap items-center gap-2 text-sm"
+      <section
+        aria-label="Meal dates"
+        className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4"
       >
-        <span>
-          {changes.status === "pending"
-            ? "Live updates connected"
-            : "Live updates reconnecting · refreshing every 30 seconds"}
-        </span>
-        {list.isFetching && <span>Refreshing…</span>}
-        <button
-          className="btn btn-xs btn-ghost"
-          disabled={list.isFetching}
-          onClick={() => void list.refetch()}
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="min-w-0 flex-auto text-sm font-medium">
+            Starting date
+            <input
+              type="date"
+              className="input mt-1 block w-full min-w-0"
+              value={startDate ?? list.data?.startDate ?? ""}
+              onChange={(event) =>
+                setStartDate(event.target.value || undefined)
+              }
+            />
+          </label>
+          <label className="flex-auto text-sm font-medium">
+            Planning range
+            <select
+              className="select mt-1 block w-full"
+              value={days}
+              onChange={(event) => setDays(Number(event.target.value))}
+            >
+              {[1, 3, 7, 14, 21].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "day" : "days"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn btn-soft btn-primary"
+            disabled={!startDate}
+            onClick={() => setStartDate(undefined)}
+          >
+            Today
+          </button>
+        </div>
+        {list.data && (
+          <p className="text-base-content/70 mt-3 flex items-center gap-2 text-sm">
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            Meals for {formatDay(list.data.startDate)}
+            {list.data.days > 1 &&
+              " – " +
+                formatDay(
+                  addCalendarDays(list.data.startDate, list.data.days - 1),
+                )}{" "}
+            · {list.data.timeZone}
+          </p>
+        )}
+      </section>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold" aria-live="polite">
+          {list.data ? `${remaining} left to buy` : "To buy"}
+        </h2>
+        <div
+          role="status"
+          className="text-base-content/70 flex items-center gap-2 text-sm"
         >
-          Refresh
-        </button>
+          <span
+            className={`size-2 shrink-0 rounded-full ${changes.status === "pending" ? "bg-success" : "bg-warning"}`}
+          />
+          {changes.status === "pending"
+            ? pending
+              ? "Saving…"
+              : "Live updates"
+            : "Reconnecting · refreshing every 30 seconds"}
+          <button
+            className="btn btn-sm btn-ghost btn-circle"
+            disabled={list.isFetching}
+            aria-label="Refresh shopping list"
+            onClick={() => void list.refetch()}
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-4 ${list.isFetching ? "animate-spin" : ""}`}
+            />
+          </button>
+        </div>
       </div>
       {list.error && (
         <div role="alert" className="alert alert-error mb-4">
@@ -191,76 +240,79 @@ export default function ShoppingPage() {
       )}
       {list.isLoading && <LoadingIndicator />}
       {list.data && groups.size === 0 && (
-        <p className="rounded-box bg-base-200 p-5">
-          Nothing left to buy for this range. Plan a meal or add an item.
-        </p>
+        <div className="border-base-300 bg-base-100 rounded-2xl border p-8 text-center">
+          <ShoppingBasket
+            className="text-primary mx-auto mb-3 size-8"
+            aria-hidden="true"
+          />
+          <p className="text-lg font-semibold">Nothing left to buy</p>
+          <p className="text-base-content/70 mt-1 text-sm">
+            Plan a meal to add its ingredients here, or add an item directly.
+          </p>
+          <Link className="btn btn-soft btn-primary mt-4" href="/calendar">
+            Plan a meal
+          </Link>
+        </div>
       )}
-      <div className="space-y-6">
+      <div className="space-y-4">
         {[...groups.entries()]
           .sort(([, a], [, b]) => a.name.localeCompare(b.name))
           .map(([key, group]) => (
-            <section key={key}>
-              <h2 className="mb-2 font-semibold">{group.name}</h2>
-              <ul className="space-y-2">
-                {group.items.map((item) =>
-                  "items" in item ? (
-                    <ShoppingListItemCard
-                      key={item.id}
-                      aggItem={item}
-                      timeZone={list.data?.timeZone}
-                      pending={pending}
-                      checkAll={(aggregate) =>
-                        void act(() =>
-                          buy.mutateAsync({
-                            items: aggregate.items.map((required) => ({
-                              mealId: required.mealId,
-                              recipeItemId: required.id,
-                            })),
-                          }),
-                        )
-                      }
-                      checkSingle={(required) =>
-                        void act(() =>
-                          buy.mutateAsync({
-                            items: [
-                              {
-                                mealId: required.mealId,
-                                recipeItemId: required.id,
-                              },
-                            ],
-                          }),
-                        )
-                      }
-                    />
-                  ) : (
-                    <CustomItemShoppingListCard
-                      key={item.id}
-                      item={item}
-                      pending={pending}
-                      check={(id) =>
-                        void act(() => checkCustom.mutateAsync({ id }))
-                      }
-                      edit={() => openCustom(item)}
-                    />
-                  ),
-                )}
+            <section
+              key={key}
+              className="bg-base-100 border-base-300 rounded-2xl border"
+            >
+              <h3 className="bg-primary/5 text-primary flex items-center gap-2 rounded-t-2xl px-4 py-3 text-sm font-semibold [overflow-wrap:anywhere]">
+                {group.name}{" "}
+                <span className="ml-auto tabular-nums">
+                  {group.items.length}
+                </span>
+              </h3>
+              <ul className="divide-base-300 divide-y">
+                {group.items
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((item) =>
+                    "items" in item ? (
+                      <ShoppingListItemCard
+                        key={item.id}
+                        aggItem={item}
+                        timeZone={list.data?.timeZone}
+                        pending={pending}
+                        checkAll={(aggregate) => buyItems(aggregate.items)}
+                        checkSingle={(required) => buyItems([required])}
+                      />
+                    ) : (
+                      <CustomItemShoppingListCard
+                        key={item.id}
+                        item={item}
+                        pending={pending}
+                        check={(id) =>
+                          void act(() => checkCustom.mutateAsync({ id }))
+                        }
+                        edit={() => openCustom(item)}
+                      />
+                    ),
+                  )}
               </ul>
             </section>
           ))}
       </div>
-      {(purchased.length > 0 || checkedCustom.length > 0) && (
+      {bought > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 text-xl font-semibold">Purchased items</h2>
-          <p className="mb-2 text-sm">
+          <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold">
+            <CheckCheck className="text-primary size-5" aria-hidden="true" />
+            Purchased items ({bought})
+          </h2>
+          <p className="text-base-content/70 mb-3 text-sm">
             Includes purchases for this range and the last 24 hours. Uncheck an
             item to return it to the list.
           </p>
-          <ul className="divide-base-300 rounded-box border-base-300 divide-y border">
+          <ul className="divide-base-300 bg-base-100 border-base-300 divide-y rounded-2xl border">
             {purchased.map((item) => (
               <BoughtItemComponent
                 key={item.id}
                 itemId={item.id}
-                mainDescription={`${item.recipeItem.foodItem.name} · ${item.quantity} ${item.recipeItem.foodItem.unit}`}
+                mainDescription={`${item.recipeItem.foodItem.name} · ${roundUnits(item.quantity, 2)} ${item.recipeItem.foodItem.unit}`}
                 secondRowDescription={item.meal.recipe.name}
                 datetime={item.createdAt}
                 timeZone={list.data?.timeZone}
@@ -272,7 +324,8 @@ export default function ShoppingPage() {
               <BoughtItemComponent
                 key={item.id}
                 itemId={item.id}
-                mainDescription={item.name}
+                mainDescription={`${item.name} · ${roundUnits(item.quantity ?? 1, 2)} ${item.unit ?? ""}`}
+                secondRowDescription={item.details ?? undefined}
                 datetime={item.boughtAt ?? undefined}
                 timeZone={list.data?.timeZone}
                 pending={pending}
@@ -297,31 +350,33 @@ export default function ShoppingPage() {
             aria-label="Close item editor"
             onClick={() => modal.current?.close()}
           >
-            ✕
+            <X className="size-4" aria-hidden="true" />
           </button>
           <h2 className="mb-4 text-xl font-semibold">
             {editing.item ? "Edit shopping item" : "Add shopping item"}
           </h2>
-          <CustomShoppingItemForm
-            key={editing.key}
-            id={editing.item?.id}
-            initialData={
-              editing.item
-                ? {
-                    ...editing.item,
-                    quantity: editing.item.quantity ?? undefined,
-                    details: editing.item.details ?? undefined,
-                    unit: editing.item.unit ?? undefined,
-                  }
-                : undefined
-            }
-            finishAction={() => modal.current?.close()}
-            deleteAction={async (id) => {
-              await deleteCustom.mutateAsync({ id })
-              await utils.list.invalidate()
-              modal.current?.close()
-            }}
-          />
+          {editing.key > 0 && (
+            <CustomShoppingItemForm
+              key={editing.key}
+              id={editing.item?.id}
+              initialData={
+                editing.item
+                  ? {
+                      ...editing.item,
+                      quantity: editing.item.quantity ?? undefined,
+                      details: editing.item.details ?? undefined,
+                      unit: editing.item.unit ?? undefined,
+                    }
+                  : undefined
+              }
+              finishAction={() => modal.current?.close()}
+              deleteAction={async (id) => {
+                await deleteCustom.mutateAsync({ id })
+                await utils.list.invalidate()
+                modal.current?.close()
+              }}
+            />
+          )}
         </div>
         <form method="dialog" className="modal-backdrop">
           <button>Close</button>

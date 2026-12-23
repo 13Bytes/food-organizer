@@ -53,13 +53,13 @@ export const zUpsertMeal = z.object({
 export type zUpsertMealType = z.infer<typeof zUpsertMeal>
 
 export const zJoinGroup = z.object({
-  groupCode: z.string().uuid({ message: "Group code is incorrect" }),
+  groupCode: z.string().trim().uuid({ message: "Paste the complete invitation code." }),
 });
 export type zJoinGroupType = z.infer<typeof zJoinGroup>
 
 export const zUpsertGroup = z.object({
   id: zId.optional(),
-  name: z.string().min(3, { message: "Group name is required" }).max(30, { message: "Group name must be at most 30 characters" }),
+  name: z.string().trim().min(3, { message: "Use at least 3 characters for the household name." }).max(30, { message: "Use at most 30 characters for the household name." }),
   description: z.string().optional(),
   timeZone: z.string().refine(isValidTimeZone, "Choose a valid IANA time zone, such as Europe/Berlin.").optional(),
 });
@@ -73,7 +73,7 @@ export type zAddBoughtItemType = z.infer<typeof zAddBoughtItem>
 
 const e164Regex = /^\+(?:[0-9]){6,14}[0-9]$/;
 export const zUpdateUser = z.object({
-  name: z.string().min(1, { message: "Name is required" }),
+  name: z.string().trim().min(1, { message: "Name is required" }).max(191),
   phoneNumber: z.union([z.string().regex(e164Regex, { message: "Use an international phone number, such as +4911111111." }), z.literal(""), z.null()]).optional(),
   remindersEnabled: z.boolean().optional(),
 })

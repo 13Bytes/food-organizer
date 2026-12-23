@@ -166,6 +166,15 @@ describe.skipIf(!testUrl)("MySQL integration (explicit TEST_DATABASE_URL require
     expect(await db.recipe.findUnique({ where: { id: b.recipe.id } })).toMatchObject({ name: b.recipe.name });
   });
 
+  it("counts only active household recipes and searches their ingredients", async () => {
+    const client = caller(a.user.id, b.group.id);
+    expect((await client.users.getMe())?.group?._count.recipes).toBe(1);
+    const recipes = await client.recipes.getAllRecipes({ includeIngredients: true });
+    expect(recipes.map(row => row.recipeItems)).toEqual([[{ foodItem: { name: a.food.name } }]]);
+    await client.recipes.archiveRecipe({ id: a.recipe.id });
+    expect((await client.users.getMe())?.group?._count.recipes).toBe(0);
+  });
+
   it("denies tenant procedures immediately after database membership is removed", async () => {
     const client = caller(a.user.id, a.group.id);
     await db.user.update({ where: { id: a.user.id }, data: { groupId: null } });

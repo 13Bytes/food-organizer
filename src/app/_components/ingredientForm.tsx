@@ -1,4 +1,6 @@
 "use client"
+import { useCategoryOptions } from "./useCategoryOptions"
+import { errorMessage } from "./requestState"
 import { formOptions } from "@tanstack/react-form"
 import { useEffect, useState } from "react"
 import { useAppForm } from "~/server/forms/forms"
@@ -12,7 +14,7 @@ type CreateFoodItemRequest = RouterInputs["foodItems"]["createFoodItem"]
 export default function IngredientForm(props: {
   id?: zIdType
   initialData?: FoodItem
-  finishAction?: () => void
+  finishAction?: (saved: { id: string }) => void
   deleteAction?: (id: zIdType) => void | Promise<void>
 }) {
   const hasNoId = !props.id
@@ -20,13 +22,7 @@ export default function IngredientForm(props: {
   const [error, setError] = useState<string>()
   const [deleting, setDeleting] = useState(false)
   const createFoodItem = api.foodItems.createFoodItem.useMutation()
-  const getAllCategories = api.categories.getAll.useQuery()
-  const newCategoryRequest = api.categories.addCategroy.useMutation()
-
-  const allCategories = (getAllCategories.data ?? []).map((category) => ({
-    id: category.id,
-    label: category.name,
-  }))
+  const { allCategories, createNewCategory } = useCategoryOptions()
 
   const initialData: zFoodItemType = {
     name: props.initialData?.name ?? "",
@@ -46,16 +42,20 @@ export default function IngredientForm(props: {
     onSubmit: async ({ value }: { value: CreateFoodItemRequest }) => {
       setError(undefined)
       try {
-        await createFoodItem.mutateAsync({ ...value, id: props.id })
+        const saved = await createFoodItem.mutateAsync({
+          ...value,
+          id: props.id,
+        })
         await Promise.all([
           apiUtils.foodItems.invalidate(),
+          apiUtils.recipes.invalidate(),
           apiUtils.list.invalidate(),
         ])
-        props.finishAction?.()
+        props.finishAction?.(saved)
       } catch (cause) {
         setError(
           cause instanceof Error
-            ? cause.message
+            ? errorMessage(cause)
             : "Could not save this ingredient. Please try again.",
         )
       }
@@ -68,16 +68,6 @@ export default function IngredientForm(props: {
   useEffect(() => {
     form.reset()
   }, [form, props.id])
-
-  const createNewCategory = async (name: string) => {
-    const newCategory = await newCategoryRequest.mutateAsync({ name })
-    void apiUtils.categories.invalidate()
-    apiUtils.categories.getAll.setData(undefined, (old) => {
-      if (!old) return []
-      return [...old, { ...newCategory }]
-    })
-    return { id: newCategory.id, label: newCategory.name }
-  }
 
   return (
     <form
@@ -95,39 +85,45 @@ export default function IngredientForm(props: {
           {error}
         </p>
       )}
-      <fieldset disabled={createFoodItem.isPending || deleting}>
+      <fieldset
+        className="min-w-0"
+        disabled={createFoodItem.isPending || deleting}
+      >
         <form.AppField name="name">
-          {(field) => <field.TextField label="Item-Name" />}
+          {(field) => <field.TextField label="Ingredient name" />}
         </form.AppField>
         <form.AppField name="details">
           {(field) => (
-            <field.TextField label="Details (e.g. raw, canned, frozen)" />
+            <field.TextField
+              label="Details"
+              placeholder="e.g. raw, canned or frozen"
+            />
           )}
         </form.AppField>
         <form.AppField name="description">
           {(field) => <field.TextField label="Description" />}
         </form.AppField>
-        <form.AppField name="multiples">
-          {(field) => (
-            <field.NumberField
-              label="Buyable in packs of"
-              min={0.1}
-              step={0.1}
-            />
-          )}
-        </form.AppField>
-        <form.AppField name="unit">
-          {(field) => (
-            <field.TextField
-              label="Unit"
-              placeholder="Can, Bag, pcs, L, g, ..."
-            />
-          )}
-        </form.AppField>
+        <div className="grid grid-cols-2 gap-3">
+          <form.AppField name="multiples">
+            {(field) => (
+              <field.NumberField label="Pack size" min={0.01} step={0.01} />
+            )}
+          </form.AppField>
+          <form.AppField name="unit">
+            {(field) => (
+              <field.TextField label="Unit" placeholder="e.g. g, cans" />
+            )}
+          </form.AppField>
+        </div>
+        <p className="text-base-content/70 text-sm">
+          Shopping quantities round up to a full pack. For a 500 g bag, enter
+          500 and g.
+        </p>
         <form.AppField name="categoryId">
           {(field) => (
             <field.SelectorFieldAutocomplete
               label="Category"
+              defaultSelectionText="Uncategorized"
               options={allCategories}
               createNewItem={createNewCategory}
             />
@@ -136,40 +132,48 @@ export default function IngredientForm(props: {
         <form.AppField name="shoppingIgnore">
           {(field) => (
             <field.SwitchField
-              label="Ignore on Shopping-List"
+              label="Exclude from shopping list"
               className="mt-3"
             />
           )}
         </form.AppField>
 
-        <form.AppForm>
-          <form.SubscribeButton label="Save ingredient" />
-        </form.AppForm>
-        {!hasNoId && props.deleteAction && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <form.AppForm>
-            <button
-              type="button"
-              className="btn btn-error btn-outline mt-3"
-              onClick={async () => {
-                setDeleting(true)
-                setError(undefined)
-                try {
-                  await props.deleteAction!(props.id!)
-                } catch (cause) {
-                  setError(
-                    cause instanceof Error
-                      ? cause.message
-                      : "Could not delete this ingredient.",
-                  )
-                } finally {
-                  setDeleting(false)
-                }
-              }}
-            >
-              Delete ingredient
-            </button>
+            <form.SubscribeButton label="Save ingredient" />
           </form.AppForm>
-        )}
+          {!hasNoId && props.deleteAction && (
+            <form.AppForm>
+              <button
+                type="button"
+                className="btn btn-ghost text-error"
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      `Delete “${props.initialData?.name ?? "this ingredient"}”? This can’t be undone.`,
+                    )
+                  )
+                    return
+                  setDeleting(true)
+                  setError(undefined)
+                  try {
+                    await props.deleteAction!(props.id!)
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error
+                        ? errorMessage(cause)
+                        : "Could not delete this ingredient.",
+                    )
+                  } finally {
+                    setDeleting(false)
+                  }
+                }}
+              >
+                Delete ingredient
+              </button>
+            </form.AppForm>
+          )}
+        </div>
       </fieldset>
     </form>
   )

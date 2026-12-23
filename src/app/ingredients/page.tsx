@@ -1,5 +1,6 @@
 "use client"
 import { useRef, useState } from "react"
+import { Check, Plus, Search, Wheat, X } from "lucide-react"
 import { api, type RouterOutputs } from "~/trpc/react"
 import IngredientCard from "../_components/ingredientCard"
 import IngredientForm from "../_components/ingredientForm"
@@ -43,54 +44,64 @@ export default function FoodItems() {
     { id: "uncategorized", name: "Uncategorized" },
   ]
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10">
+    <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Ingredients</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Ingredients</h1>
         <button className="btn btn-primary" onClick={() => open()}>
+          <Plus className="size-4" aria-hidden="true" />
           Add ingredient
         </button>
       </div>
-      <label className="mb-4 flex max-w-md flex-col gap-1">
-        Search ingredients
-        <input
-          className="input w-full"
-          type="search"
-          value={search}
-          placeholder="Name, details, or description"
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
-      <div
-        aria-label="Ingredient category filters"
-        className="mb-4 flex flex-wrap gap-2"
-      >
-        {filters.map((category) => (
-          <button
-            type="button"
-            key={category.id}
-            aria-pressed={!excluded.includes(category.id)}
-            className={`btn btn-sm ${excluded.includes(category.id) ? "btn-outline" : "btn-primary"}`}
-            onClick={() =>
-              setExcluded((previous) =>
-                previous.includes(category.id)
-                  ? previous.filter((id) => id !== category.id)
-                  : [...previous, category.id],
-              )
-            }
-          >
-            {category.name}
-          </button>
-        ))}
-        {excluded.length > 0 && (
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setExcluded([])}
-          >
-            Show all categories
-          </button>
-        )}
+      <div className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4">
+        <label className="input mb-3 w-full">
+          <Search
+            aria-hidden="true"
+            className="text-base-content/60 size-4 shrink-0"
+          />
+          <input
+            aria-label="Search ingredients"
+            type="search"
+            value={search}
+            placeholder="Search by name, details or description"
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <div
+          role="group"
+          aria-label="Ingredient category filters"
+          className="mb-4 flex flex-wrap gap-2"
+        >
+          {filters.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              aria-pressed={!excluded.includes(category.id)}
+              className={`btn btn-sm h-auto max-w-full rounded-full py-2 [overflow-wrap:anywhere] ${excluded.includes(category.id) ? "btn-ghost border-base-300" : "btn-soft btn-primary"}`}
+              onClick={() =>
+                setExcluded((previous) =>
+                  previous.includes(category.id)
+                    ? previous.filter((id) => id !== category.id)
+                    : [...previous, category.id],
+                )
+              }
+            >
+              {!excluded.includes(category.id) && (
+                <Check className="size-3 shrink-0" aria-hidden="true" />
+              )}
+              {category.name}
+            </button>
+          ))}
+          {excluded.length > 0 && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setExcluded([])}
+            >
+              Show all categories
+            </button>
+          )}
+        </div>
+        <CategoryManager />
       </div>
-      <CategoryManager />
       {categories.error && (
         <p role="alert" className="mb-3">
           Categories could not load.{" "}
@@ -115,17 +126,42 @@ export default function FoodItems() {
       )}
       {ingredients.isLoading && <LoadingIndicator />}
       {ingredients.data && displayed.length === 0 && (
-        <p className="rounded-box bg-base-200 p-5">
-          {ingredients.data.length
-            ? "No ingredients match these filters."
-            : "Add your first ingredient to start building recipes."}
+        <div className="border-base-300 bg-base-100 rounded-2xl border p-8 text-center">
+          <Wheat
+            className="text-primary mx-auto mb-3 size-8"
+            aria-hidden="true"
+          />
+          <p className="font-semibold">
+            {ingredients.data.length
+              ? "No ingredients match these filters."
+              : "Add your first ingredient to start building recipes."}
+          </p>
+          {ingredients.data.length > 0 && (
+            <button
+              className="btn btn-soft btn-primary mt-3"
+              onClick={() => {
+                setSearch("")
+                setExcluded([])
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      )}
+      {ingredients.data && displayed.length > 0 && (
+        <p role="status" className="text-base-content/70 mb-3 text-sm">
+          {displayed.length === ingredients.data.length
+            ? displayed.length
+            : `${displayed.length} of ${ingredients.data.length}`}{" "}
+          {ingredients.data.length === 1 ? "ingredient" : "ingredients"}
         </p>
       )}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {displayed.map((item) => (
           <li key={item.id}>
             <button
-              className="rounded-box focus-visible:outline-primary h-full w-full text-left focus-visible:outline-2"
+              className="group focus-visible:outline-primary h-full w-full cursor-pointer rounded-2xl text-left focus-visible:outline-2"
               aria-label={`Edit ${item.name}`}
               onClick={() => open(item)}
             >
@@ -145,22 +181,24 @@ export default function FoodItems() {
             aria-label="Close ingredient editor"
             onClick={() => modal.current?.close()}
           >
-            ✕
+            <X className="size-4" aria-hidden="true" />
           </button>
-          <IngredientForm
-            key={editing.key}
-            id={editing.item?.id}
-            initialData={editing.item}
-            finishAction={() => modal.current?.close()}
-            deleteAction={async (id) => {
-              await remove.mutateAsync({ id })
-              await Promise.all([
-                utils.foodItems.invalidate(),
-                utils.list.invalidate(),
-              ])
-              modal.current?.close()
-            }}
-          />
+          {editing.key > 0 && (
+            <IngredientForm
+              key={editing.key}
+              id={editing.item?.id}
+              initialData={editing.item}
+              finishAction={() => modal.current?.close()}
+              deleteAction={async (id) => {
+                await remove.mutateAsync({ id })
+                await Promise.all([
+                  utils.foodItems.invalidate(),
+                  utils.list.invalidate(),
+                ])
+                modal.current?.close()
+              }}
+            />
+          )}
         </div>
         <form method="dialog" className="modal-backdrop">
           <button>Close</button>

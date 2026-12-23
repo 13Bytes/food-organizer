@@ -1,41 +1,148 @@
-import { auth } from "@clerk/nextjs/server";
-import { api, HydrateClient } from "~/trpc/server";
-import Link from "next/link";
-import { dateKeyInZone } from "~/lib/dates";
+import { auth } from "@clerk/nextjs/server"
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  Plus,
+  ShoppingBasket,
+} from "lucide-react"
+import Link from "next/link"
+import { dateKeyInZone } from "~/lib/dates"
+import { api } from "~/trpc/server"
+import Landing from "./_components/landing"
 
 export default async function Home() {
-  const { userId } = await auth();
-  const me = userId ? await api.users.getMe() : null;
-  if (userId && me?.groupId) {
-    const [recipes, meals, shopping] = await Promise.all([api.recipes.getAllRecipes(), api.meals.getNextMeals(), api.list.getShoppingList()]);
-    const today = dateKeyInZone(new Date(), shopping.timeZone);
-    const todaysMeals = meals.filter(meal => dateKeyInZone(meal.datetime, shopping.timeZone) === today);
-    const setup = !recipes.length || !meals.length;
-    return <HydrateClient><div className="mx-auto max-w-6xl space-y-8 px-4 py-5">
-      <section><p className="mb-2 text-sm font-semibold">{me.group?.name ?? "Your kitchen"}</p><h1 className="text-3xl font-bold sm:text-4xl">{me.name ? `Welcome back, ${me.name}` : "Your kitchen this week"}</h1><p className="mt-3">Plan a meal, pick up what you need, and cook together.</p></section>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Link href="/calendar" className="rounded-box border border-base-300 bg-base-100 p-5 hover:border-primary"><span className="block text-3xl font-bold">{meals.length}</span><span className="mt-2 block font-semibold">Meals planned this week →</span></Link>
-        <Link href="/shopping" className="rounded-box border border-base-300 bg-base-100 p-5 hover:border-primary"><span className="block text-3xl font-bold">{shopping.itemsToBuy.length + shopping.customItems.filter(item => !item.boughtAt).length}</span><span className="mt-2 block font-semibold">Shopping entries to check →</span></Link>
-        <Link href="/recipes" className="rounded-box border border-base-300 bg-base-100 p-5 hover:border-primary"><span className="block text-3xl font-bold">{recipes.length}</span><span className="mt-2 block font-semibold">Recipes in your collection →</span></Link>
+  const { userId } = await auth()
+  const me = userId ? await api.users.getMe() : null
+  if (!me?.group) return <Landing signedIn={!!userId} />
+  const { timeZone, name, _count } = me.group
+  const today = dateKeyInZone(new Date(), timeZone)
+  const range = { startDate: today, days: 7 }
+  const [meals, shopping] = await Promise.all([
+    api.meals.getNextMeals(range),
+    api.list.getShoppingList(range),
+  ])
+  const remaining =
+    new Set(shopping.itemsToBuy.map((item) => item.foodItem.id)).size +
+    shopping.customItems.filter((item) => !item.boughtAt).length
+  const stats = [
+    ["/calendar", CalendarDays, meals.length, "Meals in the next 7 days"],
+    ["/shopping", ShoppingBasket, remaining, "Items left to buy"],
+    ["/recipes", BookOpen, _count.recipes, "Saved recipes"],
+  ] as const
+  const time = new Intl.DateTimeFormat("en", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  })
+  const day = new Intl.DateTimeFormat("en", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:py-9">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-primary mb-1 font-semibold">{name}</p>
+          <h1 className="font-display text-4xl font-semibold sm:text-5xl">
+            {me.name ? `Welcome back, ${me.name}` : "Your kitchen"}
+          </h1>
+        </div>
+        <Link
+          href={_count.recipes ? "/calendar" : "/recipes/new"}
+          className="btn btn-primary"
+        >
+          <Plus size={18} aria-hidden />
+          {_count.recipes ? "Plan a meal" : "Add your first recipe"}
+        </Link>
       </div>
-      <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-semibold">Today</h2><Link href="/calendar" className="link">View meal plan</Link></div>
-        {todaysMeals.length ? <ul className="space-y-3">{todaysMeals.map(meal => <li key={meal.id} className="flex flex-wrap justify-between gap-2"><Link href={`/recipes/${meal.recipeId}`} className="link font-semibold">{meal.recipe.name}</Link><span>{new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone: shopping.timeZone }).format(meal.datetime)} · {meal.servings} servings</span></li>)}</ul> : <p>No meals planned today. <Link href="/calendar" className="link">Choose something to cook.</Link></p>}
-        <p className="mt-4 text-sm">Times shown in {shopping.timeZone}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {stats.map(([href, Icon, count, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="border-base-300 bg-base-100 hover:border-primary flex items-center gap-3 rounded-2xl border p-4 sm:flex-wrap sm:p-5"
+          >
+            <span className="bg-primary/10 text-primary rounded-xl p-2.5">
+              <Icon size={22} aria-hidden />
+            </span>
+            <span className="text-2xl font-bold">{count}</span>
+            <span className="order-last text-sm font-medium sm:w-full sm:text-base">
+              {label}
+            </span>
+            <ChevronRight
+              size={18}
+              aria-hidden
+              className="order-last ml-auto sm:order-none"
+            />
+          </Link>
+        ))}
+      </div>
+      <section className="border-base-300 bg-base-100 rounded-2xl border p-5 sm:p-7">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">This week’s menu</h2>
+          <Link
+            href="/calendar"
+            className="text-primary inline-flex items-center gap-2 font-semibold hover:underline"
+          >
+            View meal plan <ArrowRight size={17} aria-hidden />
+          </Link>
+        </div>
+        {meals.length ? (
+          <>
+            <ul className="divide-base-300 divide-y">
+              {meals.map((meal) => (
+                <li key={meal.id}>
+                  <Link
+                    href={`/recipes/${meal.recipeId}`}
+                    className="hover:text-primary grid items-center gap-1 py-4 sm:grid-cols-[12rem_1fr_auto]"
+                  >
+                    <time
+                      className="text-base-content/75 text-sm"
+                      dateTime={meal.datetime.toISOString()}
+                    >
+                      {dateKeyInZone(meal.datetime, timeZone) === today
+                        ? "Today"
+                        : day.format(meal.datetime)}{" "}
+                      · {time.format(meal.datetime)}
+                    </time>
+                    <span className="font-bold">{meal.recipe.name}</span>
+                    <span className="text-sm">
+                      {meal.servings}{" "}
+                      {meal.servings === 1 ? "serving" : "servings"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="text-base-content/70 mt-4 text-sm">
+              Times shown in {timeZone}.
+            </p>
+          </>
+        ) : (
+          <div className="bg-base-200 rounded-xl p-5">
+            <h3 className="mb-2 text-lg font-bold">
+              {_count.recipes
+                ? "No meals planned yet"
+                : "Start with a favorite recipe"}
+            </h3>
+            <p className="max-w-lg">
+              {_count.recipes
+                ? "Choose a recipe and the number of people eating. We’ll add the ingredients to your shopping list."
+                : "Save the ingredients and steps, then pick a day to cook. Your shopping list will update automatically."}
+            </p>
+            <Link
+              href={_count.recipes ? "/recipes" : "/recipes/new"}
+              className="btn btn-outline btn-primary mt-4"
+            >
+              {_count.recipes ? "Choose a recipe" : "Add a recipe"}
+            </Link>
+          </div>
+        )}
       </section>
-      {setup && <section className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-6"><h2 className="mb-4 text-2xl font-semibold">Your first meal, from recipe to table</h2><ol className="list-inside list-decimal space-y-3">
-        <li><Link className="link" href="/recipes/new">Add a recipe</Link>{recipes.length > 0 && " — done"}</li>
-        <li><Link className="link" href="/calendar">Plan a meal and choose the servings</Link>{meals.length > 0 && " — done"}</li>
-        <li><Link className="link" href="/shopping">Open your automatic shopping list</Link></li>
-      </ol></section>}
-    </div></HydrateClient>;
-  }
-  return <div className="mx-auto max-w-6xl px-4 py-10 sm:py-16">
-    <section className="max-w-3xl"><p className="mb-4 font-semibold text-primary">Food Organizer</p><h1 className="text-4xl leading-tight font-bold sm:text-6xl">Decide what to cook.<br />Know what to buy.</h1><p className="my-6 max-w-2xl text-lg">Keep your recipes, plan meals for the week, and turn their ingredients into a shopping list everyone in your household can use.</p><Link href={userId ? "/group" : "/sign-in?redirect_url=%2Fgroup"} className="btn btn-primary">{userId ? "Set up your household" : "Start planning"}</Link><p className="mt-3 text-sm">Use it on your own or invite the people you cook with.</p></section>
-    <ol className="mt-12 grid gap-5 md:grid-cols-3">
-      <li className="rounded-box border border-base-300 bg-base-100 p-6"><p className="mb-3 font-semibold text-primary">01 · Save a recipe</p><h2 className="mb-3 text-xl font-semibold">Your usual pasta, all in one place</h2><p>Add ingredients, quantities, and cooking steps. Keep the recipes your household actually cooks.</p></li>
-      <li className="rounded-box border border-base-300 bg-base-100 p-6"><p className="mb-3 font-semibold text-primary">02 · Pick a day</p><h2 className="mb-3 text-xl font-semibold">Tuesday dinner for four</h2><p>Choose the recipe, time, and number of servings. Everyone can see what is planned.</p></li>
-      <li className="rounded-box border border-base-300 bg-base-100 p-6"><p className="mb-3 font-semibold text-primary">03 · Shop together</p><h2 className="mb-3 text-xl font-semibold">The right ingredients, ready to check</h2><p>Your list uses the meals and servings you planned. Add household extras and check items off as you shop.</p></li>
-    </ol>
-  </div>;
+    </div>
+  )
 }

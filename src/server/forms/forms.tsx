@@ -32,7 +32,7 @@ function SubscribeButton({ label }: { label: string }) {
       {([isSubmitting, canSubmit]) => (
         <button
           type="submit"
-          className="btn btn-primary rounded"
+          className="btn btn-primary"
           disabled={isSubmitting || !canSubmit}
           aria-busy={isSubmitting}
         >

@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react"
 export default function BoughtItemComponent(props: {
   itemId: string
   mainDescription: string
@@ -10,19 +11,21 @@ export default function BoughtItemComponent(props: {
 }) {
   return (
     <li
-      className="flex items-center gap-3 p-3 sm:p-4"
+      className="flex items-center gap-3 p-3 [overflow-wrap:anywhere] sm:p-4"
       aria-busy={props.pending}
     >
       <input
         type="checkbox"
         checked={true}
         disabled={props.pending}
-        className="checkbox checkbox-secondary shrink-0"
+        className="checkbox checkbox-primary shrink-0"
         aria-label={`Undo purchase of ${props.mainDescription}`}
         onChange={() => props.onClick(props.itemId)}
       />
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">{props.mainDescription}</p>
+        <p className="text-base-content/70 font-medium break-words line-through">
+          {props.mainDescription}
+        </p>
         {props.secondRowDescription && (
           <p className="text-base-content/80 text-sm">
             {props.secondRowDescription}
@@ -41,12 +44,12 @@ export default function BoughtItemComponent(props: {
       {props.edit && (
         <button
           type="button"
-          className="btn btn-sm btn-ghost"
+          className="btn btn-ghost btn-circle text-base-content/70"
           disabled={props.pending}
           aria-label={`Edit ${props.mainDescription}`}
           onClick={props.edit}
         >
-          Edit
+          <Pencil aria-hidden="true" className="size-4" />
         </button>
       )}
     </li>

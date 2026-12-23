@@ -1,16 +1,18 @@
 "use client"
 import { useStore } from "@tanstack/react-form"
-import { useId } from "react"
+import { type Ref, useId } from "react"
 import { useFieldContext } from "~/server/forms/forms"
-import Editor from "../editor"
+import Editor, { type EditorHandle } from "../editor"
 import { FieldErrors } from "../requestState"
 
 export default function RichTextField({
   label,
   readonly,
+  editorRef,
 }: {
   label?: string
   readonly?: boolean
+  editorRef?: Ref<EditorHandle>
 }) {
   const field = useFieldContext<string>()
   const id = useId()
@@ -24,6 +26,7 @@ export default function RichTextField({
         {label ?? "Recipe instructions"}
       </p>
       <Editor
+        editorRef={editorRef}
         onChange={field.handleChange}
         onBlur={field.handleBlur}
         value={field.state.value}

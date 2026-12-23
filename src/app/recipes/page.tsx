@@ -1,127 +1,237 @@
 "use client"
+
+import { Archive, ArchiveRestore, BookOpen, Copy, Plus } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
-import { api } from "~/trpc/react"
+import { api, type RouterOutputs } from "~/trpc/react"
 import LoadingIndicator from "../_components/loadingIndicator"
 import RecipeCard from "../_components/recipeCard"
+import { FormError, RequestError } from "../_components/requestState"
+import SearchBar from "../_components/searchbar"
+
+type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
+type Change = "archive" | "restore" | "duplicate"
 
 export default function Recipes() {
   const [search, setSearch] = useState("")
   const [includeArchived, setIncludeArchived] = useState(false)
-  const recipes = api.recipes.getAllRecipes.useQuery({ includeArchived })
+  const [quick, setQuick] = useState(false)
+  const [planned, setPlanned] = useState(false)
+  const recipes = api.recipes.getAllRecipes.useQuery({
+    includeArchived,
+    includeIngredients: true,
+  })
   const archive = api.recipes.archiveRecipe.useMutation()
   const restore = api.recipes.restoreRecipe.useMutation()
   const duplicate = api.recipes.duplicateRecipe.useMutation()
   const utils = api.useUtils()
-  const [error, setError] = useState<string>()
-  const busy = archive.isPending || restore.isPending || duplicate.isPending
-  const act = async (action: () => Promise<unknown>) => {
+  const [error, setError] = useState<unknown>()
+  const [pending, setPending] = useState<string>()
+  const [notice, setNotice] = useState<{
+    action: Change
+    id: string
+    name: string
+  }>()
+
+  async function change(action: Change, recipe: Pick<Recipe, "id" | "name">) {
+    setPending(recipe.id)
     setError(undefined)
+    setNotice(undefined)
     try {
-      await action()
+      const result = await { archive, restore, duplicate }[action].mutateAsync({
+        id: recipe.id,
+      })
+      setNotice({
+        action,
+        id: result.id,
+        name: action === "duplicate" ? result.name : recipe.name,
+      })
       await utils.recipes.invalidate()
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not update the recipe.",
-      )
+      setError(cause)
+    } finally {
+      setPending(undefined)
     }
   }
-  const displayed = (recipes.data ?? []).filter((recipe) =>
-    [recipe.name, recipe.description].some((value) =>
-      value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-    ),
-  )
+
+  const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
+  const displayed = (recipes.data ?? []).filter((recipe) => {
+    if (planned && !recipe.meals.length) return false
+    if (quick && (!recipe.totalTimeMin || recipe.totalTimeMin > 30))
+      return false
+    if (!words.length) return true
+    const text = [
+      recipe.name,
+      recipe.description,
+      ...(recipe.recipeItems
+        ? recipe.recipeItems.map((item) => item.foodItem.name)
+        : []),
+    ]
+      .join(" ")
+      .toLocaleLowerCase()
+    return words.every((word) => text.includes(word))
+  })
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-10">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Recipes</h1>
+    <div className="mx-auto max-w-6xl px-4 pb-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Recipes</h1>
         <Link href="/recipes/new" className="btn btn-primary">
+          <Plus size={18} aria-hidden="true" />
           Add recipe
         </Link>
       </div>
-      <div className="mb-5 flex flex-wrap items-end gap-4">
-        <label className="flex min-w-48 flex-1 flex-col gap-1">
-          Search recipes
-          <input
-            type="search"
-            className="input w-full"
-            value={search}
-            placeholder="Name or description"
-            onChange={(event) => setSearch(event.target.value)}
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="min-w-0 grow basis-80">
+          <SearchBar
+            searchString={search}
+            setSearchString={setSearch}
+            label="Search recipes"
+            placeholder="Search recipes or ingredients"
           />
-        </label>
-        <label className="flex items-center gap-2 py-3">
-          <input
-            type="checkbox"
-            className="checkbox checkbox-sm"
-            checked={includeArchived}
-            onChange={(event) => setIncludeArchived(event.target.checked)}
-          />
-          Include archived
-        </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className={quick ? "btn btn-primary" : "btn bg-base-100"}
+            aria-pressed={quick}
+            onClick={() => setQuick(!quick)}
+          >
+            30 min or less
+          </button>
+          <button
+            className={planned ? "btn btn-primary" : "btn bg-base-100"}
+            aria-pressed={planned}
+            onClick={() => setPlanned(!planned)}
+          >
+            Planned · next 7 days
+          </button>
+          <label className="flex cursor-pointer items-center gap-2 py-2 text-sm sm:pl-2">
+            <input
+              type="checkbox"
+              className="checkbox checkbox-primary checkbox-sm"
+              checked={includeArchived}
+              onChange={(event) => setIncludeArchived(event.target.checked)}
+            />
+            Include archived
+          </label>
+        </div>
       </div>
-      {(recipes.error ?? error) && (
-        <div role="alert" className="alert alert-error mb-4">
-          {error ?? "Recipes could not load."}
-          {recipes.error && (
-            <button
-              className="btn btn-sm"
-              onClick={() => void recipes.refetch()}
+      {recipes.error && (
+        <RequestError error={recipes.error} retry={() => recipes.refetch()} />
+      )}
+      <FormError error={error} />
+      {notice && (
+        <div
+          role="status"
+          className="bg-primary/10 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm"
+        >
+          <span className="wrap-anywhere">
+            {notice.action === "archive"
+              ? "Archived"
+              : notice.action === "restore"
+                ? "Restored"
+                : "Created"}{" "}
+            “{notice.name}”.
+          </span>
+          {notice.action === "duplicate" ? (
+            <Link
+              className="btn btn-sm btn-ghost"
+              href={`/recipes/${notice.id}/edit`}
             >
-              Retry
+              Edit copy
+            </Link>
+          ) : (
+            <button
+              disabled={!!pending}
+              className="btn btn-sm btn-ghost"
+              onClick={() =>
+                void change(
+                  notice.action === "archive" ? "restore" : "archive",
+                  notice,
+                )
+              }
+            >
+              Undo
             </button>
           )}
         </div>
       )}
       {recipes.isLoading && <LoadingIndicator />}
       {recipes.data && displayed.length === 0 && (
-        <p className="rounded-box bg-base-200 p-5">
-          {recipes.data.length
-            ? "No recipes match your search."
-            : "Add your first recipe, then plan it as a meal."}
-        </p>
-      )}
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {displayed.map((recipe) => (
-          <li key={recipe.id} className="min-w-0">
-            <RecipeCard data={recipe} />
-            <div className="mt-2 flex flex-wrap items-center gap-1">
-              {recipe.archivedAt && (
-                <span className="badge badge-neutral">Archived</span>
-              )}
+        <div className="border-base-300 bg-base-100 rounded-2xl border px-4 py-12 text-center">
+          <BookOpen
+            className="text-primary mx-auto mb-4"
+            size={36}
+            aria-hidden="true"
+          />
+          {recipes.data.length ? (
+            <>
+              <p role="status" className="font-semibold">
+                No recipes match these filters.
+              </p>
               <button
-                className="btn btn-sm btn-ghost"
-                disabled={busy}
-                aria-label={`Duplicate ${recipe.name}`}
-                onClick={() =>
-                  void act(() => duplicate.mutateAsync({ id: recipe.id }))
-                }
+                className="btn btn-ghost mt-3"
+                onClick={() => {
+                  setSearch("")
+                  setQuick(false)
+                  setPlanned(false)
+                }}
               >
+                Clear filters
+              </button>
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl font-semibold">
+                Start your recipe collection
+              </h2>
+              <p className="text-base-content/75 mt-2">
+                Save a favourite meal to use in your calendar and shopping list.
+              </p>
+              <Link href="/recipes/new" className="btn btn-primary mt-5">
+                Create a recipe
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {displayed.map((recipe) => (
+          <li
+            key={recipe.id}
+            aria-busy={pending === recipe.id}
+            className="border-base-300 bg-base-100 hover:border-primary/60 flex min-w-0 flex-col rounded-2xl border transition-colors"
+          >
+            <RecipeCard data={recipe} />
+            <div className="border-base-300/75 flex flex-wrap items-center justify-end gap-1 border-t px-2 py-1">
+              <button
+                className="btn btn-ghost btn-sm min-h-10"
+                disabled={!!pending}
+                aria-label={`Duplicate ${recipe.name}`}
+                onClick={() => void change("duplicate", recipe)}
+              >
+                <Copy size={15} aria-hidden="true" />
                 Duplicate
               </button>
-              {recipe.archivedAt ? (
-                <button
-                  className="btn btn-sm btn-outline"
-                  disabled={busy}
-                  aria-label={`Restore ${recipe.name}`}
-                  onClick={() =>
-                    void act(() => restore.mutateAsync({ id: recipe.id }))
-                  }
-                >
-                  Restore
-                </button>
-              ) : (
-                <button
-                  className="btn btn-sm btn-ghost"
-                  disabled={busy}
-                  aria-label={`Archive ${recipe.name}`}
-                  onClick={() =>
-                    void act(() => archive.mutateAsync({ id: recipe.id }))
-                  }
-                >
-                  Archive
-                </button>
-              )}
+              <button
+                className="btn btn-ghost btn-sm min-h-10"
+                disabled={!!pending}
+                aria-label={`${recipe.archivedAt ? "Restore" : "Archive"} ${recipe.name}`}
+                onClick={() =>
+                  void change(recipe.archivedAt ? "restore" : "archive", recipe)
+                }
+              >
+                {recipe.archivedAt ? (
+                  <>
+                    <ArchiveRestore size={15} aria-hidden="true" />
+                    Restore
+                  </>
+                ) : (
+                  <>
+                    <Archive size={15} aria-hidden="true" />
+                    Archive
+                  </>
+                )}
+              </button>
             </div>
           </li>
         ))}

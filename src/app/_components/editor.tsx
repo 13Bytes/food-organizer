@@ -1,13 +1,32 @@
 "use client"
 
 import type EditorJS from "@editorjs/editorjs"
-import type { EditorConfig, OutputData } from "@editorjs/editorjs"
+import type { EditorConfig } from "@editorjs/editorjs"
 import type { Updater } from "@tanstack/react-form"
 import { upload } from "@vercel/blob/client"
-import { useEffect, useRef, useState } from "react"
+import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react"
 import { parseInstructions } from "~/types/instructions"
 
+export interface EditorHandle {
+  read: () => Promise<string>
+}
+
+async function readInstructions(editor: EditorJS) {
+  const { prepareInstructions } = await import("~/lib/sanitize-instructions")
+  const safe = prepareInstructions(JSON.stringify(await editor.save()))
+  if (!safe)
+    throw new Error("Check your instructions before saving the recipe.")
+  return JSON.stringify(safe)
+}
+
 export default function Editor({
+  editorRef,
   onChange,
   value,
   readonly = false,
@@ -15,6 +34,7 @@ export default function Editor({
   describedBy,
   onBlur,
 }: {
+  editorRef?: Ref<EditorHandle>
   onChange?: (updater: Updater<string>) => void
   value: string | undefined
   readonly?: boolean
@@ -32,12 +52,31 @@ export default function Editor({
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
   const hasValue = value !== undefined
+  const uploads = useRef(0)
   currentValue.current = value
   callback.current = onChange
+
+  // EditorJS batches changes. Read the current blocks when Save is pressed,
+  // even when a final keystroke has not yet reached the form.
+  useImperativeHandle(
+    editorRef,
+    () => ({
+      async read() {
+        const editor = instance.current
+        if (!editor) return currentValue.current ?? ""
+        await editor.isReady
+        if (uploads.current > 0)
+          throw new Error("Wait for image uploads to finish, then save again.")
+        return readInstructions(editor)
+      },
+    }),
+    [],
+  )
 
   useEffect(() => {
     if (!hasValue || !holder.current) return
     let disposed = false
+    let revision = 0
     let editor: EditorJS | undefined
     setLoading(true)
     setError(null)
@@ -70,11 +109,16 @@ export default function Editor({
                   throw new Error(
                     "Choose a JPEG, PNG, or WebP image smaller than 5 MB.",
                   )
-                const blob = await upload(file.name, file, {
-                  access: "public",
-                  handleUploadUrl: "/api/images/upload",
-                })
-                return { success: 1, file: { url: blob.url } }
+                uploads.current++
+                try {
+                  const blob = await upload(file.name, file, {
+                    access: "public",
+                    handleUploadUrl: "/api/images/upload",
+                  })
+                  return { success: 1, file: { url: blob.url } }
+                } finally {
+                  uploads.current--
+                }
               },
             },
           },
@@ -82,24 +126,23 @@ export default function Editor({
       } as EditorConfig["tools"]
       editor = new core.default({
         holder: holder.current,
-        data: parsed as OutputData,
+        data: parsed,
         tools,
         readOnly: readonly,
-        onChange: (api) => {
+        minHeight: 110,
+        placeholder: "Write your first step…",
+        onChange: () => {
+          const change = ++revision
           void (async () => {
             try {
-              const safeOutput = sanitizer.prepareInstructions(
-                JSON.stringify(await api.saver.save()),
-              )
-              if (!safeOutput)
-                throw new Error("Unsupported instruction content.")
-              const output = JSON.stringify(safeOutput)
-              if (disposed) return
+              if (!editor) return
+              const output = await readInstructions(editor)
+              if (disposed || change !== revision) return
               lastEmitted.current = output
               callback.current?.(output)
               setError(null)
             } catch {
-              if (!disposed)
+              if (!disposed && change === revision)
                 setError(
                   "Instructions could not be updated. Please try again before saving.",
                 )
@@ -146,7 +189,7 @@ export default function Editor({
           )
           return
         }
-        await editor.render(parsed as OutputData)
+        await editor.render(parsed)
       })
       .catch(() => {
         if (!cancelled)

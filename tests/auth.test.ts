@@ -79,7 +79,7 @@ describe("database household authorization", () => {
     expect(findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: itemId, groupId: groupA } });
   });
 
-  it("requires a purchased ingredient to belong to the specified meal", async () => {
+  it("requires a purchased ingredient to belong to the specified meal and be included in shopping", async () => {
     const createMany = vi.fn();
     const findMany = vi.fn().mockResolvedValue([]);
     const tx = { meal: { findMany }, boughtFoodItem: { createMany } };
@@ -88,7 +88,7 @@ describe("database household authorization", () => {
     expect(createMany).not.toHaveBeenCalled();
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: { in: [mealId] }, recipe: { groupId: groupA } },
-      select: expect.objectContaining({ recipe: { select: { recipeItems: { where: { id: { in: [itemId] }, foodItem: { groupId: groupA } }, select: { id: true, quantityPerServing: true } } } } }),
+      select: expect.objectContaining({ recipe: { select: { recipeItems: { where: { id: { in: [itemId] }, foodItem: { groupId: groupA, shoppingIgnore: false } }, select: { id: true, quantityPerServing: true } } } } }),
     }));
   });
 

@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 import { Suspense } from "react"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   saveMeal: vi.fn(),
+  loadMeals: vi.fn(),
   saveCustom: vi.fn(),
   saveIngredient: vi.fn(),
   buy: vi.fn(),
@@ -57,7 +65,13 @@ vi.mock("~/trpc/react", () => {
             query([{ id: "cm00000000000000000000001", name: "Pasta" }]),
         },
       },
-      meals: { upsertMeal: { useMutation: () => mutation(mocks.saveMeal) } },
+      meals: {
+        getNextMeals: {
+          useQuery: (range: unknown) => query(mocks.loadMeals(range)),
+        },
+        deleteMeal: { useMutation: () => mutation() },
+        upsertMeal: { useMutation: () => mutation(mocks.saveMeal) },
+      },
       foodItems: {
         getAllFoodItems: { useQuery: () => query(mocks.ingredients) },
         createFoodItem: { useMutation: () => mutation(mocks.saveIngredient) },
@@ -65,7 +79,7 @@ vi.mock("~/trpc/react", () => {
       },
       categories: {
         getAll: { useQuery: () => query(mocks.categories) },
-        addCategroy: { useMutation: () => mutation() },
+        addCategory: { useMutation: () => mutation() },
         updateCategory: { useMutation: () => mutation() },
         deleteCategory: { useMutation: () => mutation() },
       },
@@ -98,6 +112,12 @@ vi.mock("~/trpc/react", () => {
   }
 })
 import MealForm from "~/app/_components/mealForm"
+import Calendar from "~/app/calendar/page"
+import {
+  addCalendarDays,
+  dateKeyInZone,
+  localDateTimeToInstant,
+} from "~/lib/dates"
 import CustomShoppingItemForm from "~/app/_components/customShoppingItemForm"
 import IngredientForm from "~/app/_components/ingredientForm"
 import IngredientsPage from "~/app/ingredients/page"
@@ -105,6 +125,7 @@ import ShoppingPage from "~/app/shopping/page"
 
 afterEach(cleanup)
 beforeEach(() => {
+  mocks.loadMeals.mockReset()
   mocks.saveMeal.mockReset()
   mocks.saveCustom.mockReset()
   mocks.saveIngredient.mockReset()
@@ -118,6 +139,94 @@ const wrap = (component: React.ReactNode) => (
 )
 
 describe("daily forms", () => {
+  it("navigates the household meal week and links directly to the recipe", async () => {
+    const user = userEvent.setup()
+    const zone = "Europe/Berlin"
+    const today = dateKeyInZone(new Date(), zone)
+    mocks.loadMeals.mockImplementation(
+      ({ startDate }: { startDate: string }) =>
+        startDate === today
+          ? [
+              {
+                id: "m1",
+                recipeId: "r1",
+                recipe: { name: "Pasta" },
+                servings: 1,
+                datetime: localDateTimeToInstant(`${today}T18:00`, zone),
+              },
+            ]
+          : [],
+    )
+    render(wrap(<Calendar />))
+    expect(
+      screen.getByRole("link", { name: "Pasta" }).getAttribute("href"),
+    ).toBe("/recipes/r1")
+    expect(
+      screen.getByRole("button", { name: "Edit Pasta at 18:00" }),
+    ).toBeTruthy()
+    expect(
+      screen.getAllByRole("button", { name: /^Add meal on/ }),
+    ).toHaveLength(7)
+    await user.click(screen.getByRole("button", { name: "Next week" }))
+    expect(mocks.loadMeals).toHaveBeenLastCalledWith({
+      startDate: addCalendarDays(today, 7),
+      days: 7,
+    })
+    expect(screen.queryByText("Pasta")).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Today" }))
+    expect(screen.getByText("Pasta")).toBeTruthy()
+  })
+
+  it("requires confirmation to delete a meal and lets the user cancel", async () => {
+    const user = userEvent.setup()
+    const remove = vi.fn()
+    const id = "cm00000000000000000000002"
+    render(
+      wrap(
+        <MealForm
+          id={id}
+          timeZone="Europe/Berlin"
+          deleteAction={remove}
+          initialData={{ recipeId: "cm00000000000000000000001", servings: 3 }}
+        />,
+      ),
+    )
+    await user.click(await screen.findByRole("button", { name: "Delete meal" }))
+    await user.click(screen.getByRole("button", { name: "Cancel" }))
+    expect(remove).not.toHaveBeenCalled()
+    expect((screen.getByLabelText("Servings") as HTMLInputElement).value).toBe(
+      "3",
+    )
+    await user.click(screen.getByRole("button", { name: "Delete meal" }))
+    await user.click(screen.getByRole("button", { name: "Confirm deletion" }))
+    expect(remove).toHaveBeenCalledWith(id)
+    expect(mocks.saveMeal).not.toHaveBeenCalled()
+  })
+
+  it("rejects a skipped wall clock time and saves the corrected household time", async () => {
+    const user = userEvent.setup()
+    render(
+      wrap(
+        <MealForm
+          timeZone="Europe/Berlin"
+          initialData={{ recipeId: "cm00000000000000000000001" }}
+        />,
+      ),
+    )
+    const input = await screen.findByLabelText("Date and time")
+    fireEvent.change(input, { target: { value: "2026-03-29T02:30" } })
+    expect(await screen.findByText(/does not exist/)).toBeTruthy()
+    await user.click(screen.getByRole("button", { name: "Save meal" }))
+    expect(mocks.saveMeal).not.toHaveBeenCalled()
+    fireEvent.change(input, { target: { value: "2026-03-29T03:30" } })
+    await user.click(screen.getByRole("button", { name: "Save meal" }))
+    await waitFor(() =>
+      expect(mocks.saveMeal).toHaveBeenCalledWith(
+        expect.objectContaining({ datetime: new Date("2026-03-29T01:30:00Z") }),
+      ),
+    )
+  })
+
   it("keeps a failed meal save open with entered values and permits retry", async () => {
     const user = userEvent.setup()
     const finish = vi.fn()
@@ -211,15 +320,15 @@ describe("daily forms", () => {
     const finish = vi.fn()
     mocks.saveIngredient.mockRejectedValue(new Error("Ingredient failed"))
     render(wrap(<IngredientForm finishAction={finish} />))
-    await user.type(await screen.findByLabelText("Item-Name"), "Beans")
+    await user.type(await screen.findByLabelText("Ingredient name"), "Beans")
     await user.click(screen.getByRole("button", { name: "Save ingredient" }))
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
       "Ingredient failed",
     )
-    expect((screen.getByLabelText("Item-Name") as HTMLInputElement).value).toBe(
-      "Beans",
-    )
+    expect(
+      (screen.getByLabelText("Ingredient name") as HTMLInputElement).value,
+    ).toBe("Beans")
     expect(finish).not.toHaveBeenCalled()
   })
 })

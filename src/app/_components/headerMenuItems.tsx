@@ -1,12 +1,43 @@
-"use client";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+"use client"
+import {
+  BookOpen,
+  CalendarDays,
+  Carrot,
+  ShoppingBasket,
+  Users,
+} from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+
+const links = [
+  ["/recipes", "Recipes", BookOpen, "Recipes"],
+  ["/calendar", "Meal plan", CalendarDays, "Plan"],
+  ["/shopping", "Shopping", ShoppingBasket, "Shop"],
+  ["/ingredients", "Ingredients", Carrot, "Ingredients"],
+  ["/group", "Household", Users, "Household"],
+] as const
 
 export function MenuItems() {
-  const path = usePathname();
-  const links = [["/calendar", "Meal plan"], ["/shopping", "Shopping"], ["/recipes", "Recipes"], ["/ingredients", "Ingredients"], ["/group", "Household"]] as const;
-  return <>{links.map(([href, title]) => {
-    const active = path === href || path.startsWith(`${href}/`);
-    return <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={active ? "bg-base-200 font-semibold" : ""} onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>{title}</Link></li>;
-  })}</>;
+  const path = usePathname()
+  return (
+    <ul className="grid grid-cols-5 pb-2 lg:flex lg:gap-1 lg:pb-0">
+      {links.map(([href, title, Icon, short]) => {
+        const active = path === href || path.startsWith(href + "/")
+        return (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-label={title}
+              aria-current={active ? "page" : undefined}
+              className="hover:bg-base-200 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary flex flex-col items-center gap-1 rounded-xl py-2 text-[clamp(.625rem,2.7vw,.875rem)] font-semibold lg:flex-row lg:gap-2 lg:px-3"
+            >
+              <Icon size={19} aria-hidden />
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{title}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }

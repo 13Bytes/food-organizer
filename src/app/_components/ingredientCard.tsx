@@ -1,3 +1,4 @@
+import { Pencil, ShoppingBasket } from "lucide-react"
 import type { RouterOutputs } from "~/trpc/react"
 
 type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
@@ -5,30 +6,40 @@ type FoodItem = RouterOutputs["foodItems"]["getAllFoodItems"][number]
 export default function IngredientCard({
   initialData: item,
 }: {
-  id?: string
-  initialData?: FoodItem
+  initialData: FoodItem
 }) {
-  if (!item) return null
   return (
-    <div className="rounded-box border-base-300 bg-base-200 h-full border p-4 text-left">
-      <p className="font-semibold break-words">{item.name}</p>
-      <p className="text-base-content/80 mt-1 text-sm">
-        {item.category?.name ?? "Uncategorized"}
-      </p>
-      {item.details && (
-        <p className="mt-2 text-sm break-words">{item.details}</p>
-      )}
-      <p className="mt-2 text-sm">
-        Pack: {item.multiples} {item.unit}
-      </p>
+    <span className="border-base-300 bg-base-100 group-hover:border-primary flex h-full flex-col rounded-2xl border p-4 text-left [overflow-wrap:anywhere] transition-colors">
+      <span className="text-primary flex items-center justify-between gap-3">
+        <span className="text-sm font-medium">
+          {item.category?.name ?? "Uncategorized"}
+        </span>
+        <Pencil
+          aria-hidden="true"
+          className="text-base-content/50 group-hover:text-primary size-4 shrink-0"
+        />
+      </span>
+      <span className="mt-2 text-lg font-semibold">{item.name}</span>
+      {item.details && <span className="text-sm">{item.details}</span>}
       {item.description && (
-        <p className="text-base-content/80 mt-2 text-sm break-words">
+        <span className="text-base-content/70 mt-1 line-clamp-3 text-sm">
           {item.description}
-        </p>
+        </span>
       )}
-      {item.shoppingIgnore && (
-        <p className="mt-2 text-xs">Excluded from shopping</p>
-      )}
-    </div>
+      <span className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-sm">
+        <ShoppingBasket
+          aria-hidden="true"
+          className="text-base-content/60 size-4 shrink-0"
+        />
+        <span>
+          Pack of {item.multiples} {item.unit}
+        </span>
+        {item.shoppingIgnore && (
+          <span className="text-base-content/70 text-xs">
+            Excluded from shopping
+          </span>
+        )}
+      </span>
+    </span>
   )
 }

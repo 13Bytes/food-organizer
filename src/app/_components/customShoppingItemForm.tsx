@@ -1,4 +1,6 @@
 "use client"
+import { useCategoryOptions } from "./useCategoryOptions"
+import { errorMessage } from "./requestState"
 import { formOptions, useStore } from "@tanstack/react-form"
 import { useEffect, useMemo, useCallback, useState } from "react"
 import { useAppForm } from "~/server/forms/forms"
@@ -21,8 +23,7 @@ export default function CustomShoppingItemForm(props: {
   const [deleting, setDeleting] = useState(false)
 
   const upsertCustomListItem = api.list.upsertCustomListItem.useMutation()
-  const getAllCategories = api.categories.getAll.useQuery()
-  const newCategoryRequest = api.categories.addCategroy.useMutation()
+  const { allCategories, createNewCategory } = useCategoryOptions()
   // Fetch all existing food items for suggestion (scoped to group via backend)
   const foodItemsQuery = api.foodItems.getAllFoodItems.useQuery()
 
@@ -32,21 +33,6 @@ export default function CustomShoppingItemForm(props: {
     quantity: props.initialData?.quantity ?? 1,
     unit: props.initialData?.unit ?? "",
     categoryId: props.initialData?.categoryId ?? null,
-  }
-
-  const allCategories = (getAllCategories.data ?? []).map((category) => ({
-    id: category.id,
-    label: category.name,
-  }))
-
-  const createNewCategory = async (name: string) => {
-    const newCategory = await newCategoryRequest.mutateAsync({ name })
-    void apiUtils.categories.invalidate()
-    apiUtils.categories.getAll.setData(undefined, (old) => {
-      if (!old) return []
-      return [...old, { ...newCategory }]
-    })
-    return { id: newCategory.id, label: newCategory.name }
   }
 
   const formOpts = formOptions({
@@ -63,7 +49,7 @@ export default function CustomShoppingItemForm(props: {
       } catch (cause) {
         setError(
           cause instanceof Error
-            ? cause.message
+            ? errorMessage(cause)
             : "Could not save this item. Please try again.",
         )
       }
@@ -130,20 +116,23 @@ export default function CustomShoppingItemForm(props: {
           {error}
         </p>
       )}
-      <fieldset disabled={upsertCustomListItem.isPending || deleting}>
+      <fieldset
+        className="min-w-0"
+        disabled={upsertCustomListItem.isPending || deleting}
+      >
         <form.AppField name="name">
           {(field) => (
             <div className="flex flex-col gap-2">
               <field.TextField label="Name" />
               {suggestions.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  <div className="text-xs opacity-60">Similar items:</div>
+                  <div className="text-xs opacity-60">Use an ingredient</div>
                   <div className="flex flex-wrap gap-2">
                     {suggestions.map((s) => (
                       <button
                         type="button"
                         key={s.id}
-                        className="btn btn-xs btn-outline"
+                        className="btn btn-sm btn-soft btn-primary h-auto max-w-full py-2 [overflow-wrap:anywhere]"
                         onClick={() => applySuggestion(s)}
                       >
                         {s.name}
@@ -163,57 +152,65 @@ export default function CustomShoppingItemForm(props: {
             <field.TextField label="Details" placeholder="Optional" />
           )}
         </form.AppField>
-        <form.AppField name="quantity">
-          {(field) => (
-            <field.NumberField label="Quantity" min={0.1} step={0.1} />
-          )}
-        </form.AppField>
-        <form.AppField name="unit">
-          {(field) => (
-            <field.TextField
-              label="Unit"
-              placeholder="Optional: e.g: Can, Bag, pcs, L, g, ..."
-            />
-          )}
-        </form.AppField>
+        <div className="grid grid-cols-2 gap-3">
+          <form.AppField name="quantity">
+            {(field) => (
+              <field.NumberField label="Quantity" min={0.01} step={0.01} />
+            )}
+          </form.AppField>
+          <form.AppField name="unit">
+            {(field) => (
+              <field.TextField label="Unit" placeholder="e.g. cans, kg" />
+            )}
+          </form.AppField>
+        </div>
         <form.AppField name="categoryId">
           {(field) => (
             <field.SelectorFieldAutocomplete
               label="Category"
+              defaultSelectionText="Uncategorized"
               options={allCategories}
               createNewItem={createNewCategory}
             />
           )}
         </form.AppField>
 
-        <form.AppForm>
-          <form.SubscribeButton label="Save item" />
-        </form.AppForm>
-        {!hasNoId && props.deleteAction && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <form.AppForm>
-            <button
-              type="button"
-              className="btn btn-error btn-outline mt-3"
-              onClick={async () => {
-                setDeleting(true)
-                setError(undefined)
-                try {
-                  await props.deleteAction!(props.id!)
-                } catch (cause) {
-                  setError(
-                    cause instanceof Error
-                      ? cause.message
-                      : "Could not delete this item.",
-                  )
-                } finally {
-                  setDeleting(false)
-                }
-              }}
-            >
-              Delete item
-            </button>
+            <form.SubscribeButton label="Save item" />
           </form.AppForm>
-        )}
+          {!hasNoId && props.deleteAction && (
+            <form.AppForm>
+              <button
+                type="button"
+                className="btn btn-ghost text-error"
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      `Delete “${props.initialData?.name ?? "this item"}”? This can’t be undone.`,
+                    )
+                  )
+                    return
+                  setDeleting(true)
+                  setError(undefined)
+                  try {
+                    await props.deleteAction!(props.id!)
+                  } catch (cause) {
+                    setError(
+                      cause instanceof Error
+                        ? errorMessage(cause)
+                        : "Could not delete this item.",
+                    )
+                  } finally {
+                    setDeleting(false)
+                  }
+                }}
+              >
+                Delete item
+              </button>
+            </form.AppForm>
+          )}
+        </div>
       </fieldset>
     </form>
   )

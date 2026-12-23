@@ -366,7 +366,7 @@ async function mutate(route: string, input: unknown): Promise<unknown> {
     ingredients = [...ingredients.filter((old) => old.id !== item.id), item]
     result = item
   } else if (
-    route === "categories.addCategroy" ||
+    route === "categories.addCategory" ||
     route === "categories.updateCategory"
   ) {
     const category: Category = {
@@ -480,7 +480,7 @@ export const api = {
   groups: namespace("groups", ["getMyGroup"]),
   categories: namespace("categories", [
     "getAll",
-    "addCategroy",
+    "addCategory",
     "updateCategory",
     "deleteCategory",
   ]),
