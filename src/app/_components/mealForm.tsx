@@ -1,93 +1,235 @@
-"use client";
-import { formOptions } from "@tanstack/react-form";
-import { useEffect } from "react";
-import { useAppForm } from "~/server/forms/forms";
-import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react";
-import type { zIdType } from "~/types/generalZod";
-import { zUpsertMeal } from "~/types/validators";
+"use client"
+import { formOptions } from "@tanstack/react-form"
+import Link from "next/link"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { FormError } from "./requestState"
+import { useAppForm } from "~/server/forms/forms"
+import { api, type RouterInputs, type RouterOutputs } from "~/trpc/react"
+import type { zIdType } from "~/types/generalZod"
+import { zUpsertMeal } from "~/types/validators"
 
 type Meal = RouterOutputs["meals"]["getNextMeals"][number]
 type CreateMealRequest = RouterInputs["meals"]["upsertMeal"]
 
-export default function MealForm(props:
-  {
-    id?: zIdType,
-    initialData?: Partial<Meal>,
-    finishAction?: () => void,
-    deleteAction?: (id: zIdType) => void
-  }) {
-  const hasNoId = (!props.id)
-  const apiUtils = api.useUtils();
+export default function MealForm(props: {
+  id?: zIdType
+  initialData?: Partial<Meal>
+  finishAction?: (datetime: Date) => void
+  deleteAction?: (id: zIdType) => void | Promise<void>
+  timeZone?: string
+}) {
+  const { id, deleteAction } = props
+  const apiUtils = api.useUtils()
 
-  const allRecipes = api.recipes.getAllRecipes.useQuery();
-  const createMeal = api.meals.upsertMeal.useMutation();
+  const allRecipes = api.recipes.getAllRecipes.useQuery()
+  const createMeal = api.meals.upsertMeal.useMutation()
+  const household = api.groups.getMyGroup.useQuery(undefined, {
+    enabled: !props.timeZone,
+  })
+  const timeZone = props.timeZone ?? household.data?.timeZone
+  const [error, setError] = useState<unknown>()
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const active = useRef(false)
+  const noRecipes = allRecipes.data?.length === 0 && !props.initialData?.recipe
 
-  const initialData = {
-    servings: props.initialData?.servings ?? 2,
-    datetime: props.initialData?.datetime ?? new Date(),
-    recipeId: props.initialData?.recipeId ?? "fallback",
-  }
+  const initialData = useMemo(
+    () => ({
+      servings: props.initialData?.servings ?? 2,
+      datetime: props.initialData?.datetime ?? new Date(),
+      recipeId: props.initialData?.recipeId ?? "",
+    }),
+    [
+      props.initialData?.servings,
+      props.initialData?.datetime,
+      props.initialData?.recipeId,
+    ],
+  )
 
   const formOpts = formOptions({
     defaultValues: initialData,
     validators: {
       onChange: zUpsertMeal,
     },
-    onSubmit: ({ value }: { value: CreateMealRequest }) => {
-      createMeal.mutate({ ...value, id: props.id }, {
-        onSettled: () => {
-          void apiUtils.meals.invalidate()
-          void apiUtils.list.invalidate()
-          void apiUtils.recipes.invalidate()
-          props.finishAction?.()
-        }
-      })
+    onSubmit: async ({ value }: { value: CreateMealRequest }) => {
+      setError(undefined)
+      try {
+        await createMeal.mutateAsync({ ...value, id: props.id })
+        await Promise.all([
+          apiUtils.meals.invalidate(),
+          apiUtils.list.invalidate(),
+          apiUtils.recipes.invalidate(),
+        ])
+        if (active.current) props.finishAction?.(value.datetime)
+      } catch (cause) {
+        setError(cause)
+      }
     },
   })
   const form = useAppForm({
-    ...formOpts
+    ...formOpts,
   })
 
   useEffect(() => {
-    form.reset()
-  }, [form, props.id])
+    active.current = true
+    form.reset(initialData)
+    setError(undefined)
+    setConfirmDelete(false)
+    return () => {
+      active.current = false
+    }
+  }, [form, props.id, initialData])
 
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault()
         e.stopPropagation()
-        await form.handleSubmit()
+        if (!confirmDelete && !deleting && timeZone && !noRecipes)
+          await form.handleSubmit()
       }}
     >
-      <form.AppField name="datetime">
-        {(field) => <field.DateTimeField label="Date and Time" />}
-      </form.AppField>
+      <h2 className="mb-4 text-xl font-semibold">
+        {props.id ? "Edit meal" : "Plan a meal"}
+      </h2>
+      <FormError error={error} />
+      {allRecipes.error && (
+        <p role="alert">
+          Recipes could not load.{" "}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void allRecipes.refetch()}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+      {!props.timeZone && household.error && (
+        <p role="alert">
+          Household settings could not load.{" "}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void household.refetch()}
+          >
+            Retry settings
+          </button>
+        </p>
+      )}
+      {noRecipes && (
+        <p className="mb-3">
+          <Link className="link link-primary" href="/recipes/new">
+            Create a recipe
+          </Link>{" "}
+          before planning your first meal.
+        </p>
+      )}
+      {!noRecipes && (
+        <fieldset
+          className="min-w-0"
+          disabled={createMeal.isPending || deleting || !timeZone}
+        >
+          <fieldset className="min-w-0" disabled={confirmDelete}>
+            <form.AppField name="datetime">
+              {(field) => (
+                <field.DateTimeField
+                  label="Date and time"
+                  timeZone={timeZone ?? "Europe/Berlin"}
+                />
+              )}
+            </form.AppField>
 
-      <form.AppField name="recipeId">
-        {(field) => <field.SelectorFieldAutocomplete
-          options={(allRecipes.data ?? []).map((item) => ({
-            id: item.id,
-            label: `${item.name}`,
-          }))}
-          label="Recipe"
-          defaultSelectionText="Select Recipe"
-          showOptions="auto"
-        />}
-      </form.AppField>
+            <form.AppField name="recipeId">
+              {(field) => (
+                <field.SelectorFieldAutocomplete
+                  options={[
+                    ...(allRecipes.data ?? []),
+                    ...(props.initialData?.recipe &&
+                    !allRecipes.data?.some(
+                      (r) => r.id === props.initialData?.recipeId,
+                    )
+                      ? [props.initialData.recipe]
+                      : []),
+                  ].map((item) => ({
+                    id: item.id,
+                    label: `${item.name}`,
+                  }))}
+                  label="Recipe"
+                  defaultSelectionText={
+                    allRecipes.isLoading
+                      ? "Loading recipes…"
+                      : "Choose a recipe"
+                  }
+                  showOptions="auto"
+                />
+              )}
+            </form.AppField>
 
-      <form.AppField name="servings">
-        {(field) => <field.SliderField label="Servings" min={0} step={1} max={20} />}
-      </form.AppField>
-
-      <form.AppForm>
-        <form.SubscribeButton label="Submit" />
-      </form.AppForm>
-      {!hasNoId && props.deleteAction &&
-        <form.AppForm>
-          <button className="btn btn-warning btn-xs btn-outline mt-2 absolute right-3 rounded" onClick={(e) => { e.preventDefault(); props.deleteAction!(props.id!) }}>delete</button>
-        </form.AppForm>
-      }
+            <form.AppField name="servings">
+              {(field) => (
+                <field.SliderField label="Servings" min={1} step={1} max={20} />
+              )}
+            </form.AppField>
+          </fieldset>
+          {confirmDelete && id && deleteAction ? (
+            <div className="border-base-300 border-t pt-4">
+              <p role="status" className="mb-3">
+                Remove this meal and its ingredients from the shopping list?
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setConfirmDelete(false)
+                    setError(undefined)
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-error"
+                  onClick={async () => {
+                    setDeleting(true)
+                    setError(undefined)
+                    try {
+                      await deleteAction(id)
+                      if (active.current)
+                        props.finishAction?.(initialData.datetime)
+                    } catch (cause) {
+                      setError(cause)
+                    } finally {
+                      setDeleting(false)
+                    }
+                  }}
+                >
+                  {deleting ? "Deleting…" : "Confirm deletion"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <form.AppForm>
+                <form.SubscribeButton label="Save meal" />
+              </form.AppForm>
+              {id && deleteAction && (
+                <button
+                  type="button"
+                  className="btn btn-ghost text-error"
+                  onClick={() => {
+                    setError(undefined)
+                    setConfirmDelete(true)
+                  }}
+                >
+                  Delete meal
+                </button>
+              )}
+            </div>
+          )}
+        </fieldset>
+      )}
     </form>
-  );
+  )
 }

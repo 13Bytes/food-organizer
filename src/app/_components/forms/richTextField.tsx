@@ -1,27 +1,40 @@
 "use client"
-import { useStore } from '@tanstack/react-form';
-import { useFieldContext } from '~/server/forms/forms';
-import Editor from '../editor';
+import { useStore } from "@tanstack/react-form"
+import { type Ref, useId } from "react"
+import { useFieldContext } from "~/server/forms/forms"
+import Editor, { type EditorHandle } from "../editor"
+import { FieldErrors } from "../requestState"
 
-export default function RichTextField({ label, readonly }: {
-  label?: string,
+export default function RichTextField({
+  label,
+  readonly,
+  editorRef,
+}: {
+  label?: string
   readonly?: boolean
+  editorRef?: Ref<EditorHandle>
 }) {
   const field = useFieldContext<string>()
-  const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
-
+  const id = useId()
+  const errors = useStore(
+    field.store,
+    (state) => state.meta.errors as unknown[],
+  )
   return (
-    <div className='my-3'>
-      <label>
-        <div className='my-1'>{label ?? ""}</div>
-      </label>
-      <Editor onChange={field.handleChange} value={field.state.value} readonly={readonly} />
-
-      {errors.map((error, index) => (
-        <div key={error.code} className='text-error text-sm'>
-          {error.message}
-        </div>
-      ))}
+    <div className="my-3">
+      <p id={`${id}-label`} className="mb-1 font-medium">
+        {label ?? "Recipe instructions"}
+      </p>
+      <Editor
+        editorRef={editorRef}
+        onChange={field.handleChange}
+        onBlur={field.handleBlur}
+        value={field.state.value}
+        readonly={readonly}
+        labelledBy={`${id}-label`}
+        describedBy={errors.length ? `${id}-errors` : undefined}
+      />
+      <FieldErrors id={`${id}-errors`} errors={errors} />
     </div>
   )
 }

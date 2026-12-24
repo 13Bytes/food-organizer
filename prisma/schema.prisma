@@ -1,165 +1,218 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "mysql"
-    // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
-    // Further reading:
-    // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
-    // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
-    url      = env("DATABASE_URL")
+  provider = "mysql"
+  // NOTE: When using mysql or sqlserver, uncomment the @db.Text annotations in model Account below
+  // Further reading:
+  // https://next-auth.js.org/adapters/prisma#create-the-prisma-schema
+  // https://www.prisma.io/docs/reference/api-reference/prisma-schema-reference#string
+  url      = env("DATABASE_URL")
 }
 
 model Group {
-    id               String            @id @default(cuid())
-    name             String
-    description      String
-    users            User[]
-    recipes          Recipe[]
-    foodItems        FoodItem[]
-    boughtFoodItems  BoughtFoodItem[]
-    groupInviteCodes GroupInviteCode[]
-    customListItems  CustomListItem[]
-    categories       Category[]
+  id                 String             @id @default(cuid())
+  name               String
+  description        String
+  timeZone           String             @default("Europe/Berlin")
+  users              User[]
+  recipes            Recipe[]
+  foodItems          FoodItem[]
+  boughtFoodItems    BoughtFoodItem[]
+  groupInviteCodes   GroupInviteCode[]
+  customListItems    CustomListItem[]
+  categories         Category[]
+  reminderDeliveries ReminderDelivery[]
+  uploadedImages     UploadedImage[]
 }
 
 model GroupInviteCode {
-    group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    code      String   @unique
-    expiresAt DateTime
-    //
-    groupId   String
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  code      String   @unique
+  expiresAt DateTime
+  //
+  groupId   String
 }
 
 model FoodItem {
-    id             String           @id @default(cuid())
-    shoppingIgnore Boolean          @default(false)
-    name           String
-    details        String?
-    description    String?
-    unit           String
-    multiples      Float // which can be bought
-    recipeItems    RecipeFoodItem[]
-    group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    category       Category?        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-    //
-    groupId        String
-    categoryId     String?
+  id             String           @id @default(cuid())
+  shoppingIgnore Boolean          @default(false)
+  name           String
+  details        String?
+  description    String?
+  unit           String
+  multiples      Float // which can be bought
+  recipeItems    RecipeFoodItem[]
+  group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category       Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  //
+  groupId        String
+  categoryId     String?
 }
 
 model Category {
-    id             String           @id @default(cuid())
-    name           String
-    description    String?
-    foodItems      FoodItem[]
-    customListItems CustomListItem[]
-    group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    //
-    groupId        String
+  id              String           @id @default(cuid())
+  name            String
+  description     String?
+  foodItems       FoodItem[]
+  customListItems CustomListItem[]
+  group           Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  //
+  groupId         String
+
+  @@unique([groupId, name])
 }
 
 model BoughtFoodItem {
-    id           String         @id @default(cuid())
-    group        Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    recipeItem   RecipeFoodItem @relation(fields: [recipeItemId], references: [id], onDelete: Cascade)
-    meal         Meal           @relation(fields: [mealId], references: [id], onDelete: Cascade)
-    createdAt    DateTime       @default(now())
-    //
-    recipeItemId String
-    groupId      String
-    mealId       String
+  id           String         @id @default(cuid())
+  group        Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  recipeItem   RecipeFoodItem @relation(fields: [recipeItemId], references: [id], onDelete: Cascade)
+  meal         Meal           @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+  quantity     Float?
+  //
+  recipeItemId String
+  groupId      String
+  mealId       String
+
+  @@unique([mealId, recipeItemId])
+  @@index([groupId, createdAt])
 }
 
 model RecipeFoodItem {
-    id                 String           @id @default(cuid())
-    recipe             Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    foodItem           FoodItem         @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
-    quantityPerServing Float
-    listItems          BoughtFoodItem[]
-    details            String?
-    //
-    recipeId           String
-    foodItemId         String
+  id                 String           @id @default(cuid())
+  recipe             Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  foodItem           FoodItem         @relation(fields: [foodItemId], references: [id], onDelete: Restrict)
+  quantityPerServing Float
+  listItems          BoughtFoodItem[]
+  details            String?
+  //
+  recipeId           String
+  foodItemId         String
 }
 
 model Recipe {
-    id           String           @id @default(cuid())
-    name         String
-    description  String           @db.Text
-    image        String?
-    instructions String           @db.Text
-    totalTimeMin Int
-    servings     Int              @default(2)
-    group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    meals        Meal[]
-    recipeItems  RecipeFoodItem[]
-    //
-    groupId      String
-    likes        LikedRecipe[]
-    comments     RecipeComment[]
+  id           String           @id @default(cuid())
+  name         String
+  description  String           @db.Text
+  image        String?
+  instructions String           @db.Text
+  totalTimeMin Int
+  servings     Int              @default(2)
+  archivedAt   DateTime?
+  group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  meals        Meal[]
+  recipeItems  RecipeFoodItem[]
+  //
+  groupId      String
+  likes        LikedRecipe[]
+  comments     RecipeComment[]
+
+  @@index([groupId, archivedAt])
 }
 
 model LikedRecipe {
-    id        String   @id @default(cuid())
-    recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-    createdAt DateTime @default(now())
-    //
-    recipeId  String
-    userId    String
+  id        String   @id @default(cuid())
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  //
+  recipeId  String
+  userId    String
+
+  @@unique([userId, recipeId])
 }
 
 model RecipeComment {
-    id        String   @id @default(cuid())
-    recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-    comment   String   @db.Text
-    createdAt DateTime @default(now())
-    //
-    recipeId  String
-    userId    String
+  id        String   @id @default(cuid())
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+  //
+  recipeId  String
+  userId    String
 }
 
 model Meal {
-    id          String           @id @default(cuid())
-    servings    Int
-    datetime    DateTime
-    recipe      Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-    boughtItems BoughtFoodItem[]
-    //
-    recipeId    String
+  id          String           @id @default(cuid())
+  servings    Int
+  datetime    DateTime
+  recipe      Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  boughtItems BoughtFoodItem[]
+  //
+  recipeId    String
+
+  @@index([datetime])
+  @@index([recipeId, datetime])
 }
 
 model CustomListItem {
-    id         String    @id @default(cuid())
-    boughtAt   DateTime?
-    createdAt  DateTime  @default(now())
-    name       String
-    details    String?
-    quantity   Float?
-    unit       String?
-    category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-    group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-    //
-    categoryId String?
-    groupId    String
-    foodItemId String?
+  id         String    @id @default(cuid())
+  boughtAt   DateTime?
+  createdAt  DateTime  @default(now())
+  name       String
+  details    String?
+  quantity   Float?
+  unit       String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  //
+  categoryId String?
+  groupId    String
+  foodItemId String?
+
+  @@index([groupId, boughtAt])
 }
 
 model User {
-    id            String          @id @default(cuid())
-    name          String?
-    email         String?         @unique
-    emailVerified DateTime?
-    image         String?
-    phoneNumber   String?
-    group         Group?          @relation(fields: [groupId], references: [id])
-    groupId       String?
-    createdAt     DateTime        @default(now())
-    updatedAt     DateTime        @updatedAt
-    likedRecipes  LikedRecipe[]
-    comments      RecipeComment[]
+  id                 String             @id @default(cuid())
+  name               String?
+  email              String?            @unique
+  emailVerified      DateTime?
+  image              String?
+  phoneNumber        String?
+  remindersEnabled   Boolean            @default(true)
+  group              Group?             @relation(fields: [groupId], references: [id])
+  groupId            String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  likedRecipes       LikedRecipe[]
+  comments           RecipeComment[]
+  reminderDeliveries ReminderDelivery[]
+}
+
+model ReminderDelivery {
+  id          String    @id @default(cuid())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group       Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId      String
+  groupId     String
+  localDate   String    @db.VarChar(10)
+  status      String    @default("pending")
+  attemptedAt DateTime?
+  sentAt      DateTime?
+  error       String?   @db.Text
+  providerId  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userId, localDate])
+  @@index([groupId, localDate])
+  @@index([status, attemptedAt])
+}
+
+
+model UploadedImage {
+  id        String   @id @default(cuid())
+  url       String   @unique @db.VarChar(768)
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId   String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([groupId, createdAt])
 }

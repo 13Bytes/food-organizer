@@ -5,18 +5,25 @@ import { httpBatchStreamLink, httpSubscriptionLink, loggerLink, splitLink } from
 import { createTRPCReact } from "@trpc/react-query";
 import { type inferRouterInputs, type inferRouterOutputs } from "@trpc/server";
 import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import SuperJSON from "superjson";
 
 import { type AppRouter } from "~/server/api/root";
 import { createQueryClient } from "./query-client";
 
 let clientQueryClientSingleton: QueryClient | undefined = undefined;
-const getQueryClient = () => {
+let queryClientScope: string | undefined;
+const getQueryClient = (scope: string) => {
   if (typeof window === "undefined") {
     // Server: always make a new query client
     return createQueryClient();
   }
   // Browser: use singleton pattern to keep the same query client
+  if (scope !== queryClientScope) {
+    clientQueryClientSingleton?.clear();
+    clientQueryClientSingleton = createQueryClient();
+    queryClientScope = scope;
+  }
   clientQueryClientSingleton ??= createQueryClient();
 
   return clientQueryClientSingleton;
@@ -39,7 +46,13 @@ export type RouterInputs = inferRouterInputs<AppRouter>;
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
 export function TRPCReactProvider(props: { children: React.ReactNode }) {
-  const queryClient = getQueryClient();
+  const { userId, sessionClaims } = useAuth();
+  const scope = `${userId ?? "guest"}:${sessionClaims?.metadata?.groupId ?? "none"}`;
+  return <ScopedTRPCProvider key={scope} scope={scope}>{props.children}</ScopedTRPCProvider>;
+}
+
+function ScopedTRPCProvider(props: { children: React.ReactNode; scope: string }) {
+  const queryClient = getQueryClient(props.scope);
 
   const [trpcClient] = useState(() =>
     api.createClient({

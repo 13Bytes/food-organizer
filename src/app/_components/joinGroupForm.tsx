@@ -1,67 +1,43 @@
 "use client";
-import Link from "next/link";
 
-import { formOptions } from "@tanstack/react-form";
+import Link from "next/link";
+import { useState } from "react";
 import { useAppForm } from "~/server/forms/forms";
 import { api } from "~/trpc/react";
-import { zJoinGroup, type zJoinGroupType } from "~/types/validators";
-import { useRouter } from "next/navigation";
-import { useUser } from "@clerk/nextjs";
-export default function JoinGroupForm() {
-  const joinGroupRequest = api.groups.joinGroup.useMutation()
-  const apiUtils = api.useUtils();
-  const router = useRouter()
-  const { user } = useUser()
-  
-  const joinGroupForm = useAppForm({
-    ...formOptions({
-      defaultValues: { groupCode: "" },
-      validators: {
-        onChange: zJoinGroup,
-      },
-      onSubmit: async ({ value }: { value: zJoinGroupType }) => {
-        joinGroupRequest.mutate(value, {
-          // eslint-disable-next-line @typescript-eslint/no-misused-promises
-          onSuccess: async (data) => {
-            void apiUtils.groups.invalidate()
-            void apiUtils.users.invalidate()
-            await user?.reload()
-            router.push('/group')
-          }
-        })
-      },
-    })
+import { zJoinGroup } from "~/types/validators";
+import { FormError } from "./requestState";
+import { useMembershipTransition } from "./membershipTransition";
+
+export default function JoinGroupForm({ code = "" }: { code?: string }) {
+  const join = api.groups.joinGroup.useMutation();
+  const transition = useMembershipTransition();
+  const [error, setError] = useState<unknown>();
+  const form = useAppForm({
+    defaultValues: { groupCode: code }, validators: { onChange: zJoinGroup },
+    onSubmit: async ({ value }) => {
+      setError(undefined);
+      try { const result = await join.mutateAsync(value); await transition(result.metadataSynced); }
+      catch (error) { setError(error); }
+    },
   });
-
-  return (
-    <div className="container flex flex-col items-center justify-center">
-      <h1 className="text-3xl font-bold">You are not yet in a group</h1>
-      <p className="font-light">Ask a group for a invite-code or create a new group</p>
-
-
-      <div className="flex w-full justify-center mt-7 ">
-        <div className="card bg-base-200 rounded-box border border-base-300 p-4 grid grow place-items-center">
-          <Link href="/group/manage" className="btn btn-primary my-5 mt-9">Create a group</Link>
-        </div>
-        <div className="divider divider-horizontal">OR</div>
-        <div className="card bg-base-200 rounded-box border border-base-300 p-4 grid grow place-items-center">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              await joinGroupForm.handleSubmit();
-            }}
-            className="items-center text-center"
-          >
-            <joinGroupForm.AppField name="groupCode">
-              {(field) => <field.TextField label="Group-Code" />}
-            </joinGroupForm.AppField>
-            <joinGroupForm.AppForm>
-              <joinGroupForm.SubscribeButton label="Join Group" />
-            </joinGroupForm.AppForm>
-          </form>
-        </div>
-      </div>
+  return <div className="mx-auto max-w-4xl">
+    <h1 className="text-3xl font-bold">Set up your kitchen</h1>
+    <p className="mt-3 max-w-2xl">A household is your shared collection of recipes, meal plans, and shopping lists. Start on your own or join people you cook with.</p>
+    <div className="mt-7 grid gap-5 md:grid-cols-2">
+      <section className="rounded-box border border-base-300 bg-base-100 p-6">
+        <h2 className="text-xl font-semibold">Start a household</h2>
+        <p className="my-4">Just you? That works too. Choose a name and start planning. You can invite others whenever you want.</p>
+        <Link href="/group/manage" className="btn btn-primary">Create household</Link>
+      </section>
+      <section className="rounded-box border border-base-300 bg-base-100 p-6">
+        <h2 className="text-xl font-semibold">Join a household</h2>
+        <p className="my-4">Paste a one-time invitation code from someone in the household.</p>
+        <form onSubmit={async event => { event.preventDefault(); await form.handleSubmit(); }}>
+          <form.AppField name="groupCode">{field => <field.TextField label="Invitation code" placeholder="Paste your invitation code" />}</form.AppField>
+          <FormError error={error} />
+          <form.AppForm><form.SubscribeButton label="Join household" /></form.AppForm>
+        </form>
+      </section>
     </div>
-  )
+  </div>;
 }

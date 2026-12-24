@@ -1,156 +1,163 @@
 "use client"
-
-import { useStore } from '@tanstack/react-form'
-import { Check, ChevronsUpDown, CirclePlus } from "lucide-react"
-import { useState } from 'react'
+import { useStore } from "@tanstack/react-form"
+import { Check, ChevronsUpDown } from "lucide-react"
+import { useId, useState } from "react"
 import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
 } from "~/app/_components/chadcn/command"
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from "~/app/_components/chadcn/popoverDialog"
-import { cn } from "~/lib/utils"
-import { useFieldContext } from '~/server/forms/forms'
+import { useFieldContext } from "~/server/forms/forms"
+import { FieldErrors, FormError } from "../requestState"
 
-export default function SelectorFieldAutocomplete(props:
-    {
-        label?: string, placeholder?: string,
-        options?: { id: string, label: string }[] | undefined,
-        createNewItem?: (name: string) => Promise<{ id: string, label: string }>,
-        showOptions?: "never" | "always" | "auto",
-        defaultSelectionText?: string
-    }) {
-    const showOptions = props.showOptions ?? "auto";
-    const field = useFieldContext<string | null>()
-
-    const errors = useStore(field.store, (state) => state.meta.errors as { code: string, message: string }[])
-    const [open, setOpen] = useState(false)
-    const [searchQuery, setSearchQuery] = useState("")
-
-    const value = field.state.value
-    const setValue = (newValue: string) => {
-        const value = newValue === "" ? null : newValue;
-        field.handleChange(value)
-    }
-
-    const AddItemLine = (
-        props: { name: string, createNewItem?: (name: string) => Promise<{ id: string, label: string }> }
-    ) => {
-        const show = props.name.length > 0 && props.name !== value;
-
-        const createNewItemAction = async () => {
-            if (!props.createNewItem) {
-                console.warn("No createNewItem function provided for SelectorFieldAutocomplete");
-                return;
+export default function SelectorFieldAutocomplete({
+  label,
+  options = [],
+  createNewItem,
+  defaultSelectionText = "Select an option",
+}: {
+  label?: string
+  placeholder?: string
+  options?: { id: string; label: string }[]
+  createNewItem?: (name: string) => Promise<{ id: string; label: string }>
+  showOptions?: "never" | "always" | "auto"
+  defaultSelectionText?: string
+}) {
+  const field = useFieldContext<string | null>()
+  const id = useId()
+  const errors = useStore(
+    field.store,
+    (state) => state.meta.errors as unknown[],
+  )
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const [created, setCreated] = useState<{ id: string; label: string } | null>(
+    null,
+  )
+  const allOptions =
+    created && !options.some((o) => o.id === created.id)
+      ? [...options, created]
+      : options
+  const selected = allOptions.find(
+    (option) => option.id === field.state.value,
+  )?.label
+  return (
+    <div className="my-3 min-w-0">
+      <label htmlFor={id} className="mb-1 block font-medium">
+        {label ?? defaultSelectionText}
+      </label>
+      <Popover
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value)
+          setSearch("")
+          setError(null)
+          if (!value) field.handleBlur()
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            id={id}
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={id + "-options"}
+            aria-invalid={errors.length > 0}
+            aria-describedby={errors.length ? id + "-errors" : undefined}
+            className="input flex w-full min-w-0 cursor-pointer items-center justify-between text-left font-normal"
+          >
+            <span className="truncate">{selected ?? defaultSelectionText}</span>
+            <ChevronsUpDown className="size-4 shrink-0" aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[min(20rem,calc(100vw-3rem))] p-0">
+          <Command
+            filter={(_value, query, keywords = []) =>
+              keywords.join(" ").toLowerCase().includes(query.toLowerCase())
+                ? 1
+                : 0
             }
-            setValue("")
-            const newItem = await props.createNewItem(searchQuery)
-            setValue(newItem.id)
-        }
-
-        return (
-            <div
-                tabIndex={0}
-                onClick={createNewItemAction}
-                onKeyDown={async (event: React.KeyboardEvent<HTMLDivElement>) => {
-                    if (event.key === 'Enter') {
-                        await createNewItemAction();
-                    }
+          >
+            <CommandInput
+              aria-label={`Search ${label ?? "options"}`}
+              placeholder="Search…"
+              onValueChange={setSearch}
+            />
+            <CommandList id={id + "-options"}>
+              <CommandEmpty>No matching options.</CommandEmpty>
+              <CommandGroup>
+                {allOptions.map((option) => (
+                  <CommandItem
+                    key={option.id}
+                    disabled={pending}
+                    value={option.id}
+                    keywords={[option.label]}
+                    onSelect={() => {
+                      field.handleChange(option.id)
+                      setOpen(false)
+                    }}
+                  >
+                    {option.label}
+                    {field.state.value === option.id && (
+                      <Check className="ml-auto size-4" aria-hidden="true" />
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          {createNewItem &&
+            search.trim() &&
+            !allOptions.some(
+              (o) => o.label.toLowerCase() === search.trim().toLowerCase(),
+            ) && (
+              <button
+                type="button"
+                className="btn btn-ghost w-full justify-start"
+                disabled={pending}
+                onClick={() => {
+                  setPending(true)
+                  setError(null)
+                  void createNewItem(search.trim())
+                    .then((option) => {
+                      setCreated(option)
+                      field.handleChange(option.id)
+                      setOpen(false)
+                    })
+                    .catch((cause: unknown) => setError(cause))
+                    .finally(() => setPending(false))
                 }}
-                className={cn(
-                    'flex w-full text-primary-content cursor-pointer text-sm px-2 py-1.5 rounded-sm items-center focus:outline-none',
-                    'hover:bg-primary/25 focus:!bg-primary/25',
-                    show ? "opacity-100" : "hidden"
-                )}
+              >
+                {pending ? "Creating…" : `Create “${search.trim()}”`}
+              </button>
+            )}
+          {createNewItem && field.state.value && (
+            <button
+              type="button"
+              className="btn btn-ghost w-full"
+              disabled={pending}
+              onClick={() => {
+                field.handleChange(null)
+                setOpen(false)
+              }}
             >
-                <CirclePlus className="mr-2 h-4 w-4" />
-                Create &quot;{props.name}&quot;
-            </div>
-        );
-    }
-
-    const onOpenChange = (isOpen: boolean) => {
-        setOpen(isOpen);
-        setSearchQuery("");
-    }
-    return (
-        <div className='my-2'>
-            <label>
-                {props.label && <div className='my-1'>{props.label}</div>}
-                <Popover open={open} onOpenChange={onOpenChange}>
-                    <PopoverTrigger asChild >
-                        <button
-                            aria-expanded={open}
-                            className="w-[200px] justify-between btn input"
-                        >
-                            {value
-                                ? (props.options ?? []).find((option) => option.id === value)?.label
-                                : props.defaultSelectionText ?? "Select ..."}
-                            <ChevronsUpDown className="opacity-50" />
-                        </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-0">
-                        <Command
-                            filter={(value, search, keywords = []) => {
-                                const extendValue = keywords.join(" ");
-                                if (extendValue.toLowerCase().includes(search.toLowerCase())) {
-                                    return 1;
-                                }
-                                return 0;
-                            }}
-                        >
-                            <CommandInput placeholder={props.defaultSelectionText ?? "..."} className="h-9" onValueChange={setSearchQuery} />
-                            <CommandList hidden={!(showOptions === "always" || (showOptions === "auto" && (searchQuery.length > 0 || value)))}>
-                                <CommandEmpty className='flex flex-col pl-1 py-1 w-full'>
-                                    <div>
-                                        Nothing found.
-                                    </div>
-                                    {props.createNewItem &&
-                                        <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
-                                    }
-                                </CommandEmpty>
-                                <CommandGroup>
-                                    {props.options?.map((option) => (
-                                        <CommandItem
-                                            key={option.id}
-                                            value={option.id}
-                                            onSelect={(currentValue) => {
-                                                setValue(currentValue === value ? "" : currentValue)
-                                                setOpen(false)
-                                            }}
-                                            keywords={[option.label]}
-                                        >
-                                            {option.label}
-                                            <Check
-                                                className={cn(
-                                                    "ml-auto",
-                                                    value === option.id ? "opacity-100" : "opacity-0"
-                                                )}
-                                            />
-                                        </CommandItem>
-                                    ))}
-                                    {props.createNewItem &&
-                                        <AddItemLine name={searchQuery} createNewItem={props.createNewItem} />
-                                    }
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-
-            </label>
-            {errors.map((error, index) => (
-                <div key={error.code} className='text-error text-sm'>
-                    {error.message}
-                </div>
-            ))}
-        </div>
-    )
+              No category
+            </button>
+          )}
+          <FormError error={error} />
+        </PopoverContent>
+      </Popover>
+      <FieldErrors id={id + "-errors"} errors={errors} />
+    </div>
+  )
 }

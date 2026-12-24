@@ -1,84 +1,83 @@
-import { z } from "zod";
+import { Prisma } from "@prisma/client"
+import { TRPCError } from "@trpc/server"
+import { z } from "zod"
+import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc"
+import { notifyShoppingChanged } from "~/server/services/shopping"
+import { zId } from "~/types/generalZod"
+import { createCategory } from "~/types/validators"
 
-import {
-  createTRPCRouter,
-  protectedProcedure,
-  publicProcedure,
-} from "~/server/api/trpc";
-import { zId } from "~/types/generalZod";
-import { createCategory } from "~/types/validators";
+function categoryError(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  )
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "A category with this name already exists.",
+    })
+  throw error
+}
+const addCategory = protectedProcedure
+  .input(createCategory)
+  .mutation(async ({ ctx, input }) => {
+    try {
+      const category = await ctx.db.category.create({
+        data: { ...input, groupId: ctx.groupId },
+      })
+      await notifyShoppingChanged(ctx.groupId)
+      return category
+    } catch (error) {
+      return categoryError(error)
+    }
+  })
 
 export const categoryRouter = createTRPCRouter({
-  getAll: protectedProcedure
-    .query(async ({ ctx }) => {
-      return await ctx.db.category.findMany({
-        where: {
-          groupId: ctx.groupId
-        }
-      })
+  getAll: protectedProcedure.query(({ ctx }) =>
+    ctx.db.category.findMany({
+      where: { groupId: ctx.groupId },
+      orderBy: { name: "asc" },
     }),
-
-  addCategroy: protectedProcedure
-    .input(createCategory)
+  ),
+  addCategory,
+  // Keep the original route for clients still running an earlier bundle.
+  addCategroy: addCategory,
+  updateCategory: protectedProcedure
+    .input(createCategory.extend({ id: zId }))
     .mutation(async ({ ctx, input }) => {
-      const categoryName = input.name.toString();
-      return await ctx.db.$transaction(async (tx) => {
-        const existingCategories = await tx.category.findFirst({
-          where: {
-            name: { equals: categoryName },
-            groupId: ctx.groupId
-          }
+      try {
+        const { id, ...data } = input
+        const category = await ctx.db.category.update({
+          where: { id, groupId: ctx.groupId },
+          data,
         })
-        if (existingCategories) {
-          throw new Error("Category already exists");
-        }
-        return await tx.category.create({
-          data: {
-            name: categoryName,
-            groupId: ctx.groupId!
-          }
-        })
-      })
+        await notifyShoppingChanged(ctx.groupId)
+        return category
+      } catch (error) {
+        return categoryError(error)
+      }
     }),
-
   deleteCategory: protectedProcedure
-    .input(z.object({
-      categoryId: zId,
-    }))
+    .input(z.object({ categoryId: zId }))
     .mutation(async ({ ctx, input }) => {
-      return await ctx.db.category.delete({
-        where: {
-          id: input.categoryId,
-        },
-      });
+      // Foreign keys use SET NULL: removing a label preserves its ingredients and list items.
+      const category = await ctx.db.category.delete({
+        where: { id: input.categoryId, groupId: ctx.groupId },
+      })
+      await notifyShoppingChanged(ctx.groupId)
+      return category
     }),
-
-    link: protectedProcedure
-    .input(z.object({
-      foodItemId: zId,
-      categoryId: zId,
-    }))
+  link: protectedProcedure
+    .input(z.object({ foodItemId: zId, categoryId: zId.nullable() }))
     .mutation(async ({ ctx, input }) => {
-      // check if user has access to category
-      await ctx.db.category.findUniqueOrThrow({
-        where: {
-          id: input.categoryId,
-          groupId: ctx.groupId,
+      const item = await ctx.db.foodItem.update({
+        where: { id: input.foodItemId, groupId: ctx.groupId },
+        data: {
+          category: input.categoryId
+            ? { connect: { id: input.categoryId, groupId: ctx.groupId } }
+            : { disconnect: true },
         },
       })
-      return await ctx.db.foodItem.update({
-        where: {
-          id: input.foodItemId,
-          groupId: ctx.groupId,
-        },
-        data: {
-          category: {
-            connect: {
-              id: input.categoryId,
-            },
-          },
-        },
-      });
+      await notifyShoppingChanged(ctx.groupId)
+      return item
     }),
-
-});
+})

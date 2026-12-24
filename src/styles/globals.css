@@ -1,8 +1,130 @@
 @import "tailwindcss";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/fraunces/wght-italic.css";
+
+@theme {
+  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
+}
 
 @plugin "@tailwindcss/typography";
 @plugin "daisyui" {
-  themes: cupcake --default, sunset --prefersdark;
-  exclude: rootscrollgutter
+  themes:
+    cupcake --default,
+    sunset --prefersdark;
+  exclude: rootscrollgutter;
 }
 @plugin "tailwindcss-animate";
+
+/* Explicit foreground/background pairs keep controls legible in both themes. */
+:root {
+  color-scheme: light;
+  --radius-box: 1rem;
+  --radius-field: 0.75rem;
+  --depth: 0;
+  --noise: 0;
+  --color-base-100: #ffffff;
+  --color-base-200: #faf9f5;
+  --color-base-300: #dedfd6;
+  --color-base-content: #16342f;
+  --color-primary: #11675c;
+  --color-primary-content: #ffffff;
+  --color-secondary: #435898;
+  --color-secondary-content: #ffffff;
+  --color-accent: #a74316;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1b2b28;
+  --color-neutral-content: #f9fafb;
+  --color-info: #435898;
+  --color-info-content: #ffffff;
+  --color-success: #11675c;
+  --color-success-content: #ffffff;
+  --color-warning: #854d0e;
+  --color-warning-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-base-100: #111e1c;
+    --color-base-200: #1b2b28;
+    --color-base-300: #3d504c;
+    --color-base-content: #f3f4f6;
+    --color-primary: #81dcc8;
+    --color-primary-content: #052e16;
+    --color-secondary: #93c5fd;
+    --color-secondary-content: #172554;
+    --color-accent: #ffb18b;
+    --color-accent-content: #500724;
+    --color-neutral: #d1d5db;
+    --color-neutral-content: #111e1c;
+    --color-info: #93c5fd;
+    --color-info-content: #172554;
+    --color-success: #81dcc8;
+    --color-success-content: #052e16;
+    --color-warning: #fde68a;
+    --color-warning-content: #422006;
+    --color-error: #fca5a5;
+    --color-error-content: #450a0a;
+  }
+}
+body {
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+}
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.5rem;
+  left: 0.5rem;
+  transform: translateY(-150%);
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer base {
+  :where(h1, h2, h3, p, li) {
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    letter-spacing: -0.035em;
+  }
+  :where(button:not(:disabled), summary) {
+    cursor: pointer;
+  }
+}
+@media (max-width: 640px) {
+  input.input,
+  textarea.textarea,
+  select.select {
+    font-size: 1rem;
+  }
+}
+@media (pointer: coarse) {
+  .btn:not(.btn-xs) {
+    min-height: 2.75rem;
+  }
+  .btn-circle:not(.btn-xs) {
+    min-width: 2.75rem;
+  }
+}

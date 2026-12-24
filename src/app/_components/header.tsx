@@ -1,32 +1,51 @@
-import Link from "next/link";
+import Link from "next/link"
+import { auth } from "@clerk/nextjs/server"
+import { CookingPot } from "lucide-react"
+import { SignOutButton } from "./signOutButton"
+import { MenuItems } from "./headerMenuItems"
 
-import { Bars3Icon } from "@heroicons/react/24/outline";
-import { SignInOutButton } from "./signInOutButton";
-import { MenuItems } from "./headerMenuItems";
-
-export function Header() {
-    return (
-        <div className="navbar bg-base-100 shadow-sm">
-            <div className="navbar-start">
-                <div className="dropdown">
-                    <div tabIndex={0} role="button" className="btn btn-ghost md:hidden">
-                        <Bars3Icon className="h-7 w-7 text-primary" />
-                    </div>
-                    <ul
-                        tabIndex={0}
-                        className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow">
-                        <MenuItems />
-                    </ul>
-                </div>
-                <Link className="btn btn-ghost text-xl rounded-2xl" href="/">FoodOrganizer</Link>
-            </div>
-            <div className="navbar-center hidden md:flex">
-                <ul className="menu menu-horizontal px-1">
-                    <MenuItems />
-                </ul>
-            </div>
-            <div className="navbar-end">
-                <SignInOutButton />
-            </div>
-        </div>)
+export async function Header() {
+  const { userId, sessionClaims } = await auth()
+  const member = !!userId && !!sessionClaims?.metadata?.groupId
+  return (
+    <header className="border-base-300 bg-base-100 border-b">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 sm:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-2 py-4 text-lg font-bold tracking-tight sm:py-5 sm:text-xl"
+        >
+          <span className="bg-primary text-primary-content grid size-9 place-items-center rounded-xl">
+            <CookingPot size={23} aria-hidden />
+          </span>
+          Food Organizer
+        </Link>
+        {member && (
+          <nav
+            aria-label="Main navigation"
+            className="order-last w-full lg:order-none lg:w-auto"
+          >
+            <MenuItems />
+          </nav>
+        )}
+        {userId ? (
+          <SignOutButton />
+        ) : (
+          <div className="flex items-center gap-6">
+            <Link
+              href="/#how-it-works"
+              className="hover:text-primary hidden text-sm font-semibold sm:block"
+            >
+              How it works
+            </Link>
+            <Link
+              href="/sign-in?redirect_url=%2F"
+              className="btn btn-outline btn-primary rounded-xl"
+            >
+              Sign in
+            </Link>
+          </div>
+        )}
+      </div>
+    </header>
+  )
 }

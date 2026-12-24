@@ -1,123 +1,298 @@
 "use client"
-import { UserIcon } from "@heroicons/react/24/outline";
-import dayjs from 'dayjs';
-import { useRef, useState } from 'react';
-import { api, type RouterOutputs } from '~/trpc/react';
-import type { zIdType } from '~/types/generalZod';
-import AddButton from '../_components/addButton';
-import LoadingIndicator from '../_components/loadingIndicator';
-import MealForm from '../_components/mealForm';
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Pencil,
+  Plus,
+  Users,
+  X,
+} from "lucide-react"
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
+import {
+  addCalendarDays,
+  dateKeyInZone,
+  formatDateTimeInput,
+  localDateTimeToInstant,
+} from "~/lib/dates"
+import { api, type RouterOutputs } from "~/trpc/react"
+import MealForm from "../_components/mealForm"
+import LoadingIndicator from "../_components/loadingIndicator"
 
 type Meal = RouterOutputs["meals"]["getNextMeals"][number]
 
+function calendarDate(key: string) {
+  return new Date(`${key}T12:00:00Z`)
+}
+
+const rangeFormat = new Intl.DateTimeFormat("en", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+})
+const weekday = new Intl.DateTimeFormat("en", {
+  timeZone: "UTC",
+  weekday: "short",
+})
+
 export default function Calendar() {
-  const deleteMealRequest = api.meals.deleteMeal.useMutation()
-  const apiUtils = api.useUtils();
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const [editModalInitial, setEditModalInitial] =
-    useState<{ initialData: Partial<Meal> | undefined, id: zIdType | undefined }>({
-      initialData: undefined, id: undefined
-    });
+  const household = api.groups.getMyGroup.useQuery()
+  const timeZone = household.data?.timeZone ?? "Europe/Berlin"
+  const today = dateKeyInZone(new Date(), timeZone)
+  const [chosenStart, setChosenStart] = useState<string>()
+  const startDate = chosenStart ?? today
+  const endDate = addCalendarDays(startDate, 6)
+  const plannedMeals = api.meals.getNextMeals.useQuery(
+    { startDate, days: 7 },
+    { enabled: !!household.data, refetchOnWindowFocus: true },
+  )
+  const deleteMeal = api.meals.deleteMeal.useMutation()
+  const utils = api.useUtils()
+  const modal = useRef<HTMLDialogElement>(null)
+  const [editing, setEditing] = useState<Partial<Meal>>()
+  useEffect(() => {
+    if (editing) modal.current?.showModal()
+  }, [editing])
 
-
-  const closeEditModal = () => {
-    modalRef.current?.close();
+  function addMeal(date: string) {
+    setEditing({ datetime: localDateTimeToInstant(`${date}T18:00`, timeZone) })
   }
 
-  const deleteAction = async (id: zIdType) => {
-    closeEditModal()
-    deleteMealRequest.mutate({ id }, {
-      onSettled: () => {
-        void apiUtils.meals.invalidate()
-      }
-    })
+  const deleteAction = async (id: string) => {
+    await deleteMeal.mutateAsync({ id })
+    await Promise.all([
+      utils.meals.invalidate(),
+      utils.list.invalidate(),
+      utils.recipes.invalidate(),
+    ])
   }
 
-  const today = dayjs()
-  const days = new Array(21).fill(null).map((_, i) => i)
-
-  const getBgColor = (datetime: Date): React.ComponentProps<'div'>['className'] => {
-    if (dayjs(datetime).hour() < 11) {
-      return "bg-base-100"
-    }
-    else if (dayjs(datetime).hour() < 18) {
-      return "bg-base-300"
-    }
-    else {
-      return "bg-accent"
-    }
+  const byDay = new Map<string, { meal: Meal; time: string }[]>()
+  for (const meal of plannedMeals.data ?? []) {
+    const local = formatDateTimeInput(meal.datetime, timeZone)
+    const date = local.slice(0, 10)
+    const entries = byDay.get(date) ?? []
+    entries.push({ meal, time: local.slice(11) })
+    byDay.set(date, entries)
   }
 
-  const plannedMeals = api.meals.getNextMeals.useQuery()
-  if (plannedMeals.data === undefined) {
-    return <LoadingIndicator />
-  }
   return (
-    <>
-      <div className='px-4'>
-        <ul className="timeline timeline-vertical [--timeline-col-start:1rem] animate-in fade-in">
-          {days.map((dayInc) => {
-            const day = today.add(dayInc, 'day')
-            const meals = plannedMeals.data
-              .filter(meal => dayjs(meal.datetime).isSame(day, 'day'))
-              .sort((a, b) => dayjs(a.datetime).isBefore(dayjs(b.datetime)) ? -1 : 1)
-            return (
-              <li key={dayInc} className='gap-0.5'>
-                <hr />
-                <div className="timeline-middle">
-                  <div
-                    className={`badge badge-xl w-44 cursor-pointer ${(day.day() === 0 || day.day() === 6) ? 'badge-secondary' : ''}`}
-                    onClick={() => {
-                      setEditModalInitial({ initialData: { datetime: day.toDate() }, id: undefined })
-                      modalRef.current?.showModal()
-                    }}
-                  >
-                    {day.format('dd - DD.MM.YYYY')}
-                  </div>
-                </div>
-                <div className="timeline-end">
-                  <div className='flex flex-row flex-wrap gap-2 mt-10 md:mt-3'>
-                    {meals.map((meal) => (
-                      <div key={meal.id}
-                        className={`grid grid-cols-2 rounded-box border border-base-300 p-4 cursor-pointer ${getBgColor(meal.datetime)}`}
-                        onClick={() => {
-                          setEditModalInitial({ initialData: meal, id: meal.id });
-                          modalRef.current?.showModal();
-                        }}
-                      >
-                        <div className="text-xl font-bold">{dayjs(meal.datetime).format('HH:mm')}</div>
-                        <div className="text-xl font-semibold">{meal.recipe.name}</div>
-                        <div className="text-sm opacity-70 flex items-center">
-                          <UserIcon className="h-4 w-4" />
-                          {meal.servings}
-                        </div>
-                        <div className="text-sm opacity-50">{meal.recipe.description}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <hr />
-              </li>
-            )
-          })}
-        </ul>
+    <div className="mx-auto max-w-5xl px-4 pb-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Meal planner</h1>
+        <button
+          className="btn btn-primary"
+          disabled={!household.data}
+          onClick={() => addMeal(startDate)}
+        >
+          <Plus className="size-5" aria-hidden="true" />
+          Plan meal
+        </button>
       </div>
-      <AddButton onClick={() => {
-        setEditModalInitial({ initialData: undefined, id: undefined })
-        modalRef.current?.showModal()
-      }} />
-
-      <dialog ref={modalRef} className="modal">
+      <nav
+        aria-label="Calendar week"
+        className="mb-4 flex flex-wrap items-center justify-between gap-2"
+      >
+        <p className="font-semibold sm:text-lg" aria-live="polite">
+          {rangeFormat.formatRange(
+            calendarDate(startDate),
+            calendarDate(endDate),
+          )}
+        </p>
+        <div className="flex items-center gap-1">
+          <button
+            className="btn btn-ghost btn-square"
+            aria-label="Previous week"
+            onClick={() => setChosenStart(addCalendarDays(startDate, -7))}
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <button
+            className="btn bg-base-100"
+            onClick={() => setChosenStart(undefined)}
+          >
+            Today
+          </button>
+          <button
+            className="btn btn-ghost btn-square"
+            aria-label="Next week"
+            onClick={() => setChosenStart(addCalendarDays(startDate, 7))}
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </div>
+      </nav>
+      {(household.error ?? plannedMeals.error) && (
+        <div role="alert" className="alert alert-error mb-4">
+          Could not load your meal plan.
+          <button
+            className="btn btn-sm"
+            onClick={() => {
+              if (household.error) void household.refetch()
+              if (household.data) void plannedMeals.refetch()
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {(household.isLoading || plannedMeals.isLoading) && <LoadingIndicator />}
+      {household.data && plannedMeals.data && (
+        <>
+          <div className="divide-base-300 border-base-300 bg-base-100 divide-y rounded-2xl border">
+            {Array.from({ length: 7 }, (_, day) => {
+              const date = addCalendarDays(startDate, day)
+              const meals = byDay.get(date) ?? []
+              const label = rangeFormat.format(calendarDate(date))
+              return (
+                <section
+                  key={date}
+                  aria-label={label}
+                  className="flex items-start gap-2 p-3 sm:gap-5 sm:px-5 sm:py-4"
+                >
+                  <h2
+                    className={`w-14 shrink-0 rounded-xl py-1.5 text-center sm:w-16 ${date === today ? "bg-primary text-primary-content" : "bg-base-200"}`}
+                  >
+                    <time
+                      dateTime={date}
+                      aria-current={date === today ? "date" : undefined}
+                    >
+                      <span className="block text-xs font-medium">
+                        {date === today
+                          ? "Today"
+                          : weekday.format(calendarDate(date))}
+                      </span>
+                      <span className="block text-xl font-bold">
+                        {Number(date.slice(-2))}
+                      </span>
+                    </time>
+                  </h2>
+                  {meals.length === 0 ? (
+                    <button
+                      className="hover:bg-base-200 text-base-content/70 hover:text-primary flex min-h-14 flex-1 items-center gap-2 rounded-xl px-2 text-sm font-medium"
+                      aria-label={`Add meal on ${label}`}
+                      onClick={() => addMeal(date)}
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                      Add meal
+                    </button>
+                  ) : (
+                    <>
+                      <ul className="divide-base-300 min-w-0 flex-1 divide-y">
+                        {meals.map(({ meal, time }) => (
+                          <li
+                            key={meal.id}
+                            className="flex min-h-14 flex-wrap items-center gap-x-3 py-1 sm:flex-nowrap"
+                          >
+                            <div className="flex min-w-0 grow basis-36 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                              <time
+                                className="text-primary text-sm font-semibold tabular-nums"
+                                dateTime={meal.datetime.toISOString()}
+                              >
+                                {time}
+                              </time>
+                              <div className="min-w-0">
+                                <Link
+                                  className="hover:text-primary font-semibold wrap-anywhere hover:underline"
+                                  href={`/recipes/${meal.recipeId}`}
+                                >
+                                  {meal.recipe.name}
+                                </Link>
+                                <span className="text-base-content/70 flex items-center gap-1.5 text-sm">
+                                  <Users
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                  {meal.servings}{" "}
+                                  {meal.servings === 1 ? "serving" : "servings"}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0">
+                              <button
+                                className="btn btn-square btn-ghost"
+                                title="Edit meal"
+                                aria-label={`Edit ${meal.recipe.name} at ${time}`}
+                                onClick={() => setEditing(meal)}
+                              >
+                                <Pencil className="size-4" />
+                              </button>
+                              {!meal.recipe.archivedAt && (
+                                <button
+                                  className="btn btn-square btn-ghost"
+                                  title="Duplicate meal"
+                                  aria-label={`Duplicate ${meal.recipe.name}`}
+                                  onClick={() =>
+                                    setEditing({
+                                      recipeId: meal.recipeId,
+                                      recipe: meal.recipe,
+                                      servings: meal.servings,
+                                      datetime: meal.datetime,
+                                    })
+                                  }
+                                >
+                                  <Copy className="size-4" />
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        className="btn btn-square btn-ghost text-primary mt-2"
+                        title="Add meal"
+                        aria-label={`Add meal on ${label}`}
+                        onClick={() => addMeal(date)}
+                      >
+                        <Plus className="size-5" />
+                      </button>
+                    </>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+          <p className="text-base-content/70 mt-3 text-sm">
+            Times shown in {timeZone}.
+          </p>
+        </>
+      )}
+      <dialog
+        ref={modal}
+        className="modal"
+        onClose={() => setEditing(undefined)}
+        aria-label={editing?.id ? "Edit meal" : "Plan meal"}
+      >
         <div className="modal-box">
-          <form method="dialog">
-            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
-          </form>
-          <MealForm id={editModalInitial.id} initialData={editModalInitial.initialData} finishAction={closeEditModal} deleteAction={deleteAction} />
+          <button
+            type="button"
+            className="btn btn-circle btn-ghost absolute top-3 right-3"
+            aria-label="Close meal editor"
+            onClick={() => modal.current?.close()}
+          >
+            <X className="size-5" />
+          </button>
+          {editing && (
+            <MealForm
+              id={editing.id}
+              initialData={editing}
+              timeZone={timeZone}
+              finishAction={(datetime) => {
+                const saved = dateKeyInZone(datetime, timeZone)
+                if (saved < startDate || saved > endDate) setChosenStart(saved)
+                modal.current?.close()
+              }}
+              deleteAction={deleteAction}
+            />
+          )}
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>close</button>
+          <button>Close</button>
         </form>
       </dialog>
-    </>
+    </div>
   )
 }

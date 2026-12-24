@@ -1,33 +1,57 @@
-import type { z } from "zod";
-import type { zIdType } from "~/types/generalZod";
-
-export default function BoughtItemComponent(props
-    : {
-        itemId: zIdType,
-        mainDescription: string,
-        secondRowDescription?: string,
-        datetime?: Date,
-        onClick: (id: zIdType) => void }) {
-    return (
-        <li className="list-row flex w-full">
-            <div className="grid w-full grid-cols-9 items-center gap-2">
-                <div className="col-span-1">
-                    <input type="checkbox"
-                        defaultChecked={true}
-                        className="checkbox checkbox-secondary"
-                        onClick={() => props.onClick(props.itemId)}
-                    />
-                </div>
-                <div className="font-semibold text-md text-base-content/80 col-span-4 truncate">
-                    {props.mainDescription}
-                </div>
-                <div className="space-y-2 col-span-2 text-base-content/80">
-                    <span className="font-semibold">{props.secondRowDescription}</span>
-                </div>
-                <div className="space-y-2 col-span-2 text-base-content/80">
-                    <span className="font-light">{props.datetime?.toLocaleString() ?? "-"}</span>
-                </div>
-            </div>
-        </li>
-    )
+import { Pencil } from "lucide-react"
+export default function BoughtItemComponent(props: {
+  itemId: string
+  mainDescription: string
+  secondRowDescription?: string
+  datetime?: Date
+  timeZone?: string
+  pending?: boolean
+  onClick: (id: string) => void
+  edit?: () => void
+}) {
+  return (
+    <li
+      className="flex items-center gap-3 p-3 [overflow-wrap:anywhere] sm:p-4"
+      aria-busy={props.pending}
+    >
+      <input
+        type="checkbox"
+        checked={true}
+        disabled={props.pending}
+        className="checkbox checkbox-primary shrink-0"
+        aria-label={`Undo purchase of ${props.mainDescription}`}
+        onChange={() => props.onClick(props.itemId)}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="text-base-content/70 font-medium break-words line-through">
+          {props.mainDescription}
+        </p>
+        {props.secondRowDescription && (
+          <p className="text-base-content/80 text-sm">
+            {props.secondRowDescription}
+          </p>
+        )}
+        {props.datetime && (
+          <p className="text-base-content/80 text-xs">
+            {props.datetime.toLocaleString(undefined, {
+              timeZone: props.timeZone,
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+        )}
+      </div>
+      {props.edit && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-circle text-base-content/70"
+          disabled={props.pending}
+          aria-label={`Edit ${props.mainDescription}`}
+          onClick={props.edit}
+        >
+          <Pencil aria-hidden="true" className="size-4" />
+        </button>
+      )}
+    </li>
+  )
 }

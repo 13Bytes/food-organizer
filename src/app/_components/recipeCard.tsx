@@ -1,45 +1,66 @@
-import { DocumentTextIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
-import { type RouterOutputs } from "~/trpc/react";
+import { CalendarCheck, ChefHat, Clock3, Users } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
+import { type RouterOutputs } from "~/trpc/react"
 
-type Recipe = RouterOutputs['recipes']['getAllRecipes'][number]
+type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
 
-enum Status {
-  Today = "Today",
-  ThisWeek = "This Week",
-  Other = "Not this week"
-};
-
-export default function RecipeCard(props: { data: Recipe }) {
-  const recipe = props.data
-
-  const status: Status = recipe.meals.some(meal =>
-    meal.datetime.toDateString() === new Date().toDateString())
-    ? Status.Today
-    : recipe.meals.length > 0
-      ? Status.ThisWeek
-      : Status.Other
-
+export default function RecipeCard({ data: recipe }: { data: Recipe }) {
+  const [failedImage, setFailedImage] = useState<string>()
   return (
-    <Link href={`/recipes/${recipe.id}`}>
-      <div className="bg-base-200 rounded-box border border-base-300 p-4 flex flex-row gap-x-4">
-        <DocumentTextIcon className="h-9 w-9 text-primary" />
-        <div className="flex-auto">
-          <p className="text-sm/6 font-semibold text-base-content/95">{recipe.name}</p>
-          <p className="mt-1 truncate text-xs/5 text-base-content/60">{recipe.description}</p>
-        </div>
-        <div className="hidden shrink-0 sm:flex sm:flex-col sm:items-end">
-          <p className="text-sm/6 text-base-content/95">{recipe.totalTimeMin}min</p>
-          <div className="mt-1 flex items-center gap-x-1.5">
-            <div className="inline-grid *:[grid-area:1/1]">
-              {status === Status.Today && <div className="status status-success"></div>}
-              {status === Status.ThisWeek && <div className="status status-info"></div>}
-              {status === Status.Other && <div className="status status-neutral"></div>}
-            </div>
-            <p className="text-xs/5 text-base-content/60">{status}</p>
-          </div>
+    <Link
+      href={`/recipes/${recipe.id}`}
+      className="group flex grow flex-col gap-3 rounded-t-2xl p-4 sm:p-5"
+    >
+      <div className="flex items-start gap-3">
+        {recipe.image?.startsWith("https://") &&
+        failedImage !== recipe.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="size-16 shrink-0 rounded-xl object-cover"
+            src={recipe.image}
+            onError={() => setFailedImage(recipe.image ?? undefined)}
+          />
+        ) : (
+          <span className="bg-primary/10 text-primary grid size-12 shrink-0 place-items-center rounded-xl">
+            <ChefHat aria-hidden="true" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="group-hover:text-primary text-lg leading-snug font-semibold wrap-anywhere">
+            {recipe.name}
+          </h2>
+          {recipe.description && (
+            <p className="text-base-content/75 mt-1 line-clamp-2 text-sm wrap-anywhere">
+              {recipe.description}
+            </p>
+          )}
         </div>
       </div>
+      <div className="text-base-content/75 mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 text-sm">
+        {recipe.totalTimeMin > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <Clock3 size={16} aria-hidden="true" />
+            {recipe.totalTimeMin} min
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1.5">
+          <Users size={16} aria-hidden="true" />
+          {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
+        </span>
+        {recipe.archivedAt && (
+          <span className="badge badge-sm badge-neutral">Archived</span>
+        )}
+        {recipe.meals.length > 0 && (
+          <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium">
+            <CalendarCheck size={14} aria-hidden="true" />
+            Planned <span className="sr-only">in the next 7 days</span>
+          </span>
+        )}
+      </div>
     </Link>
-  );
+  )
 }

@@ -8,8 +8,8 @@ import { ClerkProvider } from '@clerk/nextjs'
 import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
-  title: "FoodOrganizer",
-  description: "Manage your recipes and shopping lists",
+  title: "Food Organizer",
+  description: "Save household recipes, plan meals, and shop from a shared ingredient list.",
   authors: [{ name: "13 Bytes", url: "https://13bytes.de" }],
   icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
@@ -23,13 +23,14 @@ export default function RootLayout({
         <SpeedInsights />
         <ClerkProvider>
           <TRPCReactProvider>
-            <main className="flex w-full h-fit flex-col items-center justify-center">
+            <div className="flex min-h-screen w-full flex-col">
+              <a href="#main-content" className="skip-link">Skip to content</a>
               <Header />
-              <div className="flex-col w-full grow py-4">
+              <main id="main-content" className="w-full grow py-4" tabIndex={-1}>
                 {children}
                 <Analytics />
-              </div>
-            </main>
+              </main>
+            </div>
         </TRPCReactProvider>
         </ClerkProvider>
       </body>

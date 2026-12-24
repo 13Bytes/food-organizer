@@ -1,310 +1,215 @@
-
-import type { inferProcedureBuilderResolverOptions } from "@trpc/server";
+import { serializable } from "~/server/services/transactions"
+import { TRPCError } from "@trpc/server"
+import { z } from "zod"
+import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc"
+import { redisShoppingChanges } from "~/server/redis"
 import {
-  createTRPCRouter,
-  protectedProcedure,
-} from "~/server/api/trpc";
-import { redisCustomListItem, redisItemsLeftToBuy, redisRecentlyBought } from "~/server/redis";
-import { zObjId } from "~/types/generalZod";
-import { zAddBoughtItem, zUpsertCustomListItem } from "~/types/validators";
+  notifyShoppingChanged,
+  readShoppingList,
+  shoppingRangeInput,
+  type ShoppingContext,
+} from "~/server/services/shopping"
+import { zObjId } from "~/types/generalZod"
+import { zAddBoughtItem, zUpsertCustomListItem } from "~/types/validators"
 
-// export const itemEE = new IterableEventEmitter<{
-//   getItemsLeftToBuy: [groupId: zIdType, data: ItemsToBuy],
-//   getRecentlyBought: [groupId: zIdType, data: RecentlyBougtItems],
-//   getCustomListItems: [groupId: zIdType, data: CustomListItems],
-// }>();
+type MemberContext = ShoppingContext & { auth: { userId: string } }
+async function* changes(ctx: MemberContext, signal?: AbortSignal) {
+  for await (const event of redisShoppingChanges.subscribe({
+    identifier: ctx.groupId,
+    abortSignal: signal,
+  })) {
+    const member = await ctx.db.user.findUnique({
+      where: { id: ctx.auth.userId, groupId: ctx.groupId },
+      select: { groupId: true },
+    })
+    if (member?.groupId !== ctx.groupId)
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Your household membership changed. Refresh to continue.",
+      })
+    yield event
+  }
+}
+
+async function purchaseItems(
+  ctx: ShoppingContext,
+  inputs: z.infer<typeof zAddBoughtItem>[],
+) {
+  const pairs = [
+    ...new Map(
+      inputs.map((item) => [`${item.mealId}:${item.recipeItemId}`, item]),
+    ).values(),
+  ]
+  const result = await serializable(ctx.db, async (tx) => {
+    const meals = await tx.meal.findMany({
+      where: {
+        id: { in: pairs.map((item) => item.mealId) },
+        recipe: { groupId: ctx.groupId },
+      },
+      select: {
+        id: true,
+        servings: true,
+        recipe: {
+          select: {
+            recipeItems: {
+              where: {
+                id: { in: pairs.map((item) => item.recipeItemId) },
+                foodItem: { groupId: ctx.groupId, shoppingIgnore: false },
+              },
+              select: { id: true, quantityPerServing: true },
+            },
+          },
+        },
+      },
+    })
+    const byId = new Map(meals.map((meal) => [meal.id, meal]))
+    const rows = pairs.map((pair) => {
+      const meal = byId.get(pair.mealId)
+      const ingredient = meal?.recipe.recipeItems.find(
+        (item) => item.id === pair.recipeItemId,
+      )
+      if (!meal || !ingredient)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message:
+            "An ingredient is no longer on the shopping list for this meal. Refresh the list.",
+        })
+      return {
+        ...pair,
+        groupId: ctx.groupId,
+        quantity: ingredient.quantityPerServing * meal.servings,
+      }
+    })
+    await tx.boughtFoodItem.createMany({ data: rows, skipDuplicates: true })
+    return tx.boughtFoodItem.findMany({
+      where: { groupId: ctx.groupId, OR: pairs },
+    })
+  })
+  await notifyShoppingChanged(ctx.groupId)
+  return result
+}
 
 export const listRouter = createTRPCRouter({
+  getShoppingList: protectedProcedure
+    .input(shoppingRangeInput)
+    .query(({ ctx, input }) => readShoppingList(ctx, input)),
+  getShoppingChanges: protectedProcedure.subscription(async function* ({
+    ctx,
+    signal,
+  }) {
+    yield* changes(ctx, signal)
+  }),
   getItemsLeftToBuy: protectedProcedure
-    .query(async (opts) => await updateItemsLeftToBuy(opts)),
+    .input(shoppingRangeInput)
+    .query(
+      async ({ ctx, input }) => (await readShoppingList(ctx, input)).itemsToBuy,
+    ),
+  getRecentlyBoughtItems: protectedProcedure.query(
+    async ({ ctx }) => (await readShoppingList(ctx)).recentlyBought,
+  ),
+  getCustomListItems: protectedProcedure.query(
+    async ({ ctx }) => (await readShoppingList(ctx)).customItems,
+  ),
 
-
-  getDynamicItemsLeftToBuy: protectedProcedure
-    .subscription(async function* (opts) {
-      const { ctx, signal } = opts;
-      const staticData = await updateItemsLeftToBuy(opts);
-      yield staticData
-
-      for await (const i of redisItemsLeftToBuy.subscribe()) {
-        if (i.groupId === ctx.groupId!) {
-          yield i.data;
-        }
-      }
-    }),
-
+  getDynamicItemsLeftToBuy: protectedProcedure.subscription(async function* ({
+    ctx,
+    signal,
+  }) {
+    yield (await readShoppingList(ctx)).itemsToBuy
+    for await (const _event of changes(ctx, signal))
+      yield (await readShoppingList(ctx)).itemsToBuy
+  }),
+  getDynamicRecentlyBoughtItems: protectedProcedure.subscription(
+    async function* ({ ctx, signal }) {
+      yield (await readShoppingList(ctx)).recentlyBought
+      for await (const _event of changes(ctx, signal))
+        yield (await readShoppingList(ctx)).recentlyBought
+    },
+  ),
+  getDynamicCustomListItems: protectedProcedure.subscription(async function* ({
+    ctx,
+    signal,
+  }) {
+    yield (await readShoppingList(ctx)).customItems
+    for await (const _event of changes(ctx, signal))
+      yield (await readShoppingList(ctx)).customItems
+  }),
 
   addBoughtItem: protectedProcedure
     .input(zAddBoughtItem)
-    .mutation(async (opts) => {
-      const { ctx, input } = opts
-      const item = await ctx.db.boughtFoodItem.create({
-        data: {
-          recipeItemId: input.recipeItemId,
-          mealId: input.mealId,
-          groupId: ctx.groupId!,
-        }
-      });
-      await Promise.all([
-        updateItemsLeftToBuy(opts),
-        updateRecentlyBoughtItems(opts)
-      ])
-      return item;
-    }),
-
-
-  getRecentlyBoughtItems: protectedProcedure
-    .query(async (opts) => {
-      return await updateRecentlyBoughtItems(opts)
-    }),
-
-
-  getDynamicRecentlyBoughtItems: protectedProcedure
-    .subscription(async function* (opts) {
-      const { ctx, signal } = opts;
-      const staticData = await updateRecentlyBoughtItems(opts);
-      yield staticData;
-
-      for await (const i of redisRecentlyBought.subscribe()) {
-        if (i.groupId === ctx.groupId!) {
-          yield i.data;
-        }
-      }
-    }),
-
-
+    .mutation(
+      async ({ ctx, input }) => (await purchaseItems(ctx, [input]))[0]!,
+    ),
+  addBoughtItems: protectedProcedure
+    .input(z.object({ items: z.array(zAddBoughtItem).min(1).max(200) }))
+    .mutation(({ ctx, input }) => purchaseItems(ctx, input.items)),
   removeBoughtItem: protectedProcedure
     .input(zObjId)
-    .mutation(async (opts) => {
-      const { ctx, input } = opts
-      await ctx.db.boughtFoodItem.delete({
-        where: {
-          id: input.id,
-          groupId: ctx.groupId
-        }
-      });
-      await Promise.all([
-        updateItemsLeftToBuy(opts),
-        updateRecentlyBoughtItems(opts)
-      ])
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.boughtFoodItem.deleteMany({
+        where: { id: input.id, groupId: ctx.groupId },
+      })
+      await notifyShoppingChanged(ctx.groupId)
     }),
-
 
   upsertCustomListItem: protectedProcedure
     .input(zUpsertCustomListItem)
-    .mutation(async (opts) => {
-      const { ctx, input } = opts
-      if (!!input.id) {
-        await ctx.db.customListItem.update({
-          where: {
-            id: input.id,
-            groupId: ctx.groupId!,
-          },
-          data: {
-            ...input
-          }
+    .mutation(async ({ ctx, input }) => {
+      if (input.categoryId)
+        await ctx.db.category.findUniqueOrThrow({
+          where: { id: input.categoryId, groupId: ctx.groupId },
         })
-      }
-      await ctx.db.customListItem.create({
-        data: {
-          name: input.name,
-          details: input.details,
-          quantity: input.quantity,
-          unit: input.unit,
-          groupId: ctx.groupId!,
-        }
-      })
-      await updateCustomListItems(opts)
+      const { id, ...data } = input
+      const item = id
+        ? await ctx.db.customListItem.update({
+            where: { id, groupId: ctx.groupId },
+            data,
+          })
+        : await ctx.db.customListItem.create({
+            data: { ...data, groupId: ctx.groupId },
+          })
+      await notifyShoppingChanged(ctx.groupId)
+      return item
     }),
-
-
+  deleteCustomListItem: protectedProcedure
+    .input(zObjId)
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.customListItem.deleteMany({
+        where: { id: input.id, groupId: ctx.groupId },
+      })
+      await notifyShoppingChanged(ctx.groupId)
+    }),
   checkCustomListItem: protectedProcedure
     .input(zObjId)
-    .mutation(async (opts) => {
-      const { ctx, input } = opts
-      const item = await ctx.db.customListItem.update({
-        where: {
-          id: input.id,
-          groupId: ctx.groupId!
-        },
-        data: {
-          boughtAt: new Date()
-        }
-      });
-      await updateCustomListItems(opts)
-      return item;
+    .mutation(async ({ ctx, input }) => {
+      // Repeating a check must not move an old purchase into the recent window.
+      await ctx.db.customListItem.updateMany({
+        where: { id: input.id, groupId: ctx.groupId, boughtAt: null },
+        data: { boughtAt: new Date() },
+      })
+      await notifyShoppingChanged(ctx.groupId)
+      return ctx.db.customListItem.findUniqueOrThrow({
+        where: { id: input.id, groupId: ctx.groupId },
+      })
     }),
-
-
   unCheckCustomListItem: protectedProcedure
     .input(zObjId)
-    .mutation(async (opts) => {
-      const { ctx, input } = opts
+    .mutation(async ({ ctx, input }) => {
       const item = await ctx.db.customListItem.update({
-        where: {
-          id: input.id,
-          groupId: ctx.groupId!
-        },
-        data: {
-          boughtAt: null
-        }
-      });
-      await updateCustomListItems(opts)
-      return item;
-    }),
-
-
-  getDynamicCustomListItems: protectedProcedure
-    .subscription(async function* (opts) {
-      const { ctx, signal } = opts;
-      const staticData = await updateCustomListItems(opts);
-      yield staticData;
-
-      for await (const i of redisCustomListItem.subscribe()) {
-        if (i.groupId === ctx.groupId!) {
-          yield i.data;
-        }
-      }
-    }),
-});
-
-
-export const updateItemsLeftToBuy = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
-  const { ctx } = opts;
-  const data = await ctx.db.$transaction(async (tx) => {
-    const requiredMeals = await tx.meal.findMany({
-      where: {
-        recipe: { groupId: ctx.groupId },
-        datetime: {
-          gte: new Date(new Date().setHours(0, 0, 0, 0)),
-          lte: new Date(new Date().setDate(new Date().getDate() + 21)),
-        },
-      },
-      include: {
-        recipe: {
-          include:
-          {
-            recipeItems: {
-              select: {
-                foodItem: {include: {category: true}}, foodItemId: true, id: true, quantityPerServing: true, details: true
-              },
-              where: {
-                foodItem: { shoppingIgnore: false }
-              }
-            },
-          },
-          omit: {
-            instructions: true,
-            totalTimeMin: true,
-            groupId: true,
-            image: true,
-            description: true,
-          }
-        }
-      },
-    })
-
-    const itemsLeftToBuy = await Promise.all(
-      requiredMeals.map(async (meal) => {
-        const requiredItems = meal.recipe.recipeItems;
-        const allBoughtItems = await tx.boughtFoodItem.findMany({
-          where: {
-            mealId: meal.id,
-            groupId: ctx.groupId,
-            recipeItem: { foodItemId: { in: requiredItems.map(item => item.foodItemId) } }
-          },
-          include: {
-            recipeItem: {
-              include: {
-                foodItem: {
-                  include: {
-                    category: true,
-                  }
-                }
-              }
-            }
-          }
-        });
-        const allBoughtItemIds = allBoughtItems.map((item) => item.recipeItem.foodItemId);
-        const itemsLeftToBuyWithoutQuantity = requiredItems.filter((reqItem) => !allBoughtItemIds.includes(reqItem.foodItemId))
-        const itemsLeftToBuy = itemsLeftToBuyWithoutQuantity.map((item) => ({
-          ...item,
-          quantity: item.quantityPerServing * meal.servings,
-          mealId: meal.id,
-          meal: meal.recipe.name,
-          requiredAt: meal.datetime,
-        }))
-        return itemsLeftToBuy
+        where: { id: input.id, groupId: ctx.groupId },
+        data: { boughtAt: null },
       })
-    );
-    const flattenedItems = itemsLeftToBuy.reduce(function (acc, item) {
-      return acc.concat(item);
-    }, []);
-    return flattenedItems
-  })
-  await redisItemsLeftToBuy.publish({ value: { groupId: ctx.groupId!, data } });
-  return data
-}
-export type ItemsToBuy = Awaited<ReturnType<typeof updateItemsLeftToBuy>>;
+      await notifyShoppingChanged(ctx.groupId)
+      return item
+    }),
+})
 
-
-
-export const updateRecentlyBoughtItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
-  const { ctx } = opts;
-  const boughtItems = await ctx.db.boughtFoodItem.findMany({
-    where: {
-      groupId: ctx.groupId,
-      createdAt: {
-        gte: new Date(new Date().setDate(new Date().getDate() - 1))
-      }
-    },
-    include: {
-      recipeItem: {
-        include: {
-          foodItem: true,
-        }
-      },
-      meal: {
-        include: {
-          recipe: { select: { name: true, id: true, servings: true } }
-        }
-      }
-    },
-    orderBy: {
-      createdAt: 'desc'
-    }
-  });
-  const data = boughtItems.map(item => ({
-    ...item,
-    quantity: item.recipeItem.quantityPerServing * item.meal.servings,
-  }));
-  await redisRecentlyBought.publish({ value: { groupId: ctx.groupId!, data } });
-  return data
-}
-export type RecentlyBougtItems = Awaited<ReturnType<typeof updateRecentlyBoughtItems>>;
-
-export const updateCustomListItems = async (opts: inferProcedureBuilderResolverOptions<typeof protectedProcedure>) => {
-  const { ctx } = opts;
-  const data = await ctx.db.customListItem.findMany({
-    where: {
-      OR: [
-        {
-          groupId: ctx.groupId!,
-          boughtAt: {
-            gte: new Date(new Date().setDate(new Date().getDate() - 1)),
-          },
-        },
-        {
-          groupId: ctx.groupId!,
-          boughtAt: null
-        }
-      ]
-    },
-    include: {
-      category: true
-    }
-  });
-  await redisCustomListItem.publish({ value: { groupId: ctx.groupId!, data } });
-  return data;
-}
-export type CustomListItems = Awaited<ReturnType<typeof updateCustomListItems>>;
-
+export type ItemsToBuy = Awaited<
+  ReturnType<typeof readShoppingList>
+>["itemsToBuy"]
+export type RecentlyBougtItems = Awaited<
+  ReturnType<typeof readShoppingList>
+>["recentlyBought"]
+export type CustomListItems = Awaited<
+  ReturnType<typeof readShoppingList>
+>["customItems"]

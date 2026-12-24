@@ -1,6 +1,7 @@
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { categoryRouter } from "./routers/categoryRouter";
 import { foodItemRouter } from "./routers/foodItemRouter";
+import { imageRouter } from "./routers/imageRouter";
 import { groupRouter } from "./routers/groupRouter";
 import { listRouter } from "./routers/listRouter";
 import { mealRouter } from "./routers/mealRouter";
@@ -16,6 +17,7 @@ export const appRouter = createTRPCRouter({
   categories: categoryRouter,
   foodItems: foodItemRouter,
   groups: groupRouter,
+  images: imageRouter,
   list: listRouter,
   meals: mealRouter,
   recipes: recipesRouter,

@@ -1,45 +1,241 @@
-"use client";
-import { useRouter } from 'next/navigation';
-import { useState } from "react";
-import { api } from "~/trpc/react";
-import AddButton from "../_components/addButton";
-import LoadingIndicator from "../_components/loadingIndicator";
-import RecipeCard from "../_components/recipeCard";
-import SearchBar from "../_components/searchbar";
+"use client"
 
-export default function Home() {
-  const router = useRouter()
-  const [searchString, setSearchString] = useState("")
-  const recipes = api.recipes.getAllRecipes.useQuery().data
-  const displayedRecipes = recipes?.filter((recipe) => {
-    const search = searchString.toLowerCase()
-    return recipe.name.toLowerCase().includes(search) || recipe.description.toLowerCase().includes(search)
+import { Archive, ArchiveRestore, BookOpen, Copy, Plus } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
+import { api, type RouterOutputs } from "~/trpc/react"
+import LoadingIndicator from "../_components/loadingIndicator"
+import RecipeCard from "../_components/recipeCard"
+import { FormError, RequestError } from "../_components/requestState"
+import SearchBar from "../_components/searchbar"
+
+type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
+type Change = "archive" | "restore" | "duplicate"
+
+export default function Recipes() {
+  const [search, setSearch] = useState("")
+  const [includeArchived, setIncludeArchived] = useState(false)
+  const [quick, setQuick] = useState(false)
+  const [planned, setPlanned] = useState(false)
+  const recipes = api.recipes.getAllRecipes.useQuery({
+    includeArchived,
+    includeIngredients: true,
   })
-  const AddRecipeButton = () => <AddButton onClick={() => { router.push("/recipes/new") }} />
+  const archive = api.recipes.archiveRecipe.useMutation()
+  const restore = api.recipes.restoreRecipe.useMutation()
+  const duplicate = api.recipes.duplicateRecipe.useMutation()
+  const utils = api.useUtils()
+  const [error, setError] = useState<unknown>()
+  const [pending, setPending] = useState<string>()
+  const [notice, setNotice] = useState<{
+    action: Change
+    id: string
+    name: string
+  }>()
 
-
-  if (!recipes)
-    return <LoadingIndicator />
-  if (recipes?.length === 0)
-    return <>
-      <div className="mt-20 text-lg justify-self-center px-4">
-        No recipes found - create some!
-      </div>
-      <AddRecipeButton />
-    </>
-  else {
-    return (
-      <>
-        <div className="flex grow flex-row justify-center md:justify-end mb-3 px-4">
-          <SearchBar searchString={searchString} setSearchString={setSearchString} />
-        </div>
-        <div className="flex flex-row items-center justify-center gap-x-6 gap-y-4 flex-wrap animate-in fade-in">
-          {displayedRecipes?.map((recipe) => (
-            <RecipeCard key={recipe.id} data={recipe} />
-          ))}
-        </div>
-        < AddRecipeButton />
-      </>
-    )
+  async function change(action: Change, recipe: Pick<Recipe, "id" | "name">) {
+    setPending(recipe.id)
+    setError(undefined)
+    setNotice(undefined)
+    try {
+      const result = await { archive, restore, duplicate }[action].mutateAsync({
+        id: recipe.id,
+      })
+      setNotice({
+        action,
+        id: result.id,
+        name: action === "duplicate" ? result.name : recipe.name,
+      })
+      await utils.recipes.invalidate()
+    } catch (cause) {
+      setError(cause)
+    } finally {
+      setPending(undefined)
+    }
   }
+
+  const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
+  const displayed = (recipes.data ?? []).filter((recipe) => {
+    if (planned && !recipe.meals.length) return false
+    if (quick && (!recipe.totalTimeMin || recipe.totalTimeMin > 30))
+      return false
+    if (!words.length) return true
+    const text = [
+      recipe.name,
+      recipe.description,
+      ...(recipe.recipeItems
+        ? recipe.recipeItems.map((item) => item.foodItem.name)
+        : []),
+    ]
+      .join(" ")
+      .toLocaleLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-10">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold tracking-tight">Recipes</h1>
+        <Link href="/recipes/new" className="btn btn-primary">
+          <Plus size={18} aria-hidden="true" />
+          Add recipe
+        </Link>
+      </div>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="min-w-0 grow basis-80">
+          <SearchBar
+            searchString={search}
+            setSearchString={setSearch}
+            label="Search recipes"
+            placeholder="Search recipes or ingredients"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className={quick ? "btn btn-primary" : "btn bg-base-100"}
+            aria-pressed={quick}
+            onClick={() => setQuick(!quick)}
+          >
+            30 min or less
+          </button>
+          <button
+            className={planned ? "btn btn-primary" : "btn bg-base-100"}
+            aria-pressed={planned}
+            onClick={() => setPlanned(!planned)}
+          >
+            Planned · next 7 days
+          </button>
+          <label className="flex cursor-pointer items-center gap-2 py-2 text-sm sm:pl-2">
+            <input
+              type="checkbox"
+              className="checkbox checkbox-primary checkbox-sm"
+              checked={includeArchived}
+              onChange={(event) => setIncludeArchived(event.target.checked)}
+            />
+            Include archived
+          </label>
+        </div>
+      </div>
+      {recipes.error && (
+        <RequestError error={recipes.error} retry={() => recipes.refetch()} />
+      )}
+      <FormError error={error} />
+      {notice && (
+        <div
+          role="status"
+          className="bg-primary/10 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm"
+        >
+          <span className="wrap-anywhere">
+            {notice.action === "archive"
+              ? "Archived"
+              : notice.action === "restore"
+                ? "Restored"
+                : "Created"}{" "}
+            “{notice.name}”.
+          </span>
+          {notice.action === "duplicate" ? (
+            <Link
+              className="btn btn-sm btn-ghost"
+              href={`/recipes/${notice.id}/edit`}
+            >
+              Edit copy
+            </Link>
+          ) : (
+            <button
+              disabled={!!pending}
+              className="btn btn-sm btn-ghost"
+              onClick={() =>
+                void change(
+                  notice.action === "archive" ? "restore" : "archive",
+                  notice,
+                )
+              }
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+      {recipes.isLoading && <LoadingIndicator />}
+      {recipes.data && displayed.length === 0 && (
+        <div className="border-base-300 bg-base-100 rounded-2xl border px-4 py-12 text-center">
+          <BookOpen
+            className="text-primary mx-auto mb-4"
+            size={36}
+            aria-hidden="true"
+          />
+          {recipes.data.length ? (
+            <>
+              <p role="status" className="font-semibold">
+                No recipes match these filters.
+              </p>
+              <button
+                className="btn btn-ghost mt-3"
+                onClick={() => {
+                  setSearch("")
+                  setQuick(false)
+                  setPlanned(false)
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          ) : (
+            <>
+              <h2 className="text-xl font-semibold">
+                Start your recipe collection
+              </h2>
+              <p className="text-base-content/75 mt-2">
+                Save a favourite meal to use in your calendar and shopping list.
+              </p>
+              <Link href="/recipes/new" className="btn btn-primary mt-5">
+                Create a recipe
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {displayed.map((recipe) => (
+          <li
+            key={recipe.id}
+            aria-busy={pending === recipe.id}
+            className="border-base-300 bg-base-100 hover:border-primary/60 flex min-w-0 flex-col rounded-2xl border transition-colors"
+          >
+            <RecipeCard data={recipe} />
+            <div className="border-base-300/75 flex flex-wrap items-center justify-end gap-1 border-t px-2 py-1">
+              <button
+                className="btn btn-ghost btn-sm min-h-10"
+                disabled={!!pending}
+                aria-label={`Duplicate ${recipe.name}`}
+                onClick={() => void change("duplicate", recipe)}
+              >
+                <Copy size={15} aria-hidden="true" />
+                Duplicate
+              </button>
+              <button
+                className="btn btn-ghost btn-sm min-h-10"
+                disabled={!!pending}
+                aria-label={`${recipe.archivedAt ? "Restore" : "Archive"} ${recipe.name}`}
+                onClick={() =>
+                  void change(recipe.archivedAt ? "restore" : "archive", recipe)
+                }
+              >
+                {recipe.archivedAt ? (
+                  <>
+                    <ArchiveRestore size={15} aria-hidden="true" />
+                    Restore
+                  </>
+                ) : (
+                  <>
+                    <Archive size={15} aria-hidden="true" />
+                    Archive
+                  </>
+                )}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
