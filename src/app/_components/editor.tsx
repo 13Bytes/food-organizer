@@ -1,7 +1,9 @@
 "use client"
 
+import { InstructionToolbar, UnderlineTool } from "./instructionToolbar"
+import RecipeInstructions from "./recipeInstructions"
 import type EditorJS from "@editorjs/editorjs"
-import type { EditorConfig } from "@editorjs/editorjs"
+import type { EditorConfig, BlockToolConstructable } from "@editorjs/editorjs"
 import type { Updater } from "@tanstack/react-form"
 import { upload } from "@vercel/blob/client"
 import {
@@ -49,6 +51,7 @@ export default function Editor({
   const callback = useRef(onChange)
   const lastEmitted = useRef<string | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const [preview, setPreview] = useState<string>()
   const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
   const hasValue = value !== undefined
@@ -95,8 +98,13 @@ export default function Editor({
           "These instructions are damaged or use an unsupported format. Your saved recipe has not been changed.",
         )
       const tools = {
-        header: header.default,
-        list: list.default,
+        underline: UnderlineTool,
+        // The header package still declares the previous renderSettings type.
+        header: {
+          class: header.default as unknown as BlockToolConstructable,
+          inlineToolbar: true,
+        },
+        list: { class: list.default, inlineToolbar: true },
         image: {
           class: image.default,
           config: {
@@ -128,6 +136,7 @@ export default function Editor({
         holder: holder.current,
         data: parsed,
         tools,
+        inlineToolbar: true,
         readOnly: readonly,
         minHeight: 110,
         placeholder: "Write your first step…",
@@ -228,18 +237,46 @@ export default function Editor({
           )}
         </div>
       )}
-      <div
-        ref={holder}
-        role="group"
-        aria-label={labelledBy ? undefined : "Recipe instructions editor"}
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        onBlur={onBlur}
-        className="prose border-base-300 text-base-content min-h-32 max-w-none rounded-lg border p-3"
-      />
-      {!readonly && (
-        <p className="text-base-content/75 text-sm">
-          Images use public links. Avoid uploading personal information.
+      <div className="border-base-300 bg-base-100 rounded-xl border">
+        {!readonly && !loading && instance.current && (
+          <InstructionToolbar
+            editor={instance.current}
+            holder={holder}
+            preview={preview !== undefined}
+            togglePreview={() => {
+              if (preview !== undefined) {
+                setPreview(undefined)
+                return
+              }
+              if (instance.current)
+                void readInstructions(instance.current)
+                  .then(setPreview)
+                  .catch(() =>
+                    setError("Could not preview instructions. Try again."),
+                  )
+            }}
+          />
+        )}
+        {preview !== undefined && (
+          <div className="p-5">
+            <RecipeInstructions value={preview} />
+          </div>
+        )}
+        <div
+          hidden={preview !== undefined}
+          ref={holder}
+          role="group"
+          aria-label={labelledBy ? undefined : "Recipe instructions editor"}
+          aria-labelledby={labelledBy}
+          aria-describedby={describedBy}
+          onBlur={onBlur}
+          className="recipe-editor recipe-copy min-h-32 px-4 py-3 min-[651px]:pl-20"
+        />
+      </div>
+      {!readonly && preview === undefined && (
+        <p className="text-base-content/75 mt-2 text-sm">
+          Select text to format it. Use + beside a line to add a photo. Uploaded
+          photos are public.
         </p>
       )}
     </div>

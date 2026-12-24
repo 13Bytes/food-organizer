@@ -1,7 +1,8 @@
 "use client"
 import { useRef, useState } from "react"
-import { Check, Plus, Search, Wheat, X } from "lucide-react"
+import { Check, Plus, Wheat, X } from "lucide-react"
 import { api, type RouterOutputs } from "~/trpc/react"
+import SearchBar from "../_components/searchbar"
 import IngredientCard from "../_components/ingredientCard"
 import IngredientForm from "../_components/ingredientForm"
 import LoadingIndicator from "../_components/loadingIndicator"
@@ -53,19 +54,14 @@ export default function FoodItems() {
         </button>
       </div>
       <div className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4">
-        <label className="input mb-3 w-full">
-          <Search
-            aria-hidden="true"
-            className="text-base-content/60 size-4 shrink-0"
+        <div className="mb-3">
+          <SearchBar
+            label="Search ingredients"
+            placeholder="Search ingredients"
+            searchString={search}
+            setSearchString={setSearch}
           />
-          <input
-            aria-label="Search ingredients"
-            type="search"
-            value={search}
-            placeholder="Search by name, details or description"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
+        </div>
         <div
           role="group"
           aria-label="Ingredient category filters"

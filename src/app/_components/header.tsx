@@ -2,7 +2,7 @@ import Link from "next/link"
 import { auth } from "@clerk/nextjs/server"
 import { CookingPot } from "lucide-react"
 import { SignOutButton } from "./signOutButton"
-import { MenuItems } from "./headerMenuItems"
+import { MenuItems, VisitorMenu } from "./headerMenuItems"
 
 export async function Header() {
   const { userId, sessionClaims } = await auth()
@@ -27,24 +27,7 @@ export async function Header() {
             <MenuItems />
           </nav>
         )}
-        {userId ? (
-          <SignOutButton />
-        ) : (
-          <div className="flex items-center gap-6">
-            <Link
-              href="/#how-it-works"
-              className="hover:text-primary hidden text-sm font-semibold sm:block"
-            >
-              How it works
-            </Link>
-            <Link
-              href="/sign-in?redirect_url=%2F"
-              className="btn btn-outline btn-primary rounded-xl"
-            >
-              Sign in
-            </Link>
-          </div>
-        )}
+        {userId ? <SignOutButton /> : <VisitorMenu />}
       </div>
     </header>
   )

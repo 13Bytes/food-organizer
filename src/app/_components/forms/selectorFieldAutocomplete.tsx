@@ -37,6 +37,7 @@ export default function SelectorFieldAutocomplete({
     field.store,
     (state) => state.meta.errors as unknown[],
   )
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null)
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [pending, setPending] = useState(false)
@@ -59,6 +60,8 @@ export default function SelectorFieldAutocomplete({
       <Popover
         open={open}
         onOpenChange={(value) => {
+          if (value)
+            setContainer(document.getElementById(id)?.closest("dialog") ?? null)
           setOpen(value)
           setSearch("")
           setError(null)
@@ -76,11 +79,18 @@ export default function SelectorFieldAutocomplete({
             aria-describedby={errors.length ? id + "-errors" : undefined}
             className="input flex w-full min-w-0 cursor-pointer items-center justify-between text-left font-normal"
           >
-            <span className="truncate">{selected ?? defaultSelectionText}</span>
+            <span className="min-w-0 truncate">
+              {selected ?? defaultSelectionText}
+            </span>
             <ChevronsUpDown className="size-4 shrink-0" aria-hidden="true" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-[min(20rem,calc(100vw-3rem))] p-0">
+        <PopoverContent
+          container={container}
+          collisionPadding={12}
+          sideOffset={7}
+          className="flex max-h-[var(--radix-popover-content-available-height)] w-[var(--radix-popover-trigger-width)] min-w-[min(16rem,calc(100vw-4rem))] flex-col overflow-y-auto rounded-xl p-0"
+        >
           <Command
             filter={(_value, query, keywords = []) =>
               keywords.join(" ").toLowerCase().includes(query.toLowerCase())
@@ -123,7 +133,7 @@ export default function SelectorFieldAutocomplete({
             ) && (
               <button
                 type="button"
-                className="btn btn-ghost w-full justify-start"
+                className="btn btn-ghost h-auto w-full shrink-0 justify-start py-2 wrap-anywhere"
                 disabled={pending}
                 onClick={() => {
                   setPending(true)

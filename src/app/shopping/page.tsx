@@ -138,12 +138,12 @@ export default function ShoppingPage() {
         aria-label="Meal dates"
         className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4"
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="min-w-0 flex-auto text-sm font-medium">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <label className="col-span-2 min-w-0 text-sm font-medium sm:col-span-1">
             Starting date
             <input
               type="date"
-              className="input mt-1 block w-full min-w-0"
+              className="input mt-1 flex w-full min-w-0"
               value={startDate ?? list.data?.startDate ?? ""}
               onChange={(event) =>
                 setStartDate(event.target.value || undefined)
@@ -153,7 +153,7 @@ export default function ShoppingPage() {
           <label className="flex-auto text-sm font-medium">
             Planning range
             <select
-              className="select mt-1 block w-full"
+              className="select mt-1 flex w-full items-center"
               value={days}
               onChange={(event) => setDays(Number(event.target.value))}
             >
