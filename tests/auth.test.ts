@@ -144,7 +144,15 @@ describe("recoverable membership synchronization", () => {
 describe("household starter ingredients", () => {
   it.each(["de", "en", undefined] as const)("seeds only the new household with locale %s", async starterLocale => {
     const createMany = vi.fn();
+    let categories: { id: string; name: string; groupId: string }[] = [];
+    const category = {
+      createMany: vi.fn(({ data }: { data: { name: string; groupId: string }[] }) => {
+        categories = data.map(row => ({ ...row, id: "id:" + row.name }));
+      }),
+      findMany: vi.fn(async () => categories),
+    };
     const tx = {
+      category,
       group: { create: vi.fn().mockResolvedValue({ id: groupA }) },
       user: { upsert: vi.fn().mockResolvedValue({groupId:null}), update: vi.fn() },groupMembership:{findUnique:vi.fn(),create:vi.fn()},
       foodItem: { createMany },
@@ -155,13 +163,19 @@ describe("household starter ingredients", () => {
     }, null));
     await caller.upsertGroup({ name: "Kitchen", starterLocale });
     expect(createMany).toHaveBeenCalledOnce();
-    const { data } = createMany.mock.calls[0]![0] as { data: { groupId: string; name: string; unit: string }[] };
+    const { data } = createMany.mock.calls[0]![0] as { data: { groupId: string; name: string; unit: string; categoryId: string | null }[] };
     expect(data).toHaveLength(58);
     expect(new Set(data.map(item => item.name)).size).toBe(58);
     expect(data.every(item => item.groupId === groupA && !("de" in item))).toBe(true);
+    expect(category.createMany).toHaveBeenCalledOnce();
+    expect(category.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { groupId: groupA } }));
+    expect(new Set(categories.map(row => row.name)).size).toBe(13);
+    expect(categories.every(row => row.groupId === groupA)).toBe(true);
+    expect(data.every(item => categories.some(row => row.id === item.categoryId))).toBe(true);
+    expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Erbsen" : "Peas", categoryId: starterLocale === "de" ? "id:Tiefkühl" : "id:Frozen" }));
     expect(data).toContainEqual(starterLocale === "de"
-      ? { name: "Eier", details: "", description: "", unit: "Stk.", multiples: 10, shoppingIgnore: false, groupId: groupA }
-      : { name: "Eggs", details: "", description: "", unit: "pcs", multiples: 10, shoppingIgnore: false, groupId: groupA });
+      ? { name: "Eier", details: "", description: "", unit: "Stk.", multiples: 10, shoppingIgnore: false, categoryId: "id:Milchprodukte & Eier", groupId: groupA }
+      : { name: "Eggs", details: "", description: "", unit: "pcs", multiples: 10, shoppingIgnore: false, categoryId: "id:Dairy & Eggs", groupId: groupA });
     expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Knoblauch" : "Garlic", unit: starterLocale === "de" ? "Zehen" : "cloves" }));
     expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Salz" : "Salt", shoppingIgnore: true }));
     expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Olivenöl" : "Olive Oil", unit: "ml", multiples: 500, shoppingIgnore: true }));

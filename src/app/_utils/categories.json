@@ -1,0 +1,15 @@
+{
+  "produce": { "en": "Fruits & Vegetables", "de": "Obst & Gemüse" },
+  "meat": { "en": "Meat, Fish & Co.", "de": "Fleisch, Fisch & Co." },
+  "dairy": { "en": "Dairy & Eggs", "de": "Milchprodukte & Eier" },
+  "bakery": { "en": "Bread & Bakery", "de": "Brot & Backwaren" },
+  "pasta": { "en": "Pasta, Rice & Co.", "de": "Nudeln, Reis & Co." },
+  "canned": { "en": "Canned Goods", "de": "Konserven" },
+  "sauces": { "en": "Oils, Sauces & Spices", "de": "Öle, Saucen & Gewürze" },
+  "baking": { "en": "Baking", "de": "Backzutaten" },
+  "breakfast": { "en": "Breakfast & Spreads", "de": "Frühstück & Aufstriche" },
+  "frozen": { "en": "Frozen", "de": "Tiefkühl" },
+  "snacks": { "en": "Snacks & Sweets", "de": "Snacks & Süßes" },
+  "drinks": { "en": "Drinks", "de": "Getränke" },
+  "household": { "en": "Household & Hygiene", "de": "Haushalt & Hygiene" }
+}

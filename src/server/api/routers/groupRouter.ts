@@ -7,7 +7,10 @@ import {
   notifyShoppingChanged,
   notifyRecipesChanged,
 } from "~/server/services/shopping"
-import { commonIngredients } from "~/app/_utils/group_bootstrapping"
+import {
+  commonCategories,
+  commonIngredients,
+} from "~/app/_utils/group_bootstrapping"
 import {
   authenticatedProcedure,
   createTRPCRouter,
@@ -241,8 +244,15 @@ export const groupRouter = createTRPCRouter({
           ctx.auth.userId,
           created.id,
         )
+        await tx.category.createMany({
+          data: commonCategories(created.id, input.starterLocale),
+        })
+        const categories = await tx.category.findMany({
+          where: { groupId: created.id },
+          select: { id: true, name: true },
+        })
         await tx.foodItem.createMany({
-          data: commonIngredients(created.id, input.starterLocale),
+          data: commonIngredients(created.id, input.starterLocale, categories),
         })
         return { group: created, defaultId }
       })
