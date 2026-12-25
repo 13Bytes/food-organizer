@@ -26,7 +26,7 @@ function context(db: Record<string, unknown>, claim: string | null = groupB, aut
   } as unknown as Awaited<ReturnType<typeof createTRPCContext>>;
 }
 function member(groupId: string | null = groupA) {
-  return { findUnique: vi.fn().mockResolvedValue({ groupId, group: groupId ? { timeZone: "UTC" } : null }) };
+  return { findUnique: vi.fn().mockResolvedValue({ groupId,memberships:groupId?[{groupId}]:[], group: groupId ? { timeZone: "UTC" } : null }) };
 }
 
 beforeEach(() => { updateUserMetadata.mockResolvedValue({}); });
@@ -87,14 +87,14 @@ describe("database household authorization", () => {
     await expect(caller.addBoughtItem({ recipeItemId: itemId, mealId })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(createMany).not.toHaveBeenCalled();
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { in: [mealId] }, recipe: { groupId: groupA } },
+      where: {groupId:groupA, id: { in: [mealId] }, recipe: { groupId: groupA } },
       select: expect.objectContaining({ recipe: { select: { recipeItems: { where: { id: { in: [itemId] }, foodItem: { groupId: groupA, shoppingIgnore: false } }, select: { id: true, quantityPerServing: true } } } } }),
     }));
   });
 
   it("connects new recipe ingredients only from the current household", async () => {
     const create = vi.fn().mockResolvedValue({ id: itemId });
-    const caller = recipesRouter.createCaller(context({ user: member(), recipe: { create } }));
+    const caller = recipesRouter.createCaller(context({ user: member(), $transaction:(fn: (tx:unknown)=>unknown)=>fn({user:{findUniqueOrThrow:async()=>({groupId:groupA,memberships:[{groupId:groupA}]})},groupMembership:{count:async()=>1},recipe:{create}}) }));
     await caller.createRecipe({ name: "Dinner", description: "", instructions: "", servings: 2, totalTimeMin: 20, recipeItems: [{ foodItemId: itemId, quantity: 2, details: "" }] });
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ recipeItems: { create: [{ foodItem: { connect: { id: itemId, groupId: groupA } }, quantityPerServing: 1, details: "" }] } }) }));
   });
@@ -122,7 +122,8 @@ describe("recoverable membership synchronization", () => {
   it("commits leaving before contacting Clerk and reports sync failure", async () => {
     const update = vi.fn().mockResolvedValue({ groupId: null });
     updateUserMetadata.mockImplementation(async () => { expect(update).toHaveBeenCalledOnce(); throw new Error("Clerk unavailable"); });
-    const caller = groupRouter.createCaller(context({ user: { ...member(), update } }));
+    const tx={user:{findUniqueOrThrow:async()=>({groupId:groupA,_count:{memberships:1}}),update},groupMembership:{count:async()=>2,delete:vi.fn()},recipeShare:{findMany:async()=>[],deleteMany:vi.fn()}}
+    const caller=groupRouter.createCaller(context({user:member(),$transaction:(fn:(client:typeof tx)=>unknown)=>fn(tx)}))
     await expect(caller.leaveGroup()).resolves.toEqual({ groupId: null, metadataSynced: false });
     expect(update).toHaveBeenCalledWith({ where: { id: userId, groupId: groupA }, data: { groupId: null } });
   });
@@ -133,10 +134,45 @@ describe("recoverable membership synchronization", () => {
     expect(updateUserMetadata).toHaveBeenCalledWith(userId, { publicMetadata: { groupId: null } });
   });
 
-  it("rejects creation for an existing member even with missing claims", async () => {
+  it("rejects a forged explicit household even when the default is valid",async()=>{
+    const ctx=context({user:member(),groupMembership:{findUnique:async()=>null}})
+    ctx.headers.set("x-household",groupB)
+    await expect(categoryRouter.createCaller(ctx).getAll()).rejects.toMatchObject({code:"FORBIDDEN"})
+  })
+});
+
+describe("household starter ingredients", () => {
+  it.each(["de", "en", undefined] as const)("seeds only the new household with locale %s", async starterLocale => {
+    const createMany = vi.fn();
+    const tx = {
+      group: { create: vi.fn().mockResolvedValue({ id: groupA }) },
+      user: { upsert: vi.fn().mockResolvedValue({groupId:null}), update: vi.fn() },groupMembership:{findUnique:vi.fn(),create:vi.fn()},
+      foodItem: { createMany },
+    };
+    const caller = groupRouter.createCaller(context({
+      user: member(null),
+      $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx),
+    }, null));
+    await caller.upsertGroup({ name: "Kitchen", starterLocale });
+    expect(createMany).toHaveBeenCalledOnce();
+    const { data } = createMany.mock.calls[0]![0] as { data: { groupId: string; name: string; unit: string }[] };
+    expect(data).toHaveLength(58);
+    expect(new Set(data.map(item => item.name)).size).toBe(58);
+    expect(data.every(item => item.groupId === groupA && !("de" in item))).toBe(true);
+    expect(data).toContainEqual(starterLocale === "de"
+      ? { name: "Eier", details: "", description: "", unit: "Stk.", multiples: 10, shoppingIgnore: false, groupId: groupA }
+      : { name: "Eggs", details: "", description: "", unit: "pcs", multiples: 10, shoppingIgnore: false, groupId: groupA });
+    expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Knoblauch" : "Garlic", unit: starterLocale === "de" ? "Zehen" : "cloves" }));
+    expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Salz" : "Salt", shoppingIgnore: true }));
+    expect(data).toContainEqual(expect.objectContaining({ name: starterLocale === "de" ? "Olivenöl" : "Olive Oil", unit: "ml", multiples: 500, shoppingIgnore: true }));
+  });
+
+  it("does not seed ingredients when updating a household in another language", async () => {
     const transaction = vi.fn();
-    const caller = groupRouter.createCaller(context({ user: member(), $transaction: transaction }, null));
-    await expect(caller.upsertGroup({ name: "Another household" })).rejects.toMatchObject({ code: "CONFLICT" });
+    const update = vi.fn().mockResolvedValue({ id: groupA });
+    const caller = groupRouter.createCaller(context({ user: member(), group: { update }, $transaction: transaction }));
+    await caller.upsertGroup({ id: groupA, name: "Küche", starterLocale: "de" });
     expect(transaction).not.toHaveBeenCalled();
+    expect(update.mock.calls[0]![0].data).toEqual({ name: "Küche", description: "", timeZone: undefined });
   });
 });

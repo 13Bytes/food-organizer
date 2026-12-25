@@ -1,5 +1,6 @@
+import { HouseholdSettings } from "../_components/households"
 import { getI18n } from "~/i18n/server"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { auth } from "@clerk/nextjs/server"
 import { api, HydrateClient } from "~/trpc/server"
 import JoinGroupForm from "../_components/joinGroupForm"
@@ -19,7 +20,7 @@ export default async function Group({
   const me = await api.users.getMe()
   const needsRefresh = params.refresh === "required"
   const invitation = zJoinGroup.safeParse({ groupCode: params.code })
-  if (!me?.groupId)
+  if (!me?.groupId || params.add || invitation.success)
     return (
       <HydrateClient>
         <div className="mx-auto max-w-5xl px-4 py-5">
@@ -54,13 +55,10 @@ export default async function Group({
             </Link>
           </div>
         </div>
-        {invitation.success && (
-          <p className="alert alert-info">
-            {t(
-              "You already belong to a household. To use an invitation for another household, leave your current one in settings first.",
-            )}
-          </p>
+        {params.access && (
+          <p role="alert">{t("This household is no longer available.")}</p>
         )}
+        <HouseholdSettings />
         <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           <section className="rounded-box border-base-300 bg-base-100 border p-5 sm:p-6">
             <h2 className="mb-4 text-xl font-semibold">

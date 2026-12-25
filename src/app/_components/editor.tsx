@@ -6,7 +6,8 @@ import RecipeInstructions from "./recipeInstructions"
 import type EditorJS from "@editorjs/editorjs"
 import type { EditorConfig, BlockToolConstructable } from "@editorjs/editorjs"
 import type { Updater } from "@tanstack/react-form"
-import { upload } from "@vercel/blob/client"
+import { useHouseholdId } from "./householdLink"
+import { uploadRecipeImage } from "./uploadRecipeImage"
 import {
   type Ref,
   useCallback,
@@ -52,6 +53,7 @@ export default function Editor({
 }) {
   const { locale, t } = useI18n()
 
+  const owner = useHouseholdId()
   const holder = useRef<HTMLDivElement>(null)
   const instance = useRef<EditorJS | null>(null)
   const currentValue = useRef(value)
@@ -68,25 +70,15 @@ export default function Editor({
 
   const uploadByFile = useCallback(
     async (file: File) => {
-      if (
-        !/^image\/(jpeg|png|webp)$/.test(file.type) ||
-        file.size > 5 * 1024 * 1024
-      )
-        throw new Error(t("Choose a JPEG, PNG, or WebP image up to 5 MB."))
       uploads.current++
       try {
-        const blob = await upload(file.name, file, {
-          access: "public",
-          handleUploadUrl: "/api/images/upload",
-        })
-        return { success: 1, file: { url: blob.url } }
-      } catch {
-        throw new Error(t("Could not upload the photo. Please try again."))
+        const url = await uploadRecipeImage(file, t, owner)
+        return { success: 1, file: { url } }
       } finally {
         uploads.current--
       }
     },
-    [t],
+    [t, owner],
   )
 
   // EditorJS batches changes. Read the current blocks when Save is pressed,

@@ -8,7 +8,7 @@ import {
   Plus,
   ShoppingBasket,
 } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { dateKeyInZone } from "~/lib/dates"
 import { api } from "~/trpc/server"
 import Landing from "./_components/landing"

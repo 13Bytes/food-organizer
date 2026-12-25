@@ -13,13 +13,19 @@ import { zObjId } from "~/types/generalZod"
 import { zAddBoughtItem, zUpsertCustomListItem } from "~/types/validators"
 
 type MemberContext = ShoppingContext & { auth: { userId: string } }
-async function* changes(ctx: MemberContext, signal?: AbortSignal) {
+async function* changes(
+  ctx: MemberContext,
+  signal?: AbortSignal,
+  recipes = false,
+) {
   for await (const event of redisShoppingChanges.subscribe({
-    identifier: ctx.groupId,
+    identifier: recipes ? "recipes:" + ctx.groupId : ctx.groupId,
     abortSignal: signal,
   })) {
-    const member = await ctx.db.user.findUnique({
-      where: { id: ctx.auth.userId, groupId: ctx.groupId },
+    const member = await ctx.db.groupMembership.findUnique({
+      where: {
+        userId_groupId: { userId: ctx.auth.userId, groupId: ctx.groupId },
+      },
       select: { groupId: true },
     })
     if (member?.groupId !== ctx.groupId)
@@ -43,6 +49,7 @@ async function purchaseItems(
   const result = await serializable(ctx.db, async (tx) => {
     const meals = await tx.meal.findMany({
       where: {
+        groupId: ctx.groupId,
         id: { in: pairs.map((item) => item.mealId) },
         recipe: { groupId: ctx.groupId },
       },
@@ -93,6 +100,12 @@ export const listRouter = createTRPCRouter({
   getShoppingList: protectedProcedure
     .input(shoppingRangeInput)
     .query(({ ctx, input }) => readShoppingList(ctx, input)),
+  getRecipeChanges: protectedProcedure.subscription(async function* ({
+    ctx,
+    signal,
+  }) {
+    yield* changes(ctx, signal, true)
+  }),
   getShoppingChanges: protectedProcedure.subscription(async function* ({
     ctx,
     signal,
@@ -162,7 +175,7 @@ export const listRouter = createTRPCRouter({
       const { id, ...data } = input
       const item = id
         ? await ctx.db.customListItem.update({
-            where: { id, groupId: ctx.groupId },
+            where: { id, groupId: ctx.groupId, mealId: null },
             data,
           })
         : await ctx.db.customListItem.create({
@@ -175,7 +188,7 @@ export const listRouter = createTRPCRouter({
     .input(zObjId)
     .mutation(async ({ ctx, input }) => {
       await ctx.db.customListItem.deleteMany({
-        where: { id: input.id, groupId: ctx.groupId },
+        where: { id: input.id, groupId: ctx.groupId, mealId: null },
       })
       await notifyShoppingChanged(ctx.groupId)
     }),
@@ -195,9 +208,22 @@ export const listRouter = createTRPCRouter({
   unCheckCustomListItem: protectedProcedure
     .input(zObjId)
     .mutation(async ({ ctx, input }) => {
-      const item = await ctx.db.customListItem.update({
-        where: { id: input.id, groupId: ctx.groupId },
-        data: { boughtAt: null },
+      const item = await serializable(ctx.db, async (tx) => {
+        const where = { id: input.id, groupId: ctx.groupId }
+        const old = await tx.customListItem.findUniqueOrThrow({
+          where,
+          include: { meal: { select: { servings: true } } },
+        })
+        return tx.customListItem.update({
+          where,
+          data: {
+            boughtAt: null,
+            quantity:
+              old.meal && old.quantityPerServing !== null
+                ? old.quantityPerServing * old.meal.servings
+                : old.quantity,
+          },
+        })
       })
       await notifyShoppingChanged(ctx.groupId)
       return item

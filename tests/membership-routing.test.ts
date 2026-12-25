@@ -3,7 +3,9 @@ import { expect, it, vi } from "vitest"
 import middleware from "~/middleware"
 
 const { findUnique } = vi.hoisted(() => ({ findUnique: vi.fn() }))
-vi.mock("~/server/db", () => ({ db: { user: { findUnique } } }))
+vi.mock("~/server/db", () => ({
+  db: { user: { findUnique }, groupMembership: { findUnique } },
+}))
 vi.mock("@clerk/nextjs/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@clerk/nextjs/server")>()),
   clerkMiddleware: (handler: unknown) => handler,
@@ -39,4 +41,18 @@ it("redirects a former member even with a stale claim and leaves onboarding reac
   expect(response.headers.get("location")).toBe("http://localhost:3000/group")
   expect((await visit("/me")).headers.get("x-middleware-next")).toBe("1")
   expect((await visit("/group")).headers.get("x-middleware-next")).toBe("1")
+})
+
+it("binds a rewritten page to the requested membership and rejects stale links", async () => {
+  const groupId = "caaaaaaaaaaaaaaaaaaaaaaaa"
+  findUnique.mockResolvedValue({ groupId })
+  const response = await visit("/h/" + groupId + "/recipes?filter=fast")
+  expect(response.headers.get("x-middleware-rewrite")).toBe(
+    "http://localhost:3000/recipes?filter=fast",
+  )
+  expect(response.headers.get("x-middleware-request-x-household")).toBe(groupId)
+  findUnique.mockResolvedValue(null)
+  expect(
+    (await visit("/h/" + groupId + "/recipes")).headers.get("location"),
+  ).toContain("/group?access=denied")
 })

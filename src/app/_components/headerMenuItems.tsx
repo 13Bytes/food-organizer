@@ -7,7 +7,7 @@ import {
   ShoppingBasket,
   UserRound,
 } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { usePathname } from "next/navigation"
 
 const links = [
@@ -21,9 +21,9 @@ const links = [
 export function MenuItems() {
   const { t } = useI18n()
 
-  const path = usePathname()
+  const path = usePathname().replace(/^\/h\/[^/]+/, "") || "/"
   return (
-    <ul className="grid grid-cols-5 pb-2 lg:flex lg:gap-1 lg:pb-0">
+    <ul className="grid grid-cols-5 lg:flex lg:gap-1">
       {links.map(([href, title, Icon, short]) => {
         const active =
           path === href ||
@@ -35,7 +35,7 @@ export function MenuItems() {
               href={href}
               aria-label={t(title)}
               aria-current={active ? "page" : undefined}
-              className="hover:bg-base-200 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary flex flex-col items-center gap-1 rounded-xl py-2 text-[clamp(.625rem,2.7vw,.875rem)] font-semibold lg:flex-row lg:gap-2 lg:px-3"
+              className="hover:bg-base-200 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary flex flex-col items-center gap-1 rounded-xl py-2 text-[clamp(.625rem,2.7vw,.875rem)] font-semibold lg:flex-row lg:gap-2 lg:px-2 xl:px-3"
             >
               <Icon size={19} aria-hidden />
               <span className="sm:hidden">{t(short)}</span>
@@ -51,7 +51,7 @@ export function MenuItems() {
 export function VisitorMenu() {
   const { t } = useI18n()
 
-  const path = usePathname()
+  const path = usePathname().replace(/^\/h\/[^/]+/, "") || "/"
   if (path.startsWith("/sign-in"))
     return (
       <Link

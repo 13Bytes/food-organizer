@@ -1,7 +1,7 @@
 "use client"
 import { useI18n } from "~/i18n/client"
 import { useRef, useState } from "react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import {
   CalendarDays,
   CheckCheck,
@@ -298,7 +298,7 @@ export default function ShoppingPage() {
                         check={(id) =>
                           void act(() => checkCustom.mutateAsync({ id }))
                         }
-                        edit={() => openCustom(item)}
+                        edit={item.mealId ? undefined : () => openCustom(item)}
                       />
                     ),
                   )}
@@ -342,7 +342,7 @@ export default function ShoppingPage() {
                 onClick={(id) =>
                   void act(() => uncheckCustom.mutateAsync({ id }))
                 }
-                edit={() => openCustom(item)}
+                edit={item.mealId ? undefined : () => openCustom(item)}
               />
             ))}
           </ul>

@@ -17,6 +17,17 @@ Use Node.js 24 LTS, npm, MySQL 8.4, and Redis 7. The Prisma schema uses the MySQ
 
 Clerk identifies the signed-in user. Navigation and tenant APIs check household membership in MySQL. A custom Clerk session claim is optional.
 
+### Households and shared meals
+
+Use the household selector in the header to switch or manage households. A star marks the default. Creating or joining a second household leaves the default unchanged. To change it, switch to the new household and choose **Manage households** and **Make this my default**.
+
+New recipes start with your default household selected. Choose the current household under **Saved in** to save there instead. Duplicates still go to the default household. Select other households in the editor or use **Share recipe** on the recipe page. Everyone in the receiving household can plan the recipe. A planned meal keeps its own copy when the recipe changes or sharing ends.
+
+When planning a shared recipe, choose **Add to household ingredients** or **Shopping list only** for each missing ingredient. The latter creates a one-off entry that follows the meal date and servings. Undo purchases before replacing or deleting a meal.
+
+See [the household design and migration notes](docs/multiple-households.md) for ownership, permissions and deployment details.
+
+
 To explore recipes, meals, ingredients and shopping without an account, run `npm run preview:ui` and open [the local fixture](http://127.0.0.1:4173). The fixture uses sample data that resets on reload.
 
 Never point development or test commands at a production database.

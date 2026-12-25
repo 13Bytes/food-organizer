@@ -142,7 +142,11 @@ export function CustomItemShoppingListCard({
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{item.name}</p>
           <p className="text-base-content/80 text-sm">
-            {item.details?.trim() ? item.details : t("Manually added")}
+            {item.mealId
+              ? t("Manually added") + " · " + item.details
+              : item.details?.trim()
+                ? item.details
+                : t("Manually added")}
           </p>
         </div>
         <span className="text-primary max-w-[30%] text-right font-semibold tabular-nums">

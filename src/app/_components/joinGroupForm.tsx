@@ -1,7 +1,7 @@
 "use client"
 import { useI18n } from "~/i18n/client"
 
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useState } from "react"
 import { useAppForm } from "~/server/forms/forms"
 import { api } from "~/trpc/react"
@@ -22,7 +22,7 @@ export default function JoinGroupForm({ code = "" }: { code?: string }) {
       setError(undefined)
       try {
         const result = await join.mutateAsync(value)
-        await transition(result.metadataSynced)
+        await transition(result.metadataSynced, result.groupId)
       } catch (error) {
         setError(error)
       }
@@ -45,7 +45,7 @@ export default function JoinGroupForm({ code = "" }: { code?: string }) {
             )}
           </p>
           <Link
-            href="/group/manage"
+            href="/group/create"
             className="btn btn-primary mt-auto self-start"
           >
             {t("Create household")}

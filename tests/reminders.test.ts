@@ -26,7 +26,8 @@ function fixture(meals = [meal]) {
   const group = {
     id: "group-a",
     timeZone: "Europe/Berlin",
-    users: [{ id: "user-a", phoneNumber: "+49123456789" }],
+    name: "Family",
+    memberships: [{ user: { id: "user-a", phoneNumber: "+49123456789" } }],
   }
   const delegates = {
     group: { findMany: vi.fn(async () => [group]) },
@@ -103,13 +104,16 @@ describe("meal reminders", () => {
     await runMealReminders(f.db, f.send, now)
     expect(f.send).toHaveBeenCalledWith(
       "+49123456789",
-      "FoodManager daily update:\n- 18:30: Pasta (2 servings)",
+      "Family · FoodManager daily update:\n- 18:30: Pasta (2 servings)",
     )
     expect(f.delegates.group.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          users: {
-            some: { remindersEnabled: true, phoneNumber: { not: null } },
+          memberships: {
+            some: {
+              remindersEnabled: true,
+              user: { phoneNumber: { not: null } },
+            },
           },
         },
       }),
@@ -117,6 +121,7 @@ describe("meal reminders", () => {
     expect(f.delegates.meal.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          groupId: "group-a",
           recipe: { groupId: "group-a" },
           datetime: {
             gte: new Date("2026-09-04T22:00:00Z"),

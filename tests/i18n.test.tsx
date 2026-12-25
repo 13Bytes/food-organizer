@@ -17,11 +17,14 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/me",
   useRouter: () => ({ refresh: vi.fn() }),
 }))
-vi.mock("~/app/_components/signOutButton", () => ({
-  SignOutButton: () => null,
-}))
+vi.mock("@clerk/nextjs", () => ({ useClerk: () => ({ signOut: vi.fn() }) }))
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({}) }))
 vi.mock("~/trpc/react", () => ({
-  api: { users: { getMe: { useQuery: () => ({ data: null }) } } },
+  api: {
+    useUtils: () => ({}),
+    list: { getRecipeChanges: { useSubscription: vi.fn() } },
+    users: { getMe: { useQuery: () => ({ data: null }) } },
+  },
 }))
 
 afterEach(cleanup)
@@ -74,19 +77,21 @@ it("keeps all placeholders and inserts names without translating them", () => {
 })
 
 it.each([true, false])(
-  "keeps Profile available without a signed-in header selector (member %s)",
+  "keeps Profile available without a signed-in language selector (member %s)",
   async (member) => {
     cookie.mockReturnValue({ value: "en" })
     render(await Header({ signedIn: true, member }))
     expect(
       screen.getByRole("link", { name: "Profile" }).getAttribute("href"),
     ).toBe("/me")
-    expect(screen.queryByRole("combobox")).toBeNull()
+    expect(screen.queryByRole("combobox", { name: "Language" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull()
   },
 )
 
-it("shows language settings before joining a household", () => {
+it("shows language settings and sign-out on Profile before joining a household", () => {
   render(<AccountPage />)
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy()
   expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy()
   expect(
     screen.getByRole("link", { name: "Set up household" }).getAttribute("href"),

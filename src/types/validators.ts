@@ -1,3 +1,4 @@
+import { recipeTags } from "~/lib/recipeTags"
 import { isValidTimeZone } from "~/lib/dates";
 import { zInstructions } from "./instructions";
 import { z } from "zod"
@@ -26,6 +27,7 @@ export const zFoodItem = z.object({
 export type zFoodItemType = z.infer<typeof zFoodItem>
 
 export const zCreateRecipe = z.object({
+  tags: z.string().max(1000).transform(value => recipeTags(value).join(", ")).pipe(z.string().max(1000)).optional(),
   name: z.string().trim().min(3, { message: "Name is required" }).max(191),
   description: z.string().max(20_000),
   image: z.union([z.literal(""), z.string().url().startsWith("https://").max(2000)]).optional(),
@@ -58,6 +60,7 @@ export const zJoinGroup = z.object({
 export type zJoinGroupType = z.infer<typeof zJoinGroup>
 
 export const zUpsertGroup = z.object({
+  starterLocale: z.enum(["en", "de"]).optional(),
   id: zId.optional(),
   name: z.string().trim().min(3, { message: "Use at least 3 characters for the household name." }).max(30, { message: "Use at most 30 characters for the household name." }),
   description: z.string().optional(),

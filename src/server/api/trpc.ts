@@ -88,11 +88,28 @@ export const authenticatedProcedure = t.procedure.use(isAuthed)
 /** Tenant access always uses current database membership, never session metadata. */
 export const protectedProcedure = authenticatedProcedure.use(
   async ({ ctx, next }) => {
-    const membership = await ctx.db.user.findUnique({
-      where: { id: ctx.auth.userId },
-      select: { groupId: true, group: { select: { timeZone: true } } },
-    })
-    if (!membership?.groupId) {
+    const requested = ctx.headers.get("x-household")
+    const membership =
+      requested !== null
+        ? await ctx.db.groupMembership.findUnique({
+            where: {
+              userId_groupId: { userId: ctx.auth.userId, groupId: requested },
+            },
+            select: { groupId: true, group: { select: { timeZone: true } } },
+          })
+        : await ctx.db.user.findUnique({
+            where: { id: ctx.auth.userId },
+            select: {
+              memberships: { select: { groupId: true } },
+              groupId: true,
+              group: { select: { timeZone: true } },
+            },
+          })
+    if (
+      !membership?.groupId ||
+      ("memberships" in membership &&
+        !membership.memberships.some((m) => m.groupId === membership.groupId))
+    ) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Join or create a household to continue.",

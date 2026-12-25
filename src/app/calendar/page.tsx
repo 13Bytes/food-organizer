@@ -10,7 +10,7 @@ import {
   Users,
   X,
 } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useEffect, useRef, useState } from "react"
 import {
   addCalendarDays,

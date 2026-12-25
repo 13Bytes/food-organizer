@@ -1,291 +1,64 @@
 [
-  {
-    "name": "Banana",
-    "details": "Cavendish",
-    "description": "Yellow ripe bananas",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Lime",
-    "details": "Fresh",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Onions",
-    "details": "",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Salmon",
-    "details": "Fillet",
-    "description": "",
-    "unit": "g",
-    "multiples": 250
-  },
-  {
-    "name": "Rice",
-    "details": "Basmati",
-    "description": "",
-    "unit": "g",
-    "multiples": 1000
-  },
-  {
-    "name": "Butter",
-    "details": "",
-    "description": "",
-    "unit": "g",
-    "multiples": 250
-  },
-  {
-    "name": "Olive Oil",
-    "details": "Extra Virgin",
-    "description": "Cold-pressed olive oil",
-    "unit": "ml",
-    "multiples": 500
-  },
-  {
-    "name": "Pasta",
-    "details": "Spaghetti",
-    "description": "",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Peas",
-    "details": "Frozen",
-    "description": "Green peas",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Cheddar Cheese",
-    "details": "Mild",
-    "description": "",
-    "unit": "g",
-    "multiples": 200
-  },
-  {
-    "name": "Mushrooms",
-    "details": "Button",
-    "description": "",
-    "unit": "g",
-    "multiples": 250
-  },
-  {
-    "name": "Potatoes",
-    "details": "",
-    "description": "",
-    "unit": "kg",
-    "multiples": 0.5
-  },
-  {
-    "name": "Ground Beef",
-    "details": "Lean",
-    "description": "Lean minced beef",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Flour",
-    "details": "All-purpose",
-    "description": "Standard wheat flour",
-    "unit": "g",
-    "multiples": 1000,
-    "shoppingIgnore": true
-  },
-  {
-    "name": "Yogurt",
-    "details": "Plain",
-    "description": "",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Mozzarella",
-    "details": "Fresh",
-    "description": "",
-    "unit": "g",
-    "multiples": 125
-  },
-  {
-    "name": "Salt",
-    "details": "Sea salt",
-    "description": "",
-    "unit": "g",
-    "multiples": 500,
-    "shoppingIgnore": true
-  },
-  {
-    "name": "Cucumber",
-    "details": "English",
-    "description": "Seedless cucumber",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Tuna",
-    "details": "Canned",
-    "description": "",
-    "unit": "g",
-    "multiples": 185
-  },
-  {
-    "name": "Cream",
-    "details": "Heavy",
-    "description": "Whipping cream",
-    "unit": "ml",
-    "multiples": 250
-  },
-  {
-    "name": "Sugar",
-    "details": "White",
-    "description": "Granulated sugar",
-    "unit": "g",
-    "multiples": 1000
-  },
-  {
-    "name": "Zucchini",
-    "details": "",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Tortilla",
-    "details": "Wheat",
-    "description": "Soft flour tortillas",
-    "unit": "pcs",
-    "multiples": 6
-  },
-  {
-    "name": "Corn",
-    "details": "Canned",
-    "description": "",
-    "unit": "g",
-    "multiples": 340
-  },
-  {
-    "name": "Blueberries",
-    "details": "Fresh",
-    "description": "Juicy blue berries",
-    "unit": "g",
-    "multiples": 200
-  },
-  {
-    "name": "Apple",
-    "details": "",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Milk",
-    "details": "2%",
-    "description": "",
-    "unit": "L",
-    "multiples": 1
-  },
-  {
-    "name": "Broccoli",
-    "details": "Florets",
-    "description": "",
-    "unit": "g",
-    "multiples": 300
-  },
-  {
-    "name": "Raspberries",
-    "details": "Fresh",
-    "description": "Delicate red berries",
-    "unit": "g",
-    "multiples": 200
-  },
-  {
-    "name": "Tomatoes",
-    "details": "Canned",
-    "description": "",
-    "unit": "g",
-    "multiples": 400
-  },
-  {
-    "name": "Baking Soda",
-    "details": "Pure",
-    "description": "Sodium bicarbonate",
-    "unit": "g",
-    "multiples": 100
-  },
-  {
-    "name": "Vegetable Oil",
-    "details": "Canola",
-    "description": "Refined canola oil",
-    "unit": "ml",
-    "multiples": 1000
-  },
-  {
-    "name": "Garlic",
-    "details": "Fresh",
-    "description": "Whole garlic bulb",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Bell Pepper",
-    "details": "Red",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Carrots",
-    "details": "Organic",
-    "description": "",
-    "unit": "pcs",
-    "multiples": 1
-  },
-  {
-    "name": "Maple Syrup",
-    "details": "Grade A",
-    "description": "Real maple syrup",
-    "unit": "ml",
-    "multiples": 250
-  },
-  {
-    "name": "Bread Flour",
-    "details": "High-Gluten",
-    "description": "High-protein flour for baking bread",
-    "unit": "g",
-    "multiples": 1000
-  },
-  {
-    "name": "Brown Sugar",
-    "details": "",
-    "description": "",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Powdered Sugar",
-    "details": "",
-    "description": "",
-    "unit": "g",
-    "multiples": 500
-  },
-  {
-    "name": "Molasses",
-    "details": "Dark",
-    "description": "Thick baking molasses",
-    "unit": "ml",
-    "multiples": 250
-  },
-  {
-    "name": "Yeast",
-    "details": "Active Dry",
-    "description": "",
-    "unit": "g",
-    "multiples": 100
-  }
+  { "name": "Onions", "details": "", "description": "", "de": { "name": "Zwiebeln", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Garlic", "details": "", "description": "Counted in cloves; a bulb has about 10", "de": { "name": "Knoblauch", "details": "", "description": "In Zehen gezählt; eine Knolle hat etwa 10" }, "unit": "cloves", "multiples": 1 },
+  { "name": "Potatoes", "details": "", "description": "", "de": { "name": "Kartoffeln", "details": "", "description": "" }, "unit": "g", "multiples": 1000 },
+  { "name": "Carrots", "details": "", "description": "", "de": { "name": "Karotten", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Tomatoes", "details": "", "description": "", "de": { "name": "Tomaten", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Cucumbers", "details": "", "description": "", "de": { "name": "Salatgurken", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Bell Peppers", "details": "", "description": "", "de": { "name": "Paprika", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Zucchini", "details": "", "description": "", "de": { "name": "Zucchini", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Mushrooms", "details": "", "description": "", "de": { "name": "Champignons", "details": "", "description": "" }, "unit": "g", "multiples": 250 },
+  { "name": "Broccoli", "details": "", "description": "One head is about 500 g", "de": { "name": "Brokkoli", "details": "", "description": "Ein Kopf wiegt etwa 500 g" }, "unit": "g", "multiples": 500 },
+  { "name": "Baby Spinach", "details": "", "description": "", "de": { "name": "Babyspinat", "details": "", "description": "" }, "unit": "g", "multiples": 150 },
+  { "name": "Leeks", "details": "", "description": "", "de": { "name": "Lauch", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Spring Onions", "details": "", "description": "", "de": { "name": "Frühlingszwiebeln", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Ginger", "details": "", "description": "", "de": { "name": "Ingwer", "details": "", "description": "" }, "unit": "g", "multiples": 50 },
+  { "name": "Parsley", "details": "", "description": "", "de": { "name": "Petersilie", "details": "", "description": "" }, "unit": "bunch", "multiples": 1 },
+  { "name": "Lemons", "details": "", "description": "", "de": { "name": "Zitronen", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Limes", "details": "", "description": "", "de": { "name": "Limetten", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Bananas", "details": "", "description": "", "de": { "name": "Bananen", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Apples", "details": "", "description": "", "de": { "name": "Äpfel", "details": "", "description": "" }, "unit": "pcs", "multiples": 1 },
+  { "name": "Peas", "details": "Frozen", "description": "", "de": { "name": "Erbsen", "details": "Tiefgekühlt", "description": "" }, "unit": "g", "multiples": 450 },
+
+  { "name": "Eggs", "details": "", "description": "", "de": { "name": "Eier", "details": "", "description": "" }, "unit": "pcs", "multiples": 10 },
+  { "name": "Milk", "details": "", "description": "", "de": { "name": "Milch", "details": "", "description": "" }, "unit": "ml", "multiples": 1000 },
+  { "name": "Butter", "details": "", "description": "", "de": { "name": "Butter", "details": "", "description": "" }, "unit": "g", "multiples": 250 },
+  { "name": "Heavy Cream", "details": "", "description": "", "de": { "name": "Schlagsahne", "details": "", "description": "" }, "unit": "ml", "multiples": 200 },
+  { "name": "Yogurt", "details": "Plain", "description": "", "de": { "name": "Joghurt", "details": "Natur", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Quark", "details": "", "description": "Fresh soft cheese, similar to strained yogurt", "de": { "name": "Quark", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Grated Cheese", "details": "", "description": "", "de": { "name": "Geriebener Käse", "details": "", "description": "" }, "unit": "g", "multiples": 200 },
+  { "name": "Parmesan", "details": "", "description": "", "de": { "name": "Parmesan", "details": "", "description": "" }, "unit": "g", "multiples": 150 },
+  { "name": "Mozzarella", "details": "", "description": "", "de": { "name": "Mozzarella", "details": "", "description": "" }, "unit": "g", "multiples": 125 },
+  { "name": "Feta", "details": "", "description": "", "de": { "name": "Feta", "details": "", "description": "" }, "unit": "g", "multiples": 200 },
+
+  { "name": "Chicken Breast", "details": "", "description": "", "de": { "name": "Hähnchenbrust", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Ground Beef", "details": "", "description": "", "de": { "name": "Rinderhackfleisch", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Bacon", "details": "Diced", "description": "", "de": { "name": "Speckwürfel", "details": "", "description": "" }, "unit": "g", "multiples": 125 },
+  { "name": "Salmon", "details": "Fillet", "description": "", "de": { "name": "Lachs", "details": "Filet", "description": "" }, "unit": "g", "multiples": 250 },
+  { "name": "Tuna", "details": "Canned", "description": "", "de": { "name": "Thunfisch", "details": "Dose", "description": "" }, "unit": "g", "multiples": 185 },
+
+  { "name": "Pasta", "details": "", "description": "", "de": { "name": "Nudeln", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Rice", "details": "Basmati", "description": "", "de": { "name": "Reis", "details": "Basmati", "description": "" }, "unit": "g", "multiples": 1000 },
+  { "name": "Rolled Oats", "details": "", "description": "", "de": { "name": "Haferflocken", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Red Lentils", "details": "", "description": "", "de": { "name": "Rote Linsen", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Chickpeas", "details": "Canned", "description": "", "de": { "name": "Kichererbsen", "details": "Dose", "description": "" }, "unit": "g", "multiples": 400 },
+  { "name": "Kidney Beans", "details": "Canned", "description": "", "de": { "name": "Kidneybohnen", "details": "Dose", "description": "" }, "unit": "g", "multiples": 400 },
+  { "name": "Canned Tomatoes", "details": "Chopped", "description": "", "de": { "name": "Dosentomaten", "details": "Gehackt", "description": "" }, "unit": "g", "multiples": 400 },
+  { "name": "Tomato Paste", "details": "", "description": "", "de": { "name": "Tomatenmark", "details": "", "description": "" }, "unit": "g", "multiples": 200 },
+  { "name": "Coconut Milk", "details": "", "description": "", "de": { "name": "Kokosmilch", "details": "", "description": "" }, "unit": "ml", "multiples": 400 },
+  { "name": "Corn", "details": "Canned", "description": "", "de": { "name": "Mais", "details": "Dose", "description": "" }, "unit": "g", "multiples": 340 },
+  { "name": "Tortillas", "details": "Wheat", "description": "", "de": { "name": "Tortillas", "details": "Weizen", "description": "" }, "unit": "pcs", "multiples": 6 },
+  { "name": "Vegetable Stock", "details": "", "description": "Prepared stock; instant powder or cubes work too", "de": { "name": "Gemüsebrühe", "details": "", "description": "Fertige Brühe; Pulver oder Würfel gehen auch" }, "unit": "ml", "multiples": 1000, "shoppingIgnore": true },
+  { "name": "Soy Sauce", "details": "", "description": "", "de": { "name": "Sojasauce", "details": "", "description": "" }, "unit": "ml", "multiples": 250 },
+  { "name": "Honey", "details": "", "description": "", "de": { "name": "Honig", "details": "", "description": "" }, "unit": "g", "multiples": 500 },
+  { "name": "Olive Oil", "details": "Extra Virgin", "description": "", "de": { "name": "Olivenöl", "details": "Nativ extra", "description": "" }, "unit": "ml", "multiples": 500, "shoppingIgnore": true },
+  { "name": "Vegetable Oil", "details": "", "description": "", "de": { "name": "Rapsöl", "details": "", "description": "" }, "unit": "ml", "multiples": 1000, "shoppingIgnore": true },
+
+  { "name": "Flour", "details": "All-purpose", "description": "", "de": { "name": "Mehl", "details": "Type 405", "description": "" }, "unit": "g", "multiples": 1000 },
+  { "name": "Sugar", "details": "", "description": "", "de": { "name": "Zucker", "details": "", "description": "" }, "unit": "g", "multiples": 1000 },
+  { "name": "Powdered Sugar", "details": "", "description": "", "de": { "name": "Puderzucker", "details": "", "description": "" }, "unit": "g", "multiples": 250 },
+  { "name": "Baking Powder", "details": "", "description": "", "de": { "name": "Backpulver", "details": "", "description": "" }, "unit": "g", "multiples": 15 },
+  { "name": "Yeast", "details": "Dry", "description": "", "de": { "name": "Trockenhefe", "details": "", "description": "" }, "unit": "g", "multiples": 7 },
+  { "name": "Salt", "details": "", "description": "", "de": { "name": "Salz", "details": "", "description": "" }, "unit": "g", "multiples": 500, "shoppingIgnore": true },
+  { "name": "Black Pepper", "details": "", "description": "", "de": { "name": "Schwarzer Pfeffer", "details": "", "description": "" }, "unit": "g", "multiples": 50, "shoppingIgnore": true }
 ]

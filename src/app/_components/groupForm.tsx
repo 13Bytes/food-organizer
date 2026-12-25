@@ -1,7 +1,7 @@
 "use client"
 import { useI18n } from "~/i18n/client"
 
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useEffect, useState } from "react"
 import { useAppForm } from "~/server/forms/forms"
 import { api } from "~/trpc/react"
@@ -34,7 +34,7 @@ export default function GroupForm({ groupId }: { groupId?: zIdType }) {
 }
 
 function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
 
   const [zones] = useState(() => [
     "UTC",
@@ -53,8 +53,10 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
     onSubmit: async ({ value }) => {
       setError(undefined)
       try {
-        const result = await update.mutateAsync(value)
-        await transition(result.metadataSynced)
+        const result = await update.mutateAsync(
+          hasId ? value : { ...value, starterLocale: locale },
+        )
+        await transition(result.metadataSynced, result.id)
       } catch (error) {
         setError(error)
       }
@@ -128,7 +130,7 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
           </h2>
           <p className="mb-4">
             {t(
-              "Recipes and shopping history stay with the household. You will need a new invitation to rejoin. If you are the last member, create an invitation before leaving if you want to return.",
+              "Recipes stay here. Your shares will be revoked. Choose another default before leaving. The last member cannot leave.",
             )}
           </p>
           {!confirmLeave ? (
@@ -160,7 +162,10 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
                     setError(undefined)
                     try {
                       const result = await leave.mutateAsync()
-                      await transition(result.metadataSynced)
+                      await transition(
+                        result.metadataSynced,
+                        result.groupId ?? undefined,
+                      )
                     } catch (error) {
                       setError(error)
                       setLeaving(false)

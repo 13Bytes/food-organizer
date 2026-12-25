@@ -1,8 +1,10 @@
 "use client"
 import { useI18n } from "~/i18n/client"
+import { recipeTags } from "~/lib/recipeTags"
 
 import { Archive, ArchiveRestore, BookOpen, Copy, Plus } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
+import { useHouseholdId } from "../_components/householdLink"
 import { useState } from "react"
 import { api, type RouterOutputs } from "~/trpc/react"
 import LoadingIndicator from "../_components/loadingIndicator"
@@ -16,10 +18,12 @@ type Change = "archive" | "restore" | "duplicate"
 export default function Recipes() {
   const { t } = useI18n()
 
+  const activeGroup = useHouseholdId()
   const [search, setSearch] = useState("")
   const [includeArchived, setIncludeArchived] = useState(false)
   const [quick, setQuick] = useState(false)
   const [planned, setPlanned] = useState(false)
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
   const recipes = api.recipes.getAllRecipes.useQuery({
     includeArchived,
     includeIngredients: true,
@@ -44,6 +48,17 @@ export default function Recipes() {
       const result = await { archive, restore, duplicate }[action].mutateAsync({
         id: recipe.id,
       })
+      if (
+        action === "duplicate" &&
+        result.groupId &&
+        activeGroup &&
+        activeGroup !== result.groupId
+      ) {
+        window.location.assign(
+          "/h/" + result.groupId + "/recipes/" + result.id + "/edit",
+        )
+        return
+      }
       setNotice({
         action,
         id: result.id,
@@ -58,7 +73,19 @@ export default function Recipes() {
   }
 
   const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
+  // Keep active filters removable even if the last matching recipe is archived.
+  const tags = recipeTags(
+    [
+      ...selectedTags,
+      ...(recipes.data ?? []).map((recipe) => recipe.tags),
+    ].join(","),
+  ).sort((a, b) => a.localeCompare(b))
   const displayed = (recipes.data ?? []).filter((recipe) => {
+    if (selectedTags.length) {
+      const keys = recipeTags(recipe.tags).map((tag) => tag.toLowerCase())
+      if (!selectedTags.every((tag) => keys.includes(tag.toLowerCase())))
+        return false
+    }
     if (planned && !recipe.meals.length) return false
     if (quick && (!recipe.totalTimeMin || recipe.totalTimeMin > 30))
       return false
@@ -66,6 +93,7 @@ export default function Recipes() {
     const text = [
       recipe.name,
       recipe.description,
+      recipe.tags,
       ...(recipe.recipeItems
         ? recipe.recipeItems.map((item) => item.foodItem.name)
         : []),
@@ -89,7 +117,7 @@ export default function Recipes() {
             searchString={search}
             setSearchString={setSearch}
             label={t("Search recipes")}
-            placeholder={t("Search recipes or ingredients")}
+            placeholder={t("Search recipes, ingredients or tags")}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -118,6 +146,42 @@ export default function Recipes() {
           </label>
         </div>
       </div>
+      {tags.length > 0 && (
+        <fieldset className="mb-5">
+          <legend className="mb-2 text-sm font-medium">
+            {t("Match all selected tags")}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => {
+              const selected = selectedTags.includes(tag)
+              return (
+                <button
+                  key={tag}
+                  aria-pressed={selected}
+                  className={`btn btn-sm h-auto min-h-9 rounded-full py-1 wrap-anywhere ${selected ? "btn-primary" : "bg-base-100"}`}
+                  onClick={() =>
+                    setSelectedTags(
+                      selected
+                        ? selectedTags.filter((item) => item !== tag)
+                        : [...selectedTags, tag],
+                    )
+                  }
+                >
+                  {tag}
+                </button>
+              )
+            })}
+            {selectedTags.length > 0 && (
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setSelectedTags([])}
+              >
+                {t("Clear tags")}
+              </button>
+            )}
+          </div>
+        </fieldset>
+      )}
       {recipes.error && (
         <RequestError error={recipes.error} retry={() => recipes.refetch()} />
       )}
@@ -177,6 +241,7 @@ export default function Recipes() {
                   setSearch("")
                   setQuick(false)
                   setPlanned(false)
+                  setSelectedTags([])
                 }}
               >
                 {t("Clear filters")}
@@ -207,40 +272,49 @@ export default function Recipes() {
             className="border-base-300 bg-base-100 hover:border-primary/60 flex min-w-0 flex-col rounded-2xl border transition-colors"
           >
             <RecipeCard data={recipe} />
-            <div className="border-base-300/75 flex flex-wrap items-center justify-end gap-1 border-t px-2 py-1">
-              <button
-                className="btn btn-ghost btn-sm min-h-10"
-                disabled={!!pending}
-                aria-label={t("Duplicate {name}", { name: recipe.name })}
-                onClick={() => void change("duplicate", recipe)}
-              >
-                <Copy size={15} aria-hidden="true" />
-                {t("Duplicate")}
-              </button>
-              <button
-                className="btn btn-ghost btn-sm min-h-10"
-                disabled={!!pending}
-                aria-label={t(
-                  recipe.archivedAt ? "Restore {name}" : "Archive {name}",
-                  { name: recipe.name },
-                )}
-                onClick={() =>
-                  void change(recipe.archivedAt ? "restore" : "archive", recipe)
-                }
-              >
-                {recipe.archivedAt ? (
-                  <>
-                    <ArchiveRestore size={15} aria-hidden="true" />
-                    {t("Restore")}
-                  </>
-                ) : (
-                  <>
-                    <Archive size={15} aria-hidden="true" />
-                    {t("Archive")}
-                  </>
-                )}
-              </button>
-            </div>
+            {recipe.shared ? (
+              <span className="badge badge-outline mx-4 mb-3">
+                {t("Shared with you")}
+              </span>
+            ) : (
+              <div className="border-base-300/75 flex flex-wrap items-center justify-end gap-1 border-t px-2 py-1">
+                <button
+                  className="btn btn-ghost btn-sm min-h-10"
+                  disabled={!!pending}
+                  aria-label={t("Duplicate {name}", { name: recipe.name })}
+                  onClick={() => void change("duplicate", recipe)}
+                >
+                  <Copy size={15} aria-hidden="true" />
+                  {t("Duplicate")}
+                </button>
+                <button
+                  className="btn btn-ghost btn-sm min-h-10"
+                  disabled={!!pending}
+                  aria-label={t(
+                    recipe.archivedAt ? "Restore {name}" : "Archive {name}",
+                    { name: recipe.name },
+                  )}
+                  onClick={() =>
+                    void change(
+                      recipe.archivedAt ? "restore" : "archive",
+                      recipe,
+                    )
+                  }
+                >
+                  {recipe.archivedAt ? (
+                    <>
+                      <ArchiveRestore size={15} aria-hidden="true" />
+                      {t("Restore")}
+                    </>
+                  ) : (
+                    <>
+                      <Archive size={15} aria-hidden="true" />
+                      {t("Archive")}
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

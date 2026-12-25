@@ -1,9 +1,10 @@
 "use client"
 import { useI18n } from "~/i18n/client"
 import { CalendarCheck, ChefHat, Clock3, Users } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useState } from "react"
 import { type RouterOutputs } from "~/trpc/react"
+import RecipeTagList from "./recipeTagList"
 
 type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
 
@@ -44,6 +45,7 @@ export default function RecipeCard({ data: recipe }: { data: Recipe }) {
           )}
         </div>
       </div>
+      <RecipeTagList value={recipe.tags} />
       <div className="text-base-content/75 mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 text-sm">
         {recipe.totalTimeMin > 0 && (
           <span className="inline-flex items-center gap-1.5">

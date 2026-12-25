@@ -1,5 +1,5 @@
 import { PlusCircleIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
+import Link from "~/app/_components/householdLink";
 
 export default function AddButtonSC(props: { path: string }) {
   return <div className="toast toast-end">

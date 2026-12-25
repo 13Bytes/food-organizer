@@ -8,6 +8,8 @@ import { TRPCReactProvider } from "~/trpc/react"
 import { Header } from "./_components/header"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { auth } from "@clerk/nextjs/server"
+import { HouseholdProvider } from "./_components/householdLink"
+import { headers } from "next/headers"
 import { getUserGroupId } from "~/server/membership"
 import { ClerkProvider } from "@clerk/nextjs"
 import { Analytics } from "@vercel/analytics/next"
@@ -31,7 +33,9 @@ export default async function RootLayout({
 
   const localization = locale === "de" ? deDE : undefined
   const { userId } = await auth()
-  const groupId = userId ? await getUserGroupId(userId) : null
+  const groupId = userId
+    ? await getUserGroupId(userId, (await headers()).get("x-household"))
+    : null
   return (
     <html lang={locale}>
       <body>
@@ -56,20 +60,22 @@ export default async function RootLayout({
         >
           <LocaleProvider locale={locale}>
             <TRPCReactProvider groupId={groupId}>
-              <div className="flex min-h-screen w-full flex-col">
-                <a href="#main-content" className="skip-link">
-                  {t("Skip to content")}
-                </a>
-                <Header signedIn={!!userId} member={!!groupId} />
-                <main
-                  id="main-content"
-                  className="w-full grow py-4"
-                  tabIndex={-1}
-                >
-                  {children}
-                  <Analytics />
-                </main>
-              </div>
+              <HouseholdProvider value={groupId}>
+                <div className="flex min-h-screen w-full flex-col">
+                  <a href="#main-content" className="skip-link">
+                    {t("Skip to content")}
+                  </a>
+                  <Header signedIn={!!userId} member={!!groupId} />
+                  <main
+                    id="main-content"
+                    className="w-full grow py-4"
+                    tabIndex={-1}
+                  >
+                    {children}
+                    <Analytics />
+                  </main>
+                </div>
+              </HouseholdProvider>
             </TRPCReactProvider>
           </LocaleProvider>
         </ClerkProvider>

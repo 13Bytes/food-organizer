@@ -1,6 +1,6 @@
 import { getI18n } from "~/i18n/server"
 import Image from "next/image"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import {
   ArrowRight,
   BookOpen,

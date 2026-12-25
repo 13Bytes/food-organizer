@@ -74,7 +74,7 @@ describe("subscription membership", () => {
   it("stops delivering changes as soon as membership no longer matches", async () => {
     subscribe.mockImplementation(async function* () { yield { changedAt: 1 }; yield { changedAt: 2 }; });
     const findUnique = vi.fn().mockResolvedValueOnce({ groupId, group: { timeZone: "UTC" } }).mockResolvedValueOnce({ groupId }).mockResolvedValueOnce({ groupId: null });
-    const caller = listRouter.createCaller(context({ user: { findUnique } }));
+    const caller = listRouter.createCaller(context({ user: { findUnique },groupMembership:{findUnique} }));
     const stream = await caller.getShoppingChanges();
     const iterator = stream[Symbol.asyncIterator]();
     await expect(iterator.next()).resolves.toMatchObject({ value: { changedAt: 1 } });

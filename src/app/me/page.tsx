@@ -2,11 +2,12 @@
 import { useRouter } from "next/navigation"
 import { LanguageSwitch, useI18n } from "~/i18n/client"
 
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useState } from "react"
 import { useAppForm } from "~/server/forms/forms"
 import { api, type RouterOutputs } from "~/trpc/react"
 import LoadingIndicator from "~/app/_components/loadingIndicator"
+import { SignOutButton } from "~/app/_components/signOutButton"
 import { zUpdateUser, type zUpdateUserType } from "~/types/validators"
 import { FormError, RequestError } from "~/app/_components/requestState"
 
@@ -34,6 +35,9 @@ export default function AccountPage() {
             {t("Set up household")}
           </Link>
         )}
+        <div className="border-base-300 mt-6 border-t pt-5">
+          <SignOutButton />
+        </div>
       </section>
     </div>
   )

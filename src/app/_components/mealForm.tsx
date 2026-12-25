@@ -1,7 +1,7 @@
 "use client"
 import { useI18n } from "~/i18n/client"
 import { formOptions } from "@tanstack/react-form"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { FormError } from "./requestState"
 import { useAppForm } from "~/server/forms/forms"
@@ -27,12 +27,17 @@ export default function MealForm(props: {
   const allRecipes = api.recipes.getAllRecipes.useQuery()
   const createMeal = api.meals.upsertMeal.useMutation()
   const household = api.groups.getMyGroup.useQuery(undefined, {
-    enabled: !props.timeZone,
+    enabled: !props.timeZone || !!allRecipes.data?.some((r) => r.shared),
   })
   const timeZone = props.timeZone ?? household.data?.timeZone
   const [error, setError] = useState<unknown>()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [review, setReview] = useState<
+    RouterOutputs["meals"]["review"] & { recipeId: string }
+  >()
+  const [choices, setChoices] = useState<Record<string, string>>({})
+  const requestId = useRef<string | null>(null)
   const active = useRef(false)
   const noRecipes = allRecipes.data?.length === 0 && !props.initialData?.recipe
 
@@ -57,9 +62,55 @@ export default function MealForm(props: {
     onSubmit: async ({ value }: { value: CreateMealRequest }) => {
       setError(undefined)
       try {
-        await createMeal.mutateAsync({ ...value, id: props.id })
+        const shared = allRecipes.data?.some(
+          (r) => r.id === value.recipeId && r.shared,
+        )
+        let version: string | undefined
+        if (shared) {
+          const current = await apiUtils.meals.review.fetch(
+            { recipeId: value.recipeId },
+            { staleTime: 0 },
+          )
+          if (!active.current) return
+          const missing = current.rows.filter((row) => row.matches.length !== 1)
+          if (
+            missing.length &&
+            (review?.recipeId !== value.recipeId ||
+              review.version !== current.version ||
+              missing.some((row) => !choices[row.id]))
+          ) {
+            setReview({ ...current, recipeId: value.recipeId })
+            if (review?.version !== current.version)
+              setChoices(
+                Object.fromEntries(
+                  missing.flatMap((row) => {
+                    const previous = review?.rows.find(
+                      (old) => old.id === row.id,
+                    )
+                    const choice = choices[row.id]
+                    return choice &&
+                      JSON.stringify(previous) === JSON.stringify(row)
+                      ? [[row.id, choice]]
+                      : []
+                  }),
+                ),
+              )
+            return
+          }
+          version = current.version
+        }
+        requestId.current ??= crypto.randomUUID()
+        await createMeal.mutateAsync({
+          ...value,
+          id: props.id,
+          requestId: requestId.current,
+          version,
+          choices: shared ? choices : undefined,
+        })
+        requestId.current = null
         await Promise.all([
           apiUtils.meals.invalidate(),
+          apiUtils.foodItems.invalidate(),
           apiUtils.list.invalidate(),
           apiUtils.recipes.invalidate(),
         ])
@@ -76,6 +127,9 @@ export default function MealForm(props: {
   useEffect(() => {
     active.current = true
     form.reset(initialData)
+    requestId.current = null
+    setReview(undefined)
+    setChoices({})
     setError(undefined)
     setConfirmDelete(false)
     return () => {
@@ -156,7 +210,11 @@ export default function MealForm(props: {
                       : []),
                   ].map((item) => ({
                     id: item.id,
-                    label: `${item.name}`,
+                    label:
+                      item.name +
+                      ("shared" in item && item.shared
+                        ? " · " + t("Shared with you")
+                        : ""),
                   }))}
                   label={t("Recipe")}
                   defaultSelectionText={
@@ -180,6 +238,112 @@ export default function MealForm(props: {
               )}
             </form.AppField>
           </fieldset>
+          {review && !confirmDelete && (
+            <form.Subscribe selector={(state) => state.values}>
+              {(values) =>
+                values.recipeId === review.recipeId ? (
+                  <section className="bg-base-200 mb-4 rounded-xl p-3">
+                    <h3 className="font-semibold">
+                      {t("Review ingredients")}{" "}
+                      {household.data?.name && " · " + household.data.name}
+                    </h3>
+                    <p className="text-sm">
+                      {
+                        allRecipes.data?.find((r) => r.id === review.recipeId)
+                          ?.name
+                      }{" "}
+                      · {values.servings} {t("servings")}
+                    </p>
+                    <p role="status" className="text-sm">
+                      {t("{matched} matched · {missing} need a choice", {
+                        matched: review.rows.filter(
+                          (r) => r.matches.length === 1,
+                        ).length,
+                        missing: review.rows.filter(
+                          (r) => r.matches.length !== 1,
+                        ).length,
+                      })}
+                    </p>
+                    {review.rows.some((row) => row.matches.length === 1) && (
+                      <details className="mt-2 text-sm">
+                        <summary className="cursor-pointer">
+                          {t("Matched ingredients")}
+                        </summary>
+                        {review.rows
+                          .filter((r) => r.matches.length === 1)
+                          .map((r) => (
+                            <p key={r.id}>
+                              {r.name} ·{" "}
+                              {Number(
+                                (
+                                  r.quantityPerServing * values.servings
+                                ).toFixed(3),
+                              )}{" "}
+                              {r.unit}
+                            </p>
+                          ))}
+                      </details>
+                    )}
+                    {review.rows
+                      .filter((row) => row.matches.length !== 1)
+                      .map((row) => (
+                        <fieldset
+                          key={row.id}
+                          className="border-base-300 mt-3 border-t pt-2"
+                        >
+                          <legend className="font-medium">
+                            {row.name} {row.details && "(" + row.details + ")"}{" "}
+                            ·{" "}
+                            {Number(
+                              (
+                                row.quantityPerServing * values.servings
+                              ).toFixed(3),
+                            )}{" "}
+                            {row.unit}
+                          </legend>
+                          {[
+                            ...row.matches.map((m, i) => ({
+                              id: m.id,
+                              label:
+                                m.name +
+                                " " +
+                                (m.details ?? "") +
+                                " #" +
+                                (i + 1),
+                            })),
+                            {
+                              id: "create",
+                              label: t("Add to household ingredients"),
+                            },
+                            { id: "manual", label: t("Shopping list only") },
+                          ].map((option) => (
+                            <label
+                              key={option.id}
+                              className="flex items-center gap-2 py-1 text-sm"
+                            >
+                              <input
+                                type="radio"
+                                className="radio radio-sm radio-primary"
+                                required
+                                name={"ingredient-" + row.id}
+                                checked={choices[row.id] === option.id}
+                                onChange={() =>
+                                  setChoices((old) => ({
+                                    ...old,
+                                    [row.id]: option.id,
+                                  }))
+                                }
+                              />
+                              {option.label}
+                            </label>
+                          ))}
+                        </fieldset>
+                      ))}
+                  </section>
+                ) : null
+              }
+            </form.Subscribe>
+          )}
           {confirmDelete && id && deleteAction ? (
             <div className="border-base-300 border-t pt-4">
               <p role="status" className="mb-3">

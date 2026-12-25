@@ -29,6 +29,7 @@ vi.mock("~/trpc/react", () => ({
             {
               id: "pasta",
               name: "Quick pasta",
+              tags: "Lunch,Not tested",
               servings: 2,
               description: "Dinner",
               totalTimeMin: 30,
@@ -40,6 +41,7 @@ vi.mock("~/trpc/react", () => ({
             {
               id: "pie",
               name: "Tomato pie",
+              tags: "lunch,Breakfast",
               servings: 3,
               description: "Dinner",
               totalTimeMin: 45,
@@ -57,6 +59,24 @@ vi.mock("~/trpc/react", () => ({
 }))
 
 afterEach(cleanup)
+
+it("combines case-insensitive tags with search and resets empty results", () => {
+  render(<Recipes />)
+  const tag = (name: string) => screen.getByRole("button", { name })
+  fireEvent.click(tag("Lunch"))
+  expect(screen.getByText("Tomato pie")).toBeTruthy()
+  fireEvent.click(tag("Not tested"))
+  expect(screen.queryByText("Tomato pie")).toBeNull()
+  expect(screen.getByText("Quick pasta")).toBeTruthy()
+  fireEvent.click(tag("Breakfast"))
+  fireEvent.click(tag("Clear filters"))
+  expect(tag("Lunch").getAttribute("aria-pressed")).toBe("false")
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "not tested" },
+  })
+  expect(screen.queryByText("Tomato pie")).toBeNull()
+  expect(screen.getByText("Quick pasta")).toBeTruthy()
+})
 
 it("combines multi-word ingredient search with time and meal filters, then clears them", () => {
   render(<Recipes />)

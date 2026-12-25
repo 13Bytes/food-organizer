@@ -1,5 +1,5 @@
 import { getI18n } from "~/i18n/server"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 
 export default async function NotFound() {
   const { t } = await getI18n()

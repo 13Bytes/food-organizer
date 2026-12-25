@@ -13,6 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   saveMeal: vi.fn(),
+  review: vi.fn(),
+  shared: false,
   loadMeals: vi.fn(),
   saveCustom: vi.fn(),
   saveIngredient: vi.fn(),
@@ -50,7 +52,7 @@ vi.mock("~/trpc/react", () => {
   return {
     api: {
       useUtils: () => ({
-        meals: utility,
+        meals: { ...utility, review: { fetch: mocks.review } },
         recipes: utility,
         list: utility,
         categories: utility,
@@ -62,7 +64,13 @@ vi.mock("~/trpc/react", () => {
       recipes: {
         getAllRecipes: {
           useQuery: () =>
-            query([{ id: "cm00000000000000000000001", name: "Pasta" }]),
+            query([
+              {
+                id: "cm00000000000000000000001",
+                name: "Pasta",
+                shared: mocks.shared,
+              },
+            ]),
         },
       },
       meals: {
@@ -127,6 +135,8 @@ afterEach(cleanup)
 beforeEach(() => {
   mocks.loadMeals.mockReset()
   mocks.saveMeal.mockReset()
+  mocks.review.mockReset()
+  mocks.shared = false
   mocks.saveCustom.mockReset()
   mocks.saveIngredient.mockReset()
   mocks.buy.mockReset()
@@ -139,6 +149,55 @@ const wrap = (component: React.ReactNode) => (
 )
 
 describe("daily forms", () => {
+  it("reviews missing ingredients before submitting a shared meal", async () => {
+    const user = userEvent.setup()
+    mocks.shared = true
+    mocks.review.mockResolvedValue({
+      version: "draft",
+      rows: [
+        {
+          id: "rice",
+          name: "Rice",
+          matches: [],
+          unit: "g",
+          quantityPerServing: 50,
+        },
+        {
+          id: "pepper",
+          name: "Pepper",
+          matches: [],
+          unit: "g",
+          quantityPerServing: 1,
+        },
+      ],
+    })
+    render(
+      wrap(
+        <MealForm
+          timeZone="Europe/Berlin"
+          initialData={{ recipeId: "cm00000000000000000000001", servings: 3 }}
+        />,
+      ),
+    )
+    const submit = await screen.findByRole("button", { name: "Save meal" })
+    await user.click(submit)
+    expect(await screen.findByText(/Rice.*150 g/)).toBeTruthy()
+    expect(mocks.saveMeal).not.toHaveBeenCalled()
+    await user.click(
+      screen.getAllByLabelText("Add to household ingredients")[0]!,
+    )
+    await user.click(screen.getAllByLabelText("Shopping list only")[1]!)
+    await user.click(submit)
+    await waitFor(() =>
+      expect(mocks.saveMeal).toHaveBeenCalledWith(
+        expect.objectContaining({
+          version: "draft",
+          choices: { rice: "create", pepper: "manual" },
+        }),
+      ),
+    )
+  })
+
   it("navigates the household meal week and links directly to the recipe", async () => {
     const user = userEvent.setup()
     const zone = "Europe/Berlin"

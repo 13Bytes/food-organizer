@@ -26,7 +26,7 @@ function recipeDatabase(purchased = true) {
   return {
     recipe: {
       findUniqueOrThrow: vi.fn().mockResolvedValue({ id: recipeId, recipeItems: [{ id: itemId, foodItemId: foodId, details: "", quantityPerServing: 1, _count: { listItems: purchased ? 1 : 0 } }] }),
-      update: vi.fn().mockResolvedValue({ id: recipeId }),
+      update: vi.fn().mockResolvedValue({ id: recipeId,shares:[] }),
     },
     foodItem: { count: vi.fn().mockResolvedValue(1) },
     recipeFoodItem: { update: vi.fn().mockResolvedValue({}), deleteMany: vi.fn(), create: vi.fn() },
@@ -42,7 +42,8 @@ describe("recipe purchase preservation", () => {
     expect(tx.recipeFoodItem.deleteMany).not.toHaveBeenCalled();
     expect(tx.recipeFoodItem.create).not.toHaveBeenCalled();
     expect(tx.recipeFoodItem.update).toHaveBeenCalledWith({ where: { id: itemId, recipeId, recipe: { groupId } }, data: { foodItem: { connect: { id: foodId, groupId } }, quantityPerServing: 2, details: "" } });
-    expect(publish).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({identifier:groupId}));
+    expect(publish).toHaveBeenCalledWith(expect.objectContaining({identifier:"recipes:"+groupId}));
   });
   it("preserves IDs for older forms which omit ingredient row IDs", async () => {
     const tx = recipeDatabase();
@@ -83,7 +84,7 @@ describe("safe destructive actions", () => {
   });
   it("rejects replacing a purchased meal's recipe", async () => {
     const update = vi.fn();
-    const tx = { recipe: { findUniqueOrThrow: vi.fn().mockResolvedValue({}) }, meal: { findUniqueOrThrow: vi.fn().mockResolvedValue({ recipeId: otherFoodId, _count: { boughtItems: 1 } }), update } };
+    const tx = {groupMembership:{findUniqueOrThrow:vi.fn()}, recipe: { findUniqueOrThrow: vi.fn().mockResolvedValue({}) }, meal: { findUniqueOrThrow: vi.fn().mockResolvedValue({ recipeId: otherFoodId, _count: { boughtItems: 1 } }), update } };
     await expect(mealRouter.createCaller(context(tx)).upsertMeal({ id: mealId, recipeId, datetime: new Date(), servings: 2 })).rejects.toMatchObject({ code: "CONFLICT" });
     expect(update).not.toHaveBeenCalled();
   });
@@ -97,7 +98,7 @@ describe("custom shopping items", () => {
     const caller = listRouter.createCaller(context({ category, customListItem: { update, create } }));
     await caller.upsertCustomListItem({ id: itemId, name: "Milk", categoryId: foodId });
     expect(create).not.toHaveBeenCalled();
-    expect(update).toHaveBeenCalledWith({ where: { id: itemId, groupId }, data: { name: "Milk", categoryId: foodId } });
+    expect(update).toHaveBeenCalledWith({ where: { id: itemId, groupId,mealId:null }, data: { name: "Milk", categoryId: foodId } });
   });
   it("creates a custom item with the requested category", async () => {
     const create = vi.fn().mockResolvedValue({ id: itemId });

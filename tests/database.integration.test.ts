@@ -70,14 +70,14 @@ async function seedLegacyDuplicates(db: PrismaClient) {
 
 async function fixture(db: PrismaClient) {
   const group = await db.group.create({ data: { name: "Integration household", description: "", timeZone: "UTC" } });
-  const user = await db.user.create({ data: { groupId: group.id, name: "Test member" } });
+  const user = await db.user.create({ data: { groupId: group.id, memberships:{create:{groupId:group.id}}, name: "Test member" } });
   const category = await db.category.create({ data: { name: "Produce", groupId: group.id } });
   const food = await db.foodItem.create({ data: { name: "Carrots", unit: "g", multiples: 1, groupId: group.id, categoryId: category.id } });
   const recipe = await db.recipe.create({ data: {
-    name: "Carrot soup", description: "A test recipe", instructions, totalTimeMin: 20, servings: 2, groupId: group.id,
+    createdById: user.id, name: "Carrot soup", description: "A test recipe", instructions, totalTimeMin: 20, servings: 2, groupId: group.id,
     recipeItems: { create: { foodItemId: food.id, quantityPerServing: 25, details: "diced" } },
   }, include: { recipeItems: true } });
-  const meal = await db.meal.create({ data: { recipeId: recipe.id, servings: 4, datetime: new Date() } });
+  const meal = await db.meal.create({ data: { groupId:group.id,recipeId: recipe.id, servings: 4, datetime: new Date() } });
   const custom = await db.customListItem.create({ data: { name: "Paper bags", groupId: group.id, categoryId: category.id } });
   return { group, user, category, food, recipe, ingredient: recipe.recipeItems[0]!, meal, custom };
 }
@@ -98,8 +98,8 @@ describe.skipIf(!testUrl)("MySQL integration (explicit TEST_DATABASE_URL require
   let b: Awaited<ReturnType<typeof fixture>>;
   let legacy: LegacyFixture | undefined;
 
-  const caller = (userId: string, claimedGroupId?: string) => router.createCaller({
-    db, headers: new Headers(),
+  const caller = (userId: string, claimedGroupId?: string, household?:string) => router.createCaller({
+    db, headers: new Headers(household?{"x-household":household}:{}),
     auth: { userId, sessionClaims: { metadata: { groupId: claimedGroupId } } } as Awaited<ReturnType<typeof createTRPCContext>>["auth"],
   });
   const editRecipe = () => ({
@@ -142,8 +142,101 @@ describe.skipIf(!testUrl)("MySQL integration (explicit TEST_DATABASE_URL require
     await db?.$disconnect();
   });
 
+  it("keeps the default when joining, scopes tabs and revokes access on leave",async()=>{
+    const personal=caller(a.user.id)
+    const family=caller(a.user.id,undefined,b.group.id)
+    await expect(family.recipes.getAllRecipes()).rejects.toMatchObject({code:"FORBIDDEN"})
+    const invite=await caller(b.user.id).groups.createCode()
+    await personal.groups.joinGroup({groupCode:invite.code})
+    expect(await family.users.getMe()).toMatchObject({groupId:b.group.id,defaultGroupId:a.group.id,remindersEnabled:false})
+    expect((await family.groups.getMyGroup()).users).toHaveLength(2)
+    expect((await personal.recipes.getAllRecipes()).map(r=>r.id)).toEqual([a.recipe.id])
+    await expect(family.recipes.createRecipe({...editRecipe(),recipeItems:[]})).rejects.toMatchObject({code:"CONFLICT"})
+    const upload=await db.uploadedImage.create({data:{groupId:a.group.id,userId:a.user.id,url:"https://example.com/"+newId()+".png",createdAt:new Date(0)}})
+    const local=await family.recipes.createRecipe({...editRecipe(),image:upload.url,previousHousehold:a.group.id,saveInCurrent:true,shareWith:[a.group.id],recipeItems:[{foodItemId:b.food.id,quantity:1,details:""}]})
+    expect(local.groupId).toBe(b.group.id)
+    expect(await personal.images.listUnusedImages()).toHaveLength(0)
+    expect(await db.uploadedImage.count({where:{id:upload.id,pinnedBy:{some:{id:local.id}}}})).toBe(1)
+    expect((await personal.recipes.getRecipe({id:local.id})).shared).toBe(true)
+    expect((await family.users.getMe())?.defaultGroupId).toBe(a.group.id)
+    await expect(family.recipes.createRecipe({...editRecipe(),saveInCurrent:true,recipeItems:[{foodItemId:a.food.id,quantity:1,details:""}]})).rejects.toThrow()
+    await expect(family.recipes.setShares({id:b.recipe.id,groups:[a.group.id]})).rejects.toMatchObject({code:"FORBIDDEN"})
+    expect(await family.recipes.shareSettings({id:b.recipe.id})).toMatchObject({canShare:false,options:[]})
+    await personal.recipes.setShares({id:a.recipe.id,groups:[b.group.id]})
+    expect((await family.recipes.getRecipe({id:a.recipe.id})).shared).toBe(true)
+    const copy=await family.recipes.duplicateRecipe({id:b.recipe.id})
+    expect(copy.groupId).toBe(a.group.id)
+    await family.groups.setDefault()
+    expect((await personal.users.getMe())?.defaultGroupId).toBe(b.group.id)
+    await expect(family.groups.leaveGroup()).rejects.toMatchObject({code:"CONFLICT"})
+    await caller(a.user.id,undefined,a.group.id).groups.setDefault()
+    const saved=await personal.recipes.createRecipe({...editRecipe(),recipeItems:[],shareWith:[b.group.id]})
+    await family.groups.leaveGroup()
+    await expect(family.recipes.getAllRecipes()).rejects.toMatchObject({code:"FORBIDDEN"})
+    await expect(caller(b.user.id).recipes.getRecipe({id:saved.id})).rejects.toThrow()
+  })
+
+  it("plans a shared recipe with matched, reusable and one-off ingredients and preserves the meal after revocation",async()=>{
+    const owner=caller(a.user.id),recipient=caller(b.user.id)
+    await db.groupMembership.create({data:{groupId:b.group.id,userId:a.user.id}})
+    const makeFood=(name:string)=>db.foodItem.create({data:{groupId:a.group.id,name,unit:"g",multiples:1}})
+    const rice=await makeFood("Rice"),spice=await makeFood("Spice")
+    const saved=await owner.recipes.createRecipe({...editRecipe(),recipeItems:[a.food,rice,spice,spice].map(f=>({foodItemId:f.id,quantity:2,details:""})),servings:2})
+    await owner.recipes.addComment({recipeId:saved.id,comment:"Private"})
+    await owner.recipes.setShares({id:saved.id,groups:[b.group.id]})
+    expect(await recipient.recipes.getRecipe({id:saved.id})).toMatchObject({shared:true,comments:[],groupId:null})
+    await expect(recipient.recipes.archiveRecipe({id:saved.id})).rejects.toThrow()
+    await expect(recipient.recipes.duplicateRecipe({id:saved.id})).rejects.toThrow()
+    const preview=await recipient.meals.review({recipeId:saved.id})
+    expect(preview.rows).toHaveLength(3)
+    const choices=Object.fromEntries(preview.rows.filter(r=>!r.matches.length).map(r=>[r.id,r.name==="Rice"?"create":"manual"]))
+    const plan={recipeId:saved.id,servings:3,datetime:new Date(),version:preview.version,requestId:randomUUID()}
+    await expect(recipient.meals.upsertMeal(plan)).rejects.toMatchObject({code:"BAD_REQUEST"})
+    expect(await db.foodItem.count({where:{groupId:b.group.id}})).toBe(1)
+    const meal=await recipient.meals.upsertMeal({...plan,choices})
+    expect((await recipient.meals.upsertMeal({...plan,choices})).id).toBe(meal.id)
+    expect((await recipient.meals.review({recipeId:saved.id})).rows.filter(r=>!r.matches.length).map(r=>r.name)).toEqual(["Spice"])
+    await expect(recipient.meals.upsertMeal({...plan,choices,requestId:randomUUID()})).rejects.toMatchObject({code:"CONFLICT"})
+    const list=await recipient.list.getShoppingList()
+    expect(list.itemsToBuy.filter(i=>i.mealId===meal.id)).toHaveLength(2)
+    const item=list.customItems.find(i=>i.mealId===meal.id)!
+    expect(item).toMatchObject({name:"Spice",quantity:6})
+    expect((await owner.list.getShoppingList()).customItems).toHaveLength(1)
+    await owner.recipes.setShares({id:saved.id,groups:[]})
+    await expect(recipient.recipes.getRecipe({id:saved.id})).rejects.toThrow()
+    expect((await recipient.recipes.getRecipe({id:meal.recipeId})).recipeItems).toHaveLength(4)
+    expect((await recipient.recipes.getAllRecipes()).map(r=>r.id)).toEqual([b.recipe.id])
+    await recipient.list.checkCustomListItem({id:item.id})
+    await expect(recipient.meals.deleteMeal({id:meal.id})).rejects.toMatchObject({code:"CONFLICT"})
+    await recipient.meals.upsertMeal({id:meal.id,recipeId:meal.recipeId,servings:5,datetime:meal.datetime})
+    expect((await recipient.list.unCheckCustomListItem({id:item.id})).quantity).toBe(10)
+    await recipient.meals.upsertMeal({id:meal.id,recipeId:meal.recipeId,servings:4,datetime:new Date(Date.now()+14*86400000)})
+    expect((await recipient.list.getShoppingList()).customItems.map(i=>i.id)).toEqual([b.custom.id])
+    await recipient.meals.deleteMeal({id:meal.id})
+    expect(await db.customListItem.findUnique({where:{id:item.id}})).toBeNull()
+    expect(await db.recipe.findUnique({where:{id:meal.recipeId}})).toBeNull()
+  })
+  it("normalizes, copies and clears recipe tags within the household", async () => {
+    const client = caller(a.user.id, a.group.id);
+    const draft = { ...editRecipe(), recipeItems: [] };
+    const saved = await client.recipes.createRecipe({ ...draft, tags: " LUNCH, lunch, not   TESTED, " });
+    expect(await client.recipes.getTags()).toEqual(["Lunch", "Not tested"]);
+    expect(await caller(b.user.id, b.group.id).recipes.getTags()).toEqual([]);
+    const copy = await client.recipes.duplicateRecipe({ id: saved.id });
+    expect((await client.recipes.getRecipe({ id: copy.id })).tags).toBe("Lunch, Not tested");
+    await client.recipes.updateRecipe({ ...draft, id: saved.id, tags: "" });
+    const rows = await client.recipes.getAllRecipes({ includeIngredients: true });
+    expect(rows.find(row => row.id === saved.id)?.tags).toBe("");
+    expect(rows.find(row => row.id === copy.id)?.tags).toBe("Lunch, Not tested");
+    const other = caller(b.user.id, b.group.id);
+    expect((await other.recipes.getAllRecipes()).some(row => row.id === copy.id)).toBe(false);
+    await expect(other.recipes.updateRecipe({ ...draft, id: copy.id, tags: "Breakfast" })).rejects.toThrow();
+  });
+
   it("upgrades duplicate legacy rows without losing assigned items or purchase quantities", async context => {
     if (!legacy) { context.skip(); return; } // Reuse an existing test DB without resetting it.
+    expect(await db.groupMembership.findFirst({where:{userId:legacy.userId,groupId:legacy.groupId}})).toBeTruthy()
+    expect(await db.meal.findUnique({where:{id:legacy.mealId}})).toMatchObject({groupId:legacy.groupId})
     expect(await db.category.findMany({ where: { groupId: legacy.groupId } })).toHaveLength(1);
     expect(await db.foodItem.findUnique({ where: { id: legacy.foodId } })).toMatchObject({ categoryId: legacy.categoryA });
     expect(await db.customListItem.findUnique({ where: { id: legacy.customId } })).toMatchObject({ categoryId: legacy.categoryA });

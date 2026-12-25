@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
+import { recipeTags } from "../../src/lib/recipeTags"
 import {
   addCalendarDays,
   dateKeyInZone,
@@ -81,7 +82,23 @@ let ingredients: Food[] = [
     category,
   }
 })
-type Recipe = RouterOutputs["recipes"]["getRecipe"]
+type Detail = RouterOutputs["recipes"]["getRecipe"]
+type Recipe = Omit<Detail, "recipeItems" | "groupId"> & {
+  groupId: string
+  recipeItems: (Detail["recipeItems"][number] & {
+    foodItem: Food
+    recipeId: string
+  })[]
+}
+const owned = {
+  shared: false,
+  readOnly: false,
+  isSnapshot: false,
+  sourceRecipeId: null,
+  snapshotLines: undefined,
+  createdById: undefined,
+  canShare: true,
+}
 let recipes: Recipe[] = [
   "Roasted tomato & chickpea bowls",
   "Creamy spinach pasta",
@@ -92,6 +109,8 @@ let recipes: Recipe[] = [
   return {
     id,
     name,
+    ...owned,
+    tags: ["Lunch, Not tested", "Lunch", "Breakfast"][index] ?? null,
     description: [
       "Colourful roasted vegetables with a quick lemon dressing.",
       "A comforting weeknight meal, ready in half an hour.",
@@ -141,6 +160,8 @@ let meals: Meal[] = [0, 1, 2, 4].map((day, index) => {
   const recipe = recipes[index % 2]!
   return {
     id: uid(70 + index),
+    groupId,
+    requestId: null,
     servings: index === 2 ? 4 : 2,
     datetime: localDateTimeToInstant(
       `${addCalendarDays(today, day)}T18:30`,
@@ -162,6 +183,8 @@ let customItems: Custom[] = [
     categoryId: null,
     category: null,
     foodItemId: null,
+    mealId: null,
+    quantityPerServing: null,
     createdAt: new Date(),
     boughtAt: null,
   },
@@ -175,6 +198,8 @@ let customItems: Custom[] = [
     categoryId: categories[1]!.id,
     category: categories[1]!,
     foodItemId: null,
+    mealId: null,
+    quantityPerServing: null,
     createdAt: new Date(),
     boughtAt: new Date(),
   },
@@ -197,6 +222,8 @@ function dataFor(route: string, input: unknown): unknown {
   if (route === "foodItems.getAllFoodItems") return ingredients
   if (route === "recipes.getRecipe")
     return recipes.find((recipe) => recipe.id === value.id)
+  if (route === "recipes.getTags")
+    return recipeTags(recipes.map(({ tags }) => tags).join(","))
   if (route === "recipes.getAllRecipes")
     return recipes
       .filter((recipe) => value.includeArchived || !recipe.archivedAt)
@@ -312,6 +339,8 @@ async function mutate(route: string, input: unknown): Promise<unknown> {
       category:
         categories.find((category) => category.id === value.categoryId) ?? null,
       foodItemId: null,
+      mealId: null,
+      quantityPerServing: null,
       boughtAt:
         customItems.find((item) => item.id === value.id)?.boughtAt ?? null,
       createdAt: new Date(),
@@ -321,7 +350,13 @@ async function mutate(route: string, input: unknown): Promise<unknown> {
   } else if (route === "meals.upsertMeal") {
     const value = input as RouterInputs["meals"]["upsertMeal"]
     const recipe = recipes.find((recipe) => recipe.id === value.recipeId)!
-    const meal = { ...value, id: value.id ?? uid(nextId++), recipe }
+    const meal = {
+      ...value,
+      groupId,
+      requestId: null,
+      id: value.id ?? uid(nextId++),
+      recipe,
+    }
     meals = [...meals.filter((old) => old.id !== meal.id), meal]
     result = meal
   } else if (route === "meals.deleteMeal")
@@ -404,9 +439,11 @@ async function mutate(route: string, input: unknown): Promise<unknown> {
     const value = input as RouterInputs["recipes"]["updateRecipe"]
     const id = value.id ?? uid(nextId++)
     const recipe: Recipe = {
+      ...owned,
       ...value,
       id,
       image: value.image ?? null,
+      tags: value.tags ?? null,
       groupId,
       archivedAt: null,
       comments: [],
@@ -491,6 +528,7 @@ export const api = {
   ]),
   meals: namespace("meals", ["getNextMeals", "upsertMeal", "deleteMeal"]),
   recipes: namespace("recipes", [
+    "getTags",
     "getAllRecipes",
     "getRecipe",
     "archiveRecipe",

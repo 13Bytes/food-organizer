@@ -19,6 +19,9 @@ model Group {
   description        String
   timeZone           String             @default("Europe/Berlin")
   users              User[]
+  memberships        GroupMembership[]
+  receivedShares     RecipeShare[]
+  meals              Meal[]
   recipes            Recipe[]
   foodItems          FoodItem[]
   boughtFoodItems    BoughtFoodItem[]
@@ -27,6 +30,31 @@ model Group {
   categories         Category[]
   reminderDeliveries ReminderDelivery[]
   uploadedImages     UploadedImage[]
+}
+
+model GroupMembership {
+  userId           String
+  groupId          String
+  joinedAt         DateTime @default(now())
+  remindersEnabled Boolean  @default(false)
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group            Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+  @@index([groupId, userId])
+}
+
+model RecipeShare {
+  recipeId         String
+  recipientGroupId String
+  grantedById      String
+  createdAt        DateTime @default(now())
+  recipe           Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipient        Group    @relation(fields: [recipientGroupId], references: [id], onDelete: Cascade)
+  grantedBy        User     @relation(fields: [grantedById], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, recipientGroupId])
+  @@index([recipientGroupId, recipeId])
 }
 
 model GroupInviteCode {
@@ -95,21 +123,29 @@ model RecipeFoodItem {
 }
 
 model Recipe {
-  id           String           @id @default(cuid())
-  name         String
-  description  String           @db.Text
-  image        String?
-  instructions String           @db.Text
-  totalTimeMin Int
-  servings     Int              @default(2)
-  archivedAt   DateTime?
-  group        Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  meals        Meal[]
-  recipeItems  RecipeFoodItem[]
+  createdById    String?
+  createdBy      User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  shares         RecipeShare[]
+  isSnapshot     Boolean          @default(false)
+  snapshotLines  String?          @db.LongText
+  sourceRecipeId String?
+  pinnedImages   UploadedImage[]
+  id             String           @id @default(cuid())
+  name           String
+  tags           String?          @db.Text
+  description    String           @db.Text
+  image          String?
+  instructions   String           @db.Text
+  totalTimeMin   Int
+  servings       Int              @default(2)
+  archivedAt     DateTime?
+  group          Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  meals          Meal[]
+  recipeItems    RecipeFoodItem[]
   //
-  groupId      String
-  likes        LikedRecipe[]
-  comments     RecipeComment[]
+  groupId        String
+  likes          LikedRecipe[]
+  comments       RecipeComment[]
 
   @@index([groupId, archivedAt])
 }
@@ -138,6 +174,10 @@ model RecipeComment {
 }
 
 model Meal {
+  groupId     String
+  group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  manualItems CustomListItem[]
+  requestId   String?
   id          String           @id @default(cuid())
   servings    Int
   datetime    DateTime
@@ -146,29 +186,38 @@ model Meal {
   //
   recipeId    String
 
+  @@unique([groupId, requestId])
+  @@index([groupId, datetime])
   @@index([datetime])
   @@index([recipeId, datetime])
 }
 
 model CustomListItem {
-  id         String    @id @default(cuid())
-  boughtAt   DateTime?
-  createdAt  DateTime  @default(now())
-  name       String
-  details    String?
-  quantity   Float?
-  unit       String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  group      Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  mealId             String?
+  meal               Meal?     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  quantityPerServing Float?
+  id                 String    @id @default(cuid())
+  boughtAt           DateTime?
+  createdAt          DateTime  @default(now())
+  name               String
+  details            String?
+  quantity           Float?
+  unit               String?
+  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  group              Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
   //
-  categoryId String?
-  groupId    String
-  foodItemId String?
+  categoryId         String?
+  groupId            String
+  foodItemId         String?
 
   @@index([groupId, boughtAt])
 }
 
 model User {
+  memberships        GroupMembership[]
+  createdRecipes     Recipe[]
+  grants             RecipeShare[]
+  // groupId is the default household, never the active tab.
   id                 String             @id @default(cuid())
   name               String?
   email              String?            @unique
@@ -200,13 +249,13 @@ model ReminderDelivery {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  @@unique([userId, localDate])
+  @@unique([userId, groupId, localDate])
   @@index([groupId, localDate])
   @@index([status, attemptedAt])
 }
 
-
 model UploadedImage {
+  pinnedBy  Recipe[]
   id        String   @id @default(cuid())
   url       String   @unique @db.VarChar(768)
   group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)

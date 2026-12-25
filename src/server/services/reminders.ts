@@ -53,14 +53,17 @@ export async function runMealReminders(
   }
   const groups = await db.group.findMany({
     where: {
-      users: { some: { remindersEnabled: true, phoneNumber: { not: null } } },
+      memberships: {
+        some: { remindersEnabled: true, user: { phoneNumber: { not: null } } },
+      },
     },
     select: {
       id: true,
+      name: true,
       timeZone: true,
-      users: {
-        where: { remindersEnabled: true, phoneNumber: { not: null } },
-        select: { id: true, phoneNumber: true },
+      memberships: {
+        where: { remindersEnabled: true, user: { phoneNumber: { not: null } } },
+        select: { user: { select: { id: true, phoneNumber: true } } },
       },
     },
   })
@@ -83,6 +86,7 @@ export async function runMealReminders(
     summary.unknown += abandoned.count
     const meals = await db.meal.findMany({
       where: {
+        groupId: group.id,
         recipe: { groupId: group.id },
         datetime: { gte: range.start, lt: range.end },
       },
@@ -98,7 +102,7 @@ export async function runMealReminders(
       summary.emptyGroups++
       continue
     }
-    for (const user of group.users) {
+    for (const { user } of group.memberships) {
       if (!user.phoneNumber?.trim()) {
         summary.skipped++
         continue
@@ -129,10 +133,10 @@ export async function runMealReminders(
       }
       let result: SmsResult
       try {
-        result = await send(user.phoneNumber, message)
+        result = await send(user.phoneNumber, group.name + " · " + message)
         // Only a definitive provider rejection is safe to retry, at most once.
         if (result.status === "failed" && result.retryable)
-          result = await send(user.phoneNumber, message)
+          result = await send(user.phoneNumber, group.name + " · " + message)
       } catch {
         result = {
           status: "unknown",

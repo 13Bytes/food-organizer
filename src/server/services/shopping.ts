@@ -28,7 +28,7 @@ export async function readShoppingList(ctx: ShoppingContext, input?: ShoppingRan
   const data = await ctx.db.$transaction(async tx => {
     const [meals, boughtItems, customItems] = await Promise.all([
       tx.meal.findMany({
-        where: { recipe: { groupId: ctx.groupId }, datetime: { gte: range.start, lt: range.end } },
+        where: {groupId:ctx.groupId, recipe: { groupId: ctx.groupId }, datetime: { gte: range.start, lt: range.end } },
         include: {
           recipe: { select: { id: true, name: true, recipeItems: { where: { foodItem: { groupId: ctx.groupId, shoppingIgnore: false } }, include: { foodItem: { include: { category: true } } } } } },
           boughtItems: { where: { groupId: ctx.groupId }, select: { recipeItemId: true } },
@@ -36,11 +36,11 @@ export async function readShoppingList(ctx: ShoppingContext, input?: ShoppingRan
         orderBy: { datetime: "asc" },
       }),
       tx.boughtFoodItem.findMany({
-        where: { groupId: ctx.groupId, OR: [{ createdAt: { gte: cutoff } }, { meal: { datetime: { gte: range.start, lt: range.end } } }], recipeItem: { recipe: { groupId: ctx.groupId } }, meal: { recipe: { groupId: ctx.groupId } } },
+        where: { groupId: ctx.groupId, OR: [{ createdAt: { gte: cutoff } }, { meal: { datetime: { gte: range.start, lt: range.end } } }], recipeItem: { recipe: { groupId: ctx.groupId } }, meal: {groupId:ctx.groupId, recipe: { groupId: ctx.groupId } } },
         include: { recipeItem: { include: { foodItem: true } }, meal: { include: { recipe: { select: { name: true, id: true, servings: true } } } } },
         orderBy: { createdAt: "desc" },
       }),
-      tx.customListItem.findMany({ where: { groupId: ctx.groupId, OR: [{ boughtAt: null }, { boughtAt: { gte: cutoff } }] }, include: { category: true }, orderBy: { createdAt: "asc" } }),
+      tx.customListItem.findMany({ where: { groupId: ctx.groupId, OR: [{ boughtAt: null, OR:[{mealId:null},{meal:{groupId:ctx.groupId,datetime:{gte:range.start,lt:range.end}}}] }, { boughtAt: { gte: cutoff } },{meal:{groupId:ctx.groupId,datetime:{gte:range.start,lt:range.end}}}] }, include: { category: true }, orderBy: { createdAt: "asc" } }),
     ]);
     const itemsToBuy = meals.flatMap(meal => {
       const bought = new Set(meal.boughtItems.map(item => item.recipeItemId));
@@ -56,7 +56,11 @@ export async function readShoppingList(ctx: ShoppingContext, input?: ShoppingRan
 }
 
 /** Database commits succeed even if realtime delivery is temporarily unavailable. */
-export async function notifyShoppingChanged(groupId: string) {
+export async function notifyRecipesChanged(groupIds:string[]){
+ await Promise.all([...new Set(groupIds)].map(id=>publishChange("recipes:"+id)))
+}
+export function notifyShoppingChanged(groupId:string){return publishChange(groupId)}
+async function publishChange(groupId: string) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([

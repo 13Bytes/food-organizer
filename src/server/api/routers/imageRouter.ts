@@ -25,14 +25,14 @@ export function referencedImages(recipes: { image: string | null; instructions: 
 export const imageRouter = createTRPCRouter({
   listUnusedImages: protectedProcedure.query(async ({ ctx }) => {
     const [images, recipes] = await Promise.all([
-      ctx.db.uploadedImage.findMany({ where: { groupId: ctx.groupId, createdAt: { lte: new Date(Date.now() - IMAGE_CLEANUP_GRACE_MS) } }, select: { id: true, url: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      ctx.db.uploadedImage.findMany({ where: { groupId: ctx.groupId,pinnedBy:{none:{}}, createdAt: { lte: new Date(Date.now() - IMAGE_CLEANUP_GRACE_MS) } }, select: { id: true, url: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
       ctx.db.recipe.findMany({ where: { groupId: ctx.groupId }, select: { image: true, instructions: true } }),
     ]);
     const references = referencedImages(recipes);
     return images.filter(image => !references.has(imageKey(image.url)));
   }),
   deleteUnusedImage: protectedProcedure.input(zObjId).mutation(async ({ ctx, input }) => {
-    const image = await ctx.db.uploadedImage.findUnique({ where: { id: input.id, groupId: ctx.groupId } });
+    const image = await ctx.db.uploadedImage.findUnique({ where: { id: input.id, groupId: ctx.groupId,pinnedBy:{none:{}} } });
     if (!image) throw new TRPCError({ code: "NOT_FOUND", message: "Image not found in your household." });
     if (image.createdAt.getTime() > Date.now() - IMAGE_CLEANUP_GRACE_MS) throw new TRPCError({ code: "CONFLICT", message: "New uploads are protected for 24 hours while recipes are being edited." });
     const recipes = await ctx.db.recipe.findMany({ where: { groupId: ctx.groupId }, select: { image: true, instructions: true } });

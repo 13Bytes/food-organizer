@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   handleUpload: vi.fn(),
 }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
-vi.mock("~/server/db", () => ({ db: { user: { findUnique: mocks.findUser }, uploadedImage: { upsert: mocks.recordUpload } } }));
+vi.mock("~/server/db", () => ({ db: { groupMembership:{findUnique:vi.fn().mockResolvedValue(null)},user: { findUnique: mocks.findUser }, uploadedImage: { upsert: mocks.recordUpload } } }));
 vi.mock("~/env", () => ({ env: { BLOB_READ_WRITE_TOKEN: "test-signature-secret-not-a-real-token" } }));
 vi.mock("@vercel/blob", () => ({ del: mocks.del }));
 vi.mock("@vercel/blob/client", async importOriginal => {
@@ -32,7 +32,7 @@ const groupId = "caaaaaaaaaaaaaaaaaaaaaaaa";
 const otherGroupId = "cbbbbbbbbbbbbbbbbbbbbbbbb";
 const imageId = "ciiiiiiiiiiiiiiiiiiiiiiii";
 const imageUrl = "https://store.public.blob.vercel-storage.com/pasta-random.png";
-const uploadRequest = { type: "blob.generate-client-token", payload: { pathname: "pasta.png", multipart: false, clientPayload: "untrusted household data" } };
+const uploadRequest = { type: "blob.generate-client-token", payload: { pathname: "pasta.png", multipart: false, clientPayload: null } };
 const callbackBody = { type: "blob.upload-completed", payload: { blob: { url: imageUrl, pathname: "pasta-random.png", downloadUrl: `${imageUrl}?download=1`, contentType: "image/png", contentDisposition: 'inline; filename="pasta.png"', etag: "test-etag" }, tokenPayload: JSON.stringify({ userId: "user_test", groupId }) } };
 function request(body: unknown, signature?: string) {
   return new Request("https://food.example/api/images/upload", { method: "POST", headers: { "content-type": "application/json", ...(signature ? { "x-vercel-signature": signature } : {}) }, body: JSON.stringify(body) });
@@ -71,6 +71,9 @@ describe("upload token ownership", () => {
     expect((await POST(request(uploadRequest))).status).toBe(401);
     expect(mocks.findUser).not.toHaveBeenCalled();
   });
+  it("rejects an explicit upload target without membership",async()=>{
+    expect((await POST(request({...uploadRequest,payload:{...uploadRequest.payload,clientPayload:otherGroupId}}))).status).toBe(403)
+  })
   it("rejects a stale household claim when DB membership is absent", async () => {
     mocks.findUser.mockResolvedValue({ groupId: null });
     expect((await POST(request(uploadRequest))).status).toBe(403);
@@ -111,7 +114,7 @@ describe("unused image cleanup", () => {
     const db = deletionDatabase();
     db.uploadedImage.findUnique.mockResolvedValue(null);
     await expect(imageRouter.createCaller(context(db)).deleteUnusedImage({ id: imageId })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    expect(db.uploadedImage.findUnique).toHaveBeenCalledWith({ where: { id: imageId, groupId } });
+    expect(db.uploadedImage.findUnique).toHaveBeenCalledWith({ where: { id: imageId, groupId,pinnedBy:{none:{}} } });
     expect(mocks.del).not.toHaveBeenCalled();
   });
   it("protects uploads less than 24 hours old", async () => {
@@ -148,7 +151,7 @@ describe("unused image cleanup", () => {
     const db = { uploadedImage: { findMany: vi.fn().mockResolvedValue(images) }, recipe: { findMany: vi.fn().mockResolvedValue([{ image: imageUrl, instructions: "" }]) } };
     const result = await imageRouter.createCaller(context(db)).listUnusedImages();
     expect(result.map(image => image.id)).toEqual(["unused"]);
-    expect(db.uploadedImage.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { groupId, createdAt: { lte: expect.any(Date) } } }));
+    expect(db.uploadedImage.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { groupId,pinnedBy:{none:{}}, createdAt: { lte: expect.any(Date) } } }));
     expect(mocks.del).not.toHaveBeenCalled();
   });
 });

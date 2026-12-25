@@ -10,7 +10,7 @@ import {
   Plus,
   X,
 } from "lucide-react"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { api, type RouterOutputs } from "~/trpc/react"
@@ -55,7 +55,10 @@ export default function RecipeTools({
       const mutation = copy ? duplicate : recipe.archivedAt ? restore : archive
       const result = await mutation.mutateAsync({ id: recipe.id })
       await utils.recipes.invalidate()
-      if (copy) router.push(`/recipes/${result.id}/edit`)
+      if (copy)
+        window.location.assign(
+          "/h/" + result.groupId + "/recipes/" + result.id + "/edit",
+        )
       else router.refresh()
     } catch (cause) {
       setError(cause)
@@ -70,52 +73,59 @@ export default function RecipeTools({
           )}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="btn btn-primary grow sm:grow-0"
-          disabled={pending || !!recipe.archivedAt || !valid}
-          onClick={() => {
-            setScheduled(false)
-            setMeal({
-              recipeId: recipe.id,
-              servings: Math.min(servings, 20),
-              datetime: new Date(),
-            })
-            plan.current?.showModal()
-          }}
-        >
-          <CalendarPlus size={18} aria-hidden="true" />
-          {t("Plan this recipe")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-outline grow sm:grow-0"
-          disabled={pending}
-          onClick={() => void changeRecipe(true)}
-        >
-          <Copy size={16} aria-hidden="true" />
-          {t("Duplicate recipe")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost grow sm:grow-0"
-          disabled={pending}
-          onClick={() => void changeRecipe(false)}
-        >
-          {recipe.archivedAt ? (
+      {!recipe.isSnapshot && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-primary grow sm:grow-0"
+            disabled={pending || !!recipe.archivedAt || !valid}
+            onClick={() => {
+              setScheduled(false)
+              setMeal({
+                recipeId: recipe.id,
+                servings: Math.min(servings, 20),
+                datetime: new Date(),
+              })
+              plan.current?.showModal()
+            }}
+          >
+            <CalendarPlus size={18} aria-hidden="true" />
+            {t("Plan this recipe")}
+          </button>
+          {!recipe.readOnly && (
             <>
-              <ArchiveRestore size={16} aria-hidden="true" />
-              {t("Restore recipe")}
+              {" "}
+              <button
+                type="button"
+                className="btn btn-outline grow sm:grow-0"
+                disabled={pending}
+                onClick={() => void changeRecipe(true)}
+              >
+                <Copy size={16} aria-hidden="true" />
+                {t("Duplicate recipe")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost grow sm:grow-0"
+                disabled={pending}
+                onClick={() => void changeRecipe(false)}
+              >
+                {recipe.archivedAt ? (
+                  <>
+                    <ArchiveRestore size={16} aria-hidden="true" />
+                    {t("Restore recipe")}
+                  </>
+                ) : (
+                  <>
+                    <Archive size={16} aria-hidden="true" />
+                    {t("Archive recipe")}
+                  </>
+                )}
+              </button>
             </>
-          ) : (
-            <>
-              <Archive size={16} aria-hidden="true" />
-              {t("Archive recipe")}
-            </>
-          )}
-        </button>
-      </div>
+          )}{" "}
+        </div>
+      )}
       {scheduled && (
         <p className="text-primary" role="status">
           {t("Meal saved.")}{" "}

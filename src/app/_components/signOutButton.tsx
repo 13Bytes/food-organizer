@@ -2,6 +2,7 @@
 import { useI18n } from "~/i18n/client"
 
 import { useClerk } from "@clerk/nextjs"
+import { LogOut } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -13,9 +14,10 @@ export function SignOutButton() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
   return (
-    <div>
+    <div className="space-y-2">
       <button
-        className="btn btn-sm sm:btn-md"
+        type="button"
+        className="btn btn-outline w-full sm:w-auto"
         disabled={pending}
         aria-busy={pending}
         onClick={async () => {
@@ -31,10 +33,11 @@ export function SignOutButton() {
           }
         }}
       >
+        <LogOut size={18} aria-hidden />
         {pending ? t("Signing out…") : t("Sign out")}
       </button>
       {error && (
-        <p role="alert" className="text-error max-w-40 text-sm">
+        <p role="alert" className="text-error text-sm">
           {t("Sign out failed. Try again.")}
         </p>
       )}

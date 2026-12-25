@@ -10,8 +10,11 @@ import { createTRPCContext } from "~/server/api/trpc";
  * handling a HTTP request (e.g. when you make requests from Client Components).
  */
 const createContext = async (req: NextRequest) => {
+  const headers=new Headers(req.headers)
+  const groupId=req.nextUrl.searchParams.get("household")
+  if(groupId!==null) headers.set("x-household",groupId)
   return createTRPCContext({
-    headers: req.headers,
+    headers,
   });
 };
 

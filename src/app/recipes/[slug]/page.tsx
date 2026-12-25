@@ -2,11 +2,13 @@ import { getI18n } from "~/i18n/server"
 import { ArrowLeft, Pencil, Clock3, Users } from "lucide-react"
 import { Prisma } from "@prisma/client"
 import { TRPCError } from "@trpc/server"
-import Link from "next/link"
+import Link from "~/app/_components/householdLink"
 import { notFound } from "next/navigation"
 import RecipeCommentBox from "~/app/_components/recipeCommentBox"
 import RecipeInstructions from "~/app/_components/recipeInstructions"
+import RecipeSharing from "~/app/_components/recipeSharing"
 import RecipeTools from "~/app/_components/recipeTools"
+import RecipeTagList from "~/app/_components/recipeTagList"
 import { api, HydrateClient } from "~/trpc/server"
 
 export default async function RecipePage({
@@ -46,16 +48,19 @@ export default async function RecipePage({
         <header className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="text-3xl font-bold">{recipe.name}</h1>
-            <Link href={`/recipes/${id}/edit`} className="btn btn-outline">
-              <Pencil size={16} aria-hidden="true" />
-              {t("Edit recipe")}
-            </Link>
+            {!recipe.readOnly && (
+              <Link href={`/recipes/${id}/edit`} className="btn btn-outline">
+                <Pencil size={16} aria-hidden="true" />
+                {t("Edit recipe")}
+              </Link>
+            )}
           </div>
           {recipe.description && (
             <p className="text-base-content/80 whitespace-pre-line">
               {recipe.description}
             </p>
           )}
+          <RecipeTagList value={recipe.tags} />
           <div className="flex flex-wrap gap-4 text-sm font-medium">
             {recipe.totalTimeMin > 0 && (
               <span className="flex items-center gap-2">
@@ -81,6 +86,7 @@ export default async function RecipePage({
             />
           </figure>
         )}
+        <RecipeSharing recipe={recipe} />
         <RecipeTools key={recipe.id} recipe={recipe} />
         <section className="border-base-300 bg-base-100 rounded-2xl border p-4 sm:p-6">
           <h2 className="mb-3 text-xl font-semibold">
@@ -88,7 +94,7 @@ export default async function RecipePage({
           </h2>
           <RecipeInstructions value={recipe.instructions} />
         </section>
-        <RecipeCommentBox recipe={recipe} />
+        {!recipe.readOnly && <RecipeCommentBox recipe={recipe} />}
       </article>
     </HydrateClient>
   )

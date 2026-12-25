@@ -25,10 +25,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     callback = typedBody.type === "blob.upload-completed";
     const result = await handleUpload({
       body: typedBody, request, token: env.BLOB_READ_WRITE_TOKEN,
-      onBeforeGenerateToken: async pathname => {
+      onBeforeGenerateToken: async (pathname,requested) => {
         const { userId } = await auth();
         if (!userId) throw new UploadRequestError("Sign in to upload an image.", 401);
-        const membership = await db.user.findUnique({ where: { id: userId }, select: { groupId: true } });
+        const membership = requested ? await db.groupMembership.findUnique({where:{userId_groupId:{userId,groupId:requested}},select:{groupId:true}}): await db.user.findUnique({ where: { id: userId }, select: { groupId: true } });
         if (!membership?.groupId) throw new UploadRequestError("Join a household before uploading images.", 403);
         if (encodeURIComponent(pathname).length > 600) throw new UploadRequestError("Use a shorter image filename.", 400);
         return {
