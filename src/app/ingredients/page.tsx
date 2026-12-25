@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useRef, useState } from "react"
 import { Check, Plus, Wheat, X } from "lucide-react"
 import { api, type RouterOutputs } from "~/trpc/react"
@@ -20,6 +21,8 @@ function matchesIngredient(
 }
 
 export default function FoodItems() {
+  const { t } = useI18n()
+
   const modal = useRef<HTMLDialogElement>(null)
   const [search, setSearch] = useState("")
   // Store only exclusions, so newly created categories appear without resetting filters.
@@ -42,29 +45,31 @@ export default function FoodItems() {
   )
   const filters = [
     ...(categories.data ?? []),
-    { id: "uncategorized", name: "Uncategorized" },
+    { id: "uncategorized", name: t("Uncategorized") },
   ]
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Ingredients</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t("Ingredients")}
+        </h1>
         <button className="btn btn-primary" onClick={() => open()}>
           <Plus className="size-4" aria-hidden="true" />
-          Add ingredient
+          {t("Add ingredient")}
         </button>
       </div>
       <div className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4">
         <div className="mb-3">
           <SearchBar
-            label="Search ingredients"
-            placeholder="Search ingredients"
+            label={t("Search ingredients")}
+            placeholder={t("Search ingredients")}
             searchString={search}
             setSearchString={setSearch}
           />
         </div>
         <div
           role="group"
-          aria-label="Ingredient category filters"
+          aria-label={t("Ingredient category filters")}
           className="mb-4 flex flex-wrap gap-2"
         >
           {filters.map((category) => (
@@ -92,7 +97,7 @@ export default function FoodItems() {
               className="btn btn-ghost btn-sm"
               onClick={() => setExcluded([])}
             >
-              Show all categories
+              {t("Show all categories")}
             </button>
           )}
         </div>
@@ -100,23 +105,23 @@ export default function FoodItems() {
       </div>
       {categories.error && (
         <p role="alert" className="mb-3">
-          Categories could not load.{" "}
+          {t("Categories could not load.")}{" "}
           <button
             className="btn btn-sm"
             onClick={() => void categories.refetch()}
           >
-            Retry categories
+            {t("Retry categories")}
           </button>
         </p>
       )}
       {ingredients.error && (
         <p role="alert" className="alert alert-error mb-3">
-          Ingredients could not load.{" "}
+          {t("Ingredients could not load.")}{" "}
           <button
             className="btn btn-sm"
             onClick={() => void ingredients.refetch()}
           >
-            Retry
+            {t("Retry")}
           </button>
         </p>
       )}
@@ -129,8 +134,8 @@ export default function FoodItems() {
           />
           <p className="font-semibold">
             {ingredients.data.length
-              ? "No ingredients match these filters."
-              : "Add your first ingredient to start building recipes."}
+              ? t("No ingredients match these filters.")
+              : t("Add your first ingredient to start building recipes.")}
           </p>
           {ingredients.data.length > 0 && (
             <button
@@ -140,7 +145,7 @@ export default function FoodItems() {
                 setExcluded([])
               }}
             >
-              Clear filters
+              {t("Clear filters")}
             </button>
           )}
         </div>
@@ -149,8 +154,11 @@ export default function FoodItems() {
         <p role="status" className="text-base-content/70 mb-3 text-sm">
           {displayed.length === ingredients.data.length
             ? displayed.length
-            : `${displayed.length} of ${ingredients.data.length}`}{" "}
-          {ingredients.data.length === 1 ? "ingredient" : "ingredients"}
+            : t("{count} of {total}", {
+                count: displayed.length,
+                total: ingredients.data.length,
+              })}{" "}
+          {ingredients.data.length === 1 ? t("ingredient") : t("ingredients")}
         </p>
       )}
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -158,7 +166,7 @@ export default function FoodItems() {
           <li key={item.id}>
             <button
               className="group focus-visible:outline-primary h-full w-full cursor-pointer rounded-2xl text-left focus-visible:outline-2"
-              aria-label={`Edit ${item.name}`}
+              aria-label={t("Edit {name}", { name: item.name })}
               onClick={() => open(item)}
             >
               <IngredientCard initialData={item} />
@@ -169,12 +177,12 @@ export default function FoodItems() {
       <dialog
         ref={modal}
         className="modal"
-        aria-label={editing.item ? "Edit ingredient" : "Add ingredient"}
+        aria-label={editing.item ? t("Edit ingredient") : t("Add ingredient")}
       >
         <div className="modal-box">
           <button
             className="btn btn-sm btn-circle btn-ghost absolute top-2 right-2"
-            aria-label="Close ingredient editor"
+            aria-label={t("Close ingredient editor")}
             onClick={() => modal.current?.close()}
           >
             <X className="size-4" aria-hidden="true" />
@@ -197,7 +205,7 @@ export default function FoodItems() {
           )}
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>Close</button>
+          <button>{t("Close")}</button>
         </form>
       </dialog>
     </div>

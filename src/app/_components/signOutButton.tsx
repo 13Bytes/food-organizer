@@ -1,10 +1,13 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import { useClerk } from "@clerk/nextjs"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 export function SignOutButton() {
+  const { t } = useI18n()
+
   const { signOut } = useClerk()
   const queryClient = useQueryClient()
   const [pending, setPending] = useState(false)
@@ -28,11 +31,11 @@ export function SignOutButton() {
           }
         }}
       >
-        {pending ? "Signing out…" : "Sign out"}
+        {pending ? t("Signing out…") : t("Sign out")}
       </button>
       {error && (
         <p role="alert" className="text-error max-w-40 text-sm">
-          Sign out failed. Try again.
+          {t("Sign out failed. Try again.")}
         </p>
       )}
     </div>

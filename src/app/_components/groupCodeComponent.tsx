@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import { useState } from "react"
 import { api } from "~/trpc/react"
@@ -6,6 +7,8 @@ import LoadingIndicator from "./loadingIndicator"
 import { FormError, RequestError } from "./requestState"
 
 export default function GroupCodeComponent() {
+  const { locale, t } = useI18n()
+
   const group = api.groups.getMyGroup.useQuery()
   const create = api.groups.createCode.useMutation()
   const revoke = api.groups.revokeCode.useMutation()
@@ -22,21 +25,22 @@ export default function GroupCodeComponent() {
     setMessage("")
     try {
       await navigator.clipboard.writeText(value)
-      setMessage("Copied to clipboard.")
+      setMessage(t("Copied to clipboard."))
     } catch {
       setError(
         new Error(
-          "Copy was unavailable. Select and copy the invitation code below.",
+          t("Copy was unavailable. Select and copy the invitation code below."),
         ),
       )
     }
   }
   return (
     <section className="p-5 sm:p-6">
-      <h2 className="text-xl font-semibold">Invite someone</h2>
+      <h2 className="text-xl font-semibold">{t("Invite someone")}</h2>
       <p className="my-3">
-        Each invitation can be used once and expires after 31 days. Anyone with
-        the link can join, so share it with the person you want to invite.
+        {t(
+          "Each invitation can be used once and expires after 31 days. Anyone with the link can join, so share it with the person you want to invite.",
+        )}
       </p>
       <FormError error={error} />
       <p className="text-sm" role="status">
@@ -52,8 +56,8 @@ export default function GroupCodeComponent() {
               {invite.code}
             </code>
             <p className="my-2 text-sm">
-              Expires{" "}
-              {new Intl.DateTimeFormat("en", {
+              {t("Expires")}{" "}
+              {new Intl.DateTimeFormat(locale, {
                 dateStyle: "medium",
                 timeZone: group.data?.timeZone,
               }).format(invite.expiresAt)}
@@ -67,30 +71,30 @@ export default function GroupCodeComponent() {
                   )
                 }
               >
-                Copy invitation link
+                {t("Copy invitation link")}
               </button>
               <button
                 className="btn btn-sm btn-ghost"
                 onClick={() => copy(invite.code)}
               >
-                Copy code
+                {t("Copy code")}
               </button>
               <button
                 className="btn btn-sm btn-outline"
                 disabled={busy}
                 onClick={() => setConfirmCode(invite.code)}
               >
-                Revoke…
+                {t("Revoke…")}
               </button>
             </div>
             {confirmCode === invite.code && (
               <div
                 className="mt-3"
                 role="group"
-                aria-label="Confirm invitation revocation"
+                aria-label={t("Confirm invitation revocation")}
               >
                 <p className="mb-2 text-sm">
-                  This invitation will stop working immediately.
+                  {t("This invitation will stop working immediately.")}
                 </p>
                 <button
                   className="btn btn-sm btn-error mr-2"
@@ -102,7 +106,7 @@ export default function GroupCodeComponent() {
                     try {
                       await revoke.mutateAsync({ code: invite.code })
                       setConfirmCode(undefined)
-                      setMessage("Invitation revoked.")
+                      setMessage(t("Invitation revoked."))
                       await utils.groups.invalidate()
                     } catch (error) {
                       setError(error)
@@ -111,14 +115,14 @@ export default function GroupCodeComponent() {
                     }
                   }}
                 >
-                  Revoke invitation
+                  {t("Revoke invitation")}
                 </button>
                 <button
                   className="btn btn-sm"
                   disabled={busy}
                   onClick={() => setConfirmCode(undefined)}
                 >
-                  Keep invitation
+                  {t("Keep invitation")}
                 </button>
               </div>
             )}
@@ -126,7 +130,7 @@ export default function GroupCodeComponent() {
         ))}
       </ul>
       {!group.data?.groupInviteCodes.length && (
-        <p className="mb-4 text-sm">No active invitations.</p>
+        <p className="mb-4 text-sm">{t("No active invitations.")}</p>
       )}
       <button
         className="btn btn-primary"
@@ -139,7 +143,7 @@ export default function GroupCodeComponent() {
           try {
             await create.mutateAsync()
             await utils.groups.invalidate()
-            setMessage("Invitation ready to share.")
+            setMessage(t("Invitation ready to share."))
           } catch (error) {
             setError(error)
           } finally {
@@ -147,7 +151,7 @@ export default function GroupCodeComponent() {
           }
         }}
       >
-        {create.isPending ? "Creating…" : "Create invitation"}
+        {create.isPending ? t("Creating…") : t("Create invitation")}
       </button>
     </section>
   )

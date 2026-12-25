@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useCategoryOptions } from "./useCategoryOptions"
 import { errorMessage } from "./requestState"
 import { formOptions, useStore } from "@tanstack/react-form"
@@ -17,6 +18,8 @@ export default function CustomShoppingItemForm(props: {
   finishAction?: () => void
   deleteAction?: (id: zIdType) => void | Promise<void>
 }) {
+  const { t } = useI18n()
+
   const hasNoId = !props.id
   const apiUtils = api.useUtils()
   const [error, setError] = useState<string>()
@@ -49,8 +52,8 @@ export default function CustomShoppingItemForm(props: {
       } catch (cause) {
         setError(
           cause instanceof Error
-            ? errorMessage(cause)
-            : "Could not save this item. Please try again.",
+            ? errorMessage(cause, t)
+            : t("Could not save this item. Please try again."),
         )
       }
     },
@@ -123,10 +126,12 @@ export default function CustomShoppingItemForm(props: {
         <form.AppField name="name">
           {(field) => (
             <div className="flex flex-col gap-2">
-              <field.TextField label="Name" />
+              <field.TextField label={t("Name")} />
               {suggestions.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  <div className="text-xs opacity-60">Use an ingredient</div>
+                  <div className="text-xs opacity-60">
+                    {t("Use an ingredient")}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {suggestions.map((s) => (
                       <button
@@ -149,26 +154,29 @@ export default function CustomShoppingItemForm(props: {
         </form.AppField>
         <form.AppField name="details">
           {(field) => (
-            <field.TextField label="Details" placeholder="Optional" />
+            <field.TextField label={t("Details")} placeholder={t("Optional")} />
           )}
         </form.AppField>
         <div className="grid grid-cols-2 gap-3">
           <form.AppField name="quantity">
             {(field) => (
-              <field.NumberField label="Quantity" min={0.01} step={0.01} />
+              <field.NumberField label={t("Quantity")} min={0.01} step={0.01} />
             )}
           </form.AppField>
           <form.AppField name="unit">
             {(field) => (
-              <field.TextField label="Unit" placeholder="e.g. cans, kg" />
+              <field.TextField
+                label={t("Unit")}
+                placeholder={t("e.g. cans, kg")}
+              />
             )}
           </form.AppField>
         </div>
         <form.AppField name="categoryId">
           {(field) => (
             <field.SelectorFieldAutocomplete
-              label="Category"
-              defaultSelectionText="Uncategorized"
+              label={t("Category")}
+              defaultSelectionText={t("Uncategorized")}
               options={allCategories}
               createNewItem={createNewCategory}
             />
@@ -177,7 +185,7 @@ export default function CustomShoppingItemForm(props: {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <form.AppForm>
-            <form.SubscribeButton label="Save item" />
+            <form.SubscribeButton label={t("Save item")} />
           </form.AppForm>
           {!hasNoId && props.deleteAction && (
             <form.AppForm>
@@ -187,7 +195,9 @@ export default function CustomShoppingItemForm(props: {
                 onClick={async () => {
                   if (
                     !window.confirm(
-                      `Delete “${props.initialData?.name ?? "this item"}”? This can’t be undone.`,
+                      t("Delete “{name}”? This can’t be undone.", {
+                        name: props.initialData?.name ?? t("this item"),
+                      }),
                     )
                   )
                     return
@@ -198,15 +208,15 @@ export default function CustomShoppingItemForm(props: {
                   } catch (cause) {
                     setError(
                       cause instanceof Error
-                        ? errorMessage(cause)
-                        : "Could not delete this item.",
+                        ? errorMessage(cause, t)
+                        : t("Could not delete this item."),
                     )
                   } finally {
                     setDeleting(false)
                   }
                 }}
               >
-                Delete item
+                {t("Delete item")}
               </button>
             </form.AppForm>
           )}

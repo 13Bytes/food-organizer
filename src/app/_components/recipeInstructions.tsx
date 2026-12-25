@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { safeRichText } from "~/lib/safe-rich-text"
 import {
   parseInstructions,
@@ -49,18 +51,21 @@ function Items({
 
 /** Viewing a recipe does not download or initialize the editing toolchain. */
 export default function RecipeInstructions({ value }: { value: string }) {
+  const { t } = useI18n()
+
   const document = parseInstructions(value)
   if (!document)
     return (
       <p role="alert">
-        These instructions could not be displayed. Edit the recipe to repair
-        them.
+        {t(
+          "These instructions could not be displayed. Edit the recipe to repair them.",
+        )}
       </p>
     )
   if (!document.blocks.length)
     return (
       <p className="text-base-content/75">
-        No instructions yet. Add the steps when you edit this recipe.
+        {t("No instructions yet. Add the steps when you edit this recipe.")}
       </p>
     )
   return (
@@ -103,7 +108,7 @@ export default function RecipeInstructions({ value }: { value: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={block.data.file.url}
-              alt={sanitizeCaption(block.data.caption ?? "Recipe step")}
+              alt={sanitizeCaption(block.data.caption ?? t("Recipe step"))}
               loading="lazy"
               className="h-auto max-w-full rounded-lg"
             />

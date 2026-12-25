@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useCategoryOptions } from "./useCategoryOptions"
 import { errorMessage } from "./requestState"
 import { formOptions } from "@tanstack/react-form"
@@ -17,6 +18,8 @@ export default function IngredientForm(props: {
   finishAction?: (saved: { id: string }) => void
   deleteAction?: (id: zIdType) => void | Promise<void>
 }) {
+  const { t } = useI18n()
+
   const hasNoId = !props.id
   const apiUtils = api.useUtils()
   const [error, setError] = useState<string>()
@@ -55,8 +58,8 @@ export default function IngredientForm(props: {
       } catch (cause) {
         setError(
           cause instanceof Error
-            ? errorMessage(cause)
-            : "Could not save this ingredient. Please try again.",
+            ? errorMessage(cause, t)
+            : t("Could not save this ingredient. Please try again."),
         )
       }
     },
@@ -78,7 +81,7 @@ export default function IngredientForm(props: {
       }}
     >
       <h2 className="mb-4 text-xl font-semibold">
-        {props.id ? "Edit ingredient" : "Add ingredient"}
+        {props.id ? t("Edit ingredient") : t("Add ingredient")}
       </h2>
       {error && (
         <p role="alert" className="alert alert-error mb-3">
@@ -90,40 +93,48 @@ export default function IngredientForm(props: {
         disabled={createFoodItem.isPending || deleting}
       >
         <form.AppField name="name">
-          {(field) => <field.TextField label="Ingredient name" />}
+          {(field) => <field.TextField label={t("Ingredient name")} />}
         </form.AppField>
         <form.AppField name="details">
           {(field) => (
             <field.TextField
-              label="Details"
-              placeholder="e.g. raw, canned or frozen"
+              label={t("Details")}
+              placeholder={t("e.g. raw, canned or frozen")}
             />
           )}
         </form.AppField>
         <form.AppField name="description">
-          {(field) => <field.TextField label="Description" />}
+          {(field) => <field.TextField label={t("Description")} />}
         </form.AppField>
         <div className="grid grid-cols-2 gap-3">
           <form.AppField name="multiples">
             {(field) => (
-              <field.NumberField label="Pack size" min={0.01} step={0.01} />
+              <field.NumberField
+                label={t("Pack size")}
+                min={0.01}
+                step={0.01}
+              />
             )}
           </form.AppField>
           <form.AppField name="unit">
             {(field) => (
-              <field.TextField label="Unit" placeholder="e.g. g, cans" />
+              <field.TextField
+                label={t("Unit")}
+                placeholder={t("e.g. g, cans")}
+              />
             )}
           </form.AppField>
         </div>
         <p className="text-base-content/70 text-sm">
-          Shopping quantities round up to a full pack. For a 500 g bag, enter
-          500 and g.
+          {t(
+            "Shopping quantities round up to a full pack. For a 500 g bag, enter 500 and g.",
+          )}
         </p>
         <form.AppField name="categoryId">
           {(field) => (
             <field.SelectorFieldAutocomplete
-              label="Category"
-              defaultSelectionText="Uncategorized"
+              label={t("Category")}
+              defaultSelectionText={t("Uncategorized")}
               options={allCategories}
               createNewItem={createNewCategory}
             />
@@ -132,7 +143,7 @@ export default function IngredientForm(props: {
         <form.AppField name="shoppingIgnore">
           {(field) => (
             <field.SwitchField
-              label="Exclude from shopping list"
+              label={t("Exclude from shopping list")}
               className="mt-3"
             />
           )}
@@ -140,7 +151,7 @@ export default function IngredientForm(props: {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <form.AppForm>
-            <form.SubscribeButton label="Save ingredient" />
+            <form.SubscribeButton label={t("Save ingredient")} />
           </form.AppForm>
           {!hasNoId && props.deleteAction && (
             <form.AppForm>
@@ -150,7 +161,9 @@ export default function IngredientForm(props: {
                 onClick={async () => {
                   if (
                     !window.confirm(
-                      `Delete “${props.initialData?.name ?? "this ingredient"}”? This can’t be undone.`,
+                      t("Delete “{name}”? This can’t be undone.", {
+                        name: props.initialData?.name ?? t("this ingredient"),
+                      }),
                     )
                   )
                     return
@@ -161,15 +174,15 @@ export default function IngredientForm(props: {
                   } catch (cause) {
                     setError(
                       cause instanceof Error
-                        ? errorMessage(cause)
-                        : "Could not delete this ingredient.",
+                        ? errorMessage(cause, t)
+                        : t("Could not delete this ingredient."),
                     )
                   } finally {
                     setDeleting(false)
                   }
                 }}
               >
-                Delete ingredient
+                {t("Delete ingredient")}
               </button>
             </form.AppForm>
           )}

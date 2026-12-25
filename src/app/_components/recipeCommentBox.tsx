@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useAuth } from "@clerk/nextjs"
 import { useId, useState, type ComponentProps } from "react"
 import { api, type RouterOutputs } from "~/trpc/react"
@@ -12,6 +13,8 @@ export default function RecipeCommentBox({
   recipe: RouterOutputs["recipes"]["getRecipe"]
   className?: ComponentProps<"div">["className"]
 }) {
+  const { locale, t } = useI18n()
+
   const { userId } = useAuth()
   const inputId = useId()
   const add = api.recipes.addComment.useMutation()
@@ -31,7 +34,7 @@ export default function RecipeCommentBox({
       className={`bg-base-100 border-base-300 space-y-4 rounded-2xl border p-4 sm:p-6 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Comments</h2>
+        <h2 className="text-xl font-semibold">{t("Comments")}</h2>
         <RecipeLikeBox recipeId={recipe.id} />
       </div>
       {comments.isError && (
@@ -41,15 +44,18 @@ export default function RecipeCommentBox({
         <div key={comment.id} className="bg-base-200 rounded-lg p-3">
           <div className="flex items-center justify-between gap-2">
             <p>
-              <strong>{comment.user.name ?? "Household member"}</strong>{" "}
+              <strong>{comment.user.name ?? t("Household member")}</strong>{" "}
               <time
                 dateTime={comment.createdAt.toISOString()}
                 className="text-base-content/75 text-sm"
               >
-                {comment.createdAt.toLocaleDateString("en-GB", {
-                  dateStyle: "medium",
-                  timeZone: "UTC",
-                })}
+                {comment.createdAt.toLocaleDateString(
+                  locale === "de" ? "de" : "en-GB",
+                  {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  },
+                )}
               </time>
             </p>
             {comment.user.id === userId && (
@@ -57,9 +63,9 @@ export default function RecipeCommentBox({
                 type="button"
                 className="btn btn-ghost btn-sm"
                 disabled={busy}
-                aria-label="Delete your comment"
+                aria-label={t("Delete your comment")}
                 onClick={() => {
-                  if (!window.confirm("Delete this comment?")) return
+                  if (!window.confirm(t("Delete this comment?"))) return
                   setError(null)
                   void remove
                     .mutateAsync({ commentId: comment.id })
@@ -67,7 +73,7 @@ export default function RecipeCommentBox({
                     .catch((cause: unknown) => setError(cause))
                 }}
               >
-                Delete
+                {t("Delete")}
               </button>
             )}
           </div>
@@ -92,7 +98,7 @@ export default function RecipeCommentBox({
         }}
       >
         <label htmlFor={inputId} className="mb-1 block font-medium">
-          Add a comment
+          {t("Add a comment")}
         </label>
         <textarea
           id={inputId}
@@ -107,7 +113,7 @@ export default function RecipeCommentBox({
           className="btn btn-primary mt-2"
           disabled={busy || !text.trim()}
         >
-          {add.isPending ? "Posting…" : "Post comment"}
+          {add.isPending ? t("Posting…") : t("Post comment")}
         </button>
       </form>
     </section>

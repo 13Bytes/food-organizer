@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { useStore } from "@tanstack/react-form"
 import { useId } from "react"
 import { useFieldContext } from "~/server/forms/forms"
@@ -16,6 +18,8 @@ export default function TextField({
   type?: "text" | "tel"
   autoComplete?: string
 }) {
+  const { t } = useI18n()
+
   const field = useFieldContext<string | null | undefined>()
   const id = useId()
   const errors = useStore(
@@ -25,7 +29,7 @@ export default function TextField({
   return (
     <div className="my-3">
       <label className="mb-1 block font-medium" htmlFor={id}>
-        {label ?? placeholder ?? "Text"}
+        {label ?? placeholder ?? t("Text")}
       </label>
       <input
         id={id}

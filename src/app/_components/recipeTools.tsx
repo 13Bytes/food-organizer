@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import {
   Archive,
@@ -16,13 +17,17 @@ import { api, type RouterOutputs } from "~/trpc/react"
 import MealForm from "./mealForm"
 import { FormError } from "./requestState"
 
-const quantityFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 3 })
-
 export default function RecipeTools({
   recipe,
 }: {
   recipe: RouterOutputs["recipes"]["getRecipe"]
 }) {
+  const { locale, t } = useI18n()
+
+  const quantityFormat = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 3,
+  })
+
   const [amount, setAmount] = useState(String(recipe.servings))
   const valid =
     Number.isInteger(Number(amount)) &&
@@ -60,8 +65,9 @@ export default function RecipeTools({
     <section className="space-y-4">
       {recipe.archivedAt && (
         <p className="alert">
-          This recipe is archived. Restore it to plan new meals. Existing plans
-          are unchanged.
+          {t(
+            "This recipe is archived. Restore it to plan new meals. Existing plans are unchanged.",
+          )}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -80,7 +86,7 @@ export default function RecipeTools({
           }}
         >
           <CalendarPlus size={18} aria-hidden="true" />
-          Plan this recipe
+          {t("Plan this recipe")}
         </button>
         <button
           type="button"
@@ -89,7 +95,7 @@ export default function RecipeTools({
           onClick={() => void changeRecipe(true)}
         >
           <Copy size={16} aria-hidden="true" />
-          Duplicate recipe
+          {t("Duplicate recipe")}
         </button>
         <button
           type="button"
@@ -100,36 +106,36 @@ export default function RecipeTools({
           {recipe.archivedAt ? (
             <>
               <ArchiveRestore size={16} aria-hidden="true" />
-              Restore recipe
+              {t("Restore recipe")}
             </>
           ) : (
             <>
               <Archive size={16} aria-hidden="true" />
-              Archive recipe
+              {t("Archive recipe")}
             </>
           )}
         </button>
       </div>
       {scheduled && (
         <p className="text-primary" role="status">
-          Meal saved.{" "}
+          {t("Meal saved.")}{" "}
           <Link className="link" href="/calendar">
-            View calendar
+            {t("View calendar")}
           </Link>
         </p>
       )}
       <FormError error={error} />
       <div className="bg-base-100 border-base-300 rounded-2xl border p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Ingredients</h2>
+          <h2 className="text-xl font-semibold">{t("Ingredients")}</h2>
           <div className="flex items-center gap-2">
             <label htmlFor="recipe-servings" className="text-sm font-medium">
-              Servings
+              {t("Servings")}
             </label>
             <div className="join">
               <button
                 type="button"
-                aria-label="Decrease servings"
+                aria-label={t("Decrease servings")}
                 disabled={servings <= 1}
                 className="btn join-item btn-square"
                 onClick={() => setAmount(String(servings - 1))}
@@ -150,7 +156,7 @@ export default function RecipeTools({
               />
               <button
                 type="button"
-                aria-label="Increase servings"
+                aria-label={t("Increase servings")}
                 disabled={servings >= 100}
                 className="btn join-item btn-square"
                 onClick={() => setAmount(String(servings + 1))}
@@ -162,31 +168,32 @@ export default function RecipeTools({
         </div>
         {!valid ? (
           <p role="alert" className="text-error mt-2 text-sm">
-            Enter a whole number from 1 to 100.
+            {t("Enter a whole number from 1 to 100.")}
           </p>
         ) : (
           servings !== recipe.servings && (
             <p role="status" className="text-base-content/75 mt-2 text-sm">
-              Only ingredient amounts are scaled.{" "}
+              {t("Only ingredient amounts are scaled.")}{" "}
               <button
                 className="link"
                 type="button"
                 onClick={() => setAmount(String(recipe.servings))}
               >
-                Reset to {recipe.servings}
+                {t("Reset to")} {recipe.servings}
               </button>
             </p>
           )
         )}
         {servings > 20 && (
           <p className="text-base-content/75 mt-2 text-sm">
-            Each planned meal can have up to 20 servings.
+            {t("Each planned meal can have up to 20 servings.")}
           </p>
         )}
         {!recipe.recipeItems.length && (
           <p className="text-base-content/75 mt-4">
-            Edit the recipe to add ingredients to your shopping list when
-            planned.
+            {t(
+              "Edit the recipe to add ingredients to your shopping list when planned.",
+            )}
           </p>
         )}
         <ul className="divide-base-300 mt-3 divide-y">
@@ -198,7 +205,9 @@ export default function RecipeTools({
                   <input
                     type="checkbox"
                     className="peer checkbox checkbox-sm checkbox-primary mt-0.5"
-                    aria-label={`Prepared ${item.foodItem.name}`}
+                    aria-label={t("Prepared {name}", {
+                      name: item.foodItem.name,
+                    })}
                   />
                   <span className="peer-checked:text-base-content/60 min-w-0 flex-1 peer-checked:line-through">
                     {item.foodItem.name}
@@ -210,7 +219,7 @@ export default function RecipeTools({
                   </span>
                   <span className="peer-checked:text-base-content/60 max-w-1/2 text-right font-semibold tabular-nums">
                     {quantity > 0 && quantity < 0.001
-                      ? "<0.001"
+                      ? `<${quantityFormat.format(0.001)}`
                       : quantityFormat.format(quantity)}{" "}
                     {item.foodItem.unit}
                   </span>
@@ -223,13 +232,13 @@ export default function RecipeTools({
       <dialog
         ref={plan}
         className="modal"
-        aria-label={`Plan ${recipe.name}`}
+        aria-label={t("Plan {name}", { name: recipe.name })}
         onClose={() => setMeal(undefined)}
       >
         <div className="modal-box">
           <button
             type="button"
-            aria-label="Close meal dialog"
+            aria-label={t("Close meal dialog")}
             className="btn btn-ghost btn-circle float-right"
             onClick={() => plan.current?.close()}
           >
@@ -246,7 +255,7 @@ export default function RecipeTools({
           )}
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>Close</button>
+          <button>{t("Close")}</button>
         </form>
       </dialog>
     </section>

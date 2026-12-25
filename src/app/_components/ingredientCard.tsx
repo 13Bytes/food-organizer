@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { Pencil, ShoppingBasket } from "lucide-react"
 import type { RouterOutputs } from "~/trpc/react"
 
@@ -8,11 +10,13 @@ export default function IngredientCard({
 }: {
   initialData: FoodItem
 }) {
+  const { locale, t } = useI18n()
+
   return (
     <span className="border-base-300 bg-base-100 group-hover:border-primary flex h-full flex-col rounded-2xl border p-4 text-left [overflow-wrap:anywhere] transition-colors">
       <span className="text-primary flex items-center justify-between gap-3">
         <span className="text-sm font-medium">
-          {item.category?.name ?? "Uncategorized"}
+          {item.category?.name ?? t("Uncategorized")}
         </span>
         <Pencil
           aria-hidden="true"
@@ -32,11 +36,11 @@ export default function IngredientCard({
           className="text-base-content/60 size-4 shrink-0"
         />
         <span>
-          Pack of {item.multiples} {item.unit}
+          {t("Pack of")} {item.multiples.toLocaleString(locale)} {item.unit}
         </span>
         {item.shoppingIgnore && (
           <span className="text-base-content/70 text-xs">
-            Excluded from shopping
+            {t("Excluded from shopping")}
           </span>
         )}
       </span>

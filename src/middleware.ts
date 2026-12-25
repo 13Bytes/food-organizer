@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { getUserGroupId } from '~/server/membership'
 
 const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)'])
-const isOnboardingRoute = createRouteMatcher(['/group(.*)', '/api/trpc/groups(.*)'])
+const isOnboardingRoute = createRouteMatcher(['/me', '/group(.*)', '/api/trpc/groups(.*)'])
 const isApiRoute = createRouteMatcher(['/api/trpc(.*)'])
 const isPublicCronRoute = createRouteMatcher(['/api/cron'])
 const isBlobUploadRoute = createRouteMatcher(['/api/images/upload'])

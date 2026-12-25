@@ -1,3 +1,4 @@
+import { getI18n } from "~/i18n/server"
 import { ArrowLeft, Pencil, Clock3, Users } from "lucide-react"
 import { Prisma } from "@prisma/client"
 import { TRPCError } from "@trpc/server"
@@ -13,6 +14,8 @@ export default async function RecipePage({
 }: {
   params: Promise<{ slug: string }>
 }) {
+  const { t } = await getI18n()
+
   const { slug: id } = await params
   const recipe = await api.recipes.getRecipe({ id }).catch((error: unknown) => {
     if (
@@ -38,14 +41,14 @@ export default async function RecipePage({
           className="text-primary inline-flex items-center gap-2 text-sm hover:underline"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          Back to recipes
+          {t("Back to recipes")}
         </Link>
         <header className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="text-3xl font-bold">{recipe.name}</h1>
             <Link href={`/recipes/${id}/edit`} className="btn btn-outline">
               <Pencil size={16} aria-hidden="true" />
-              Edit recipe
+              {t("Edit recipe")}
             </Link>
           </div>
           {recipe.description && (
@@ -62,7 +65,8 @@ export default async function RecipePage({
             )}
             <span className="flex items-center gap-2">
               <Users size={16} aria-hidden="true" />
-              {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
+              {recipe.servings}{" "}
+              {recipe.servings === 1 ? t("serving") : t("servings")}
             </span>
           </div>
         </header>
@@ -79,7 +83,9 @@ export default async function RecipePage({
         )}
         <RecipeTools key={recipe.id} recipe={recipe} />
         <section className="border-base-300 bg-base-100 rounded-2xl border p-4 sm:p-6">
-          <h2 className="mb-3 text-xl font-semibold">Cooking instructions</h2>
+          <h2 className="mb-3 text-xl font-semibold">
+            {t("Cooking instructions")}
+          </h2>
           <RecipeInstructions value={recipe.instructions} />
         </section>
         <RecipeCommentBox recipe={recipe} />

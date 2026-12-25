@@ -1,8 +1,11 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useState, useRef } from "react"
 import { api } from "~/trpc/react"
 
 export default function CategoryManager() {
+  const { t } = useI18n()
+
   const inputRef = useRef<HTMLInputElement>(null)
   const categories = api.categories.getAll.useQuery()
   const create = api.categories.addCategory.useMutation()
@@ -24,11 +27,12 @@ export default function CategoryManager() {
   return (
     <details className="border-base-300 border-t pt-3">
       <summary className="focus-visible:outline-primary cursor-pointer text-sm font-medium focus-visible:outline-2">
-        Manage categories
+        {t("Manage categories")}
       </summary>
       <p className="my-3 text-sm">
-        Deleting a category keeps its ingredients and shopping items, and moves
-        them to Uncategorized.
+        {t(
+          "Deleting a category keeps its ingredients and shopping items, and moves them to Uncategorized.",
+        )}
       </p>
       {error && (
         <p role="alert" className="alert alert-error mb-3">
@@ -52,18 +56,18 @@ export default function CategoryManager() {
             await invalidate()
             setName("")
             setId(undefined)
-            setStatus("Category saved.")
+            setStatus(t("Category saved."))
           } catch (cause) {
             setError(
               cause instanceof Error
-                ? cause.message
-                : "Could not save the category.",
+                ? t.error(cause.message)
+                : t("Could not save the category."),
             )
           }
         }}
       >
         <label className="flex min-w-0 flex-auto flex-col gap-1 text-sm">
-          {id ? "Rename category" : "New category"}
+          {id ? t("Rename category") : t("New category")}
           <input
             className="input w-full"
             ref={inputRef}
@@ -75,7 +79,7 @@ export default function CategoryManager() {
           />
         </label>
         <button className="btn btn-primary" disabled={busy || !name.trim()}>
-          {id ? "Save name" : "Add category"}
+          {id ? t("Save name") : t("Add category")}
         </button>
         {id && (
           <button
@@ -86,7 +90,7 @@ export default function CategoryManager() {
               setName("")
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         )}
       </form>
@@ -100,7 +104,7 @@ export default function CategoryManager() {
             <button
               className="btn btn-sm btn-ghost"
               disabled={busy}
-              aria-label={`Rename ${category.name}`}
+              aria-label={t("Rename {name}", { name: category.name })}
               onClick={() => {
                 inputRef.current?.focus()
                 setId(category.id)
@@ -108,20 +112,22 @@ export default function CategoryManager() {
                 setConfirmDelete(undefined)
               }}
             >
-              Rename
+              {t("Rename")}
             </button>
             <button
               className="btn btn-sm btn-outline"
               disabled={busy}
-              aria-label={`Delete ${category.name}`}
+              aria-label={t("Delete {name}", { name: category.name })}
               onClick={() => setConfirmDelete(category.id)}
             >
-              Delete
+              {t("Delete")}
             </button>
             {confirmDelete === category.id && (
               <div className="bg-base-200 flex w-full flex-wrap items-center gap-2 rounded p-2 [overflow-wrap:anywhere]">
                 <span className="text-sm">
-                  Remove “{category.name}”? Its items will be kept.
+                  {t("Remove “{name}”? Its items will be kept.", {
+                    name: category.name,
+                  })}
                 </span>
                 <button
                   className="btn btn-sm btn-error"
@@ -137,24 +143,24 @@ export default function CategoryManager() {
                         setName("")
                       }
                       setStatus(
-                        "Category removed. Its items are now Uncategorized.",
+                        t("Category removed. Its items are now Uncategorized."),
                       )
                     } catch (cause) {
                       setError(
                         cause instanceof Error
-                          ? cause.message
-                          : "Could not delete the category.",
+                          ? t.error(cause.message)
+                          : t("Could not delete the category."),
                       )
                     }
                   }}
                 >
-                  Remove category
+                  {t("Remove category")}
                 </button>
                 <button
                   className="btn btn-sm btn-ghost"
                   onClick={() => setConfirmDelete(undefined)}
                 >
-                  Keep category
+                  {t("Keep category")}
                 </button>
               </div>
             )}

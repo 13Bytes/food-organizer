@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { Plus, Trash2, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -23,6 +24,8 @@ export default function EditRecipe({ id }: { id?: string }) {
 }
 
 function RecipeForm({ recipe }: { recipe?: Recipe }) {
+  const { t } = useI18n()
+
   const allFoodItems = api.foodItems.getAllFoodItems.useQuery()
   const options = useMemo(
     () =>
@@ -91,7 +94,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10">
       <h1 className="mb-6 text-3xl font-bold">
-        {recipe ? "Edit recipe" : "Create a recipe"}
+        {recipe ? t("Edit recipe") : t("Create a recipe")}
       </h1>
       <form
         className="space-y-5 [&_.input]:min-w-0 [&_[role=combobox]]:max-w-full"
@@ -101,31 +104,31 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         }}
       >
         <section className="border-base-300 bg-base-100 rounded-2xl border px-4 py-2 sm:px-6">
-          <h2 className="mt-3 text-xl font-semibold">Recipe details</h2>
+          <h2 className="mt-3 text-xl font-semibold">{t("Recipe details")}</h2>
           <form.AppField name="name">
-            {(field) => <field.TextField label="Recipe name" />}
+            {(field) => <field.TextField label={t("Recipe name")} />}
           </form.AppField>
           <form.AppField name="description">
-            {(field) => <field.TextField label="Short description" />}
+            {(field) => <field.TextField label={t("Short description")} />}
           </form.AppField>
           <form.AppField name="image">
             {(field) => (
               <field.TextField
-                label="Cover image URL"
-                placeholder="Optional HTTPS image link"
+                label={t("Cover image URL")}
+                placeholder={t("Optional HTTPS image link")}
               />
             )}
           </form.AppField>
           <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
             <form.AppField name="servings">
               {(field) => (
-                <field.NumberField label="Servings" min={1} max={100} />
+                <field.NumberField label={t("Servings")} min={1} max={100} />
               )}
             </form.AppField>
             <form.AppField name="totalTimeMin">
               {(field) => (
                 <field.NumberField
-                  label="Total time (minutes)"
+                  label={t("Total time (minutes)")}
                   min={0}
                   max={10080}
                   step={1}
@@ -137,9 +140,9 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         <form.Field name="recipeItems" mode="array">
           {(field) => (
             <section className="border-base-300 bg-base-100 rounded-2xl border p-4 sm:p-6">
-              <h2 className="text-xl font-semibold">Ingredients</h2>
+              <h2 className="text-xl font-semibold">{t("Ingredients")}</h2>
               <p className="text-base-content/75 mb-3 text-sm">
-                Enter quantities for the number of servings above.
+                {t("Enter quantities for the number of servings above.")}
               </p>
               <ul className="space-y-3">
                 {field.state.value.map((item, index) => (
@@ -151,34 +154,40 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
                       <form.AppField name={`recipeItems[${index}].foodItemId`}>
                         {(f) => (
                           <f.SelectorFieldAutocomplete
-                            label="Ingredient"
-                            defaultSelectionText="Choose an ingredient"
+                            label={t("Ingredient")}
+                            defaultSelectionText={t("Choose an ingredient")}
                             options={options}
                           />
                         )}
                       </form.AppField>
                       <form.AppField name={`recipeItems[${index}].quantity`}>
                         {(f) => (
-                          <f.NumberField label="Quantity" min={0} step={0.01} />
+                          <f.NumberField
+                            label={t("Quantity")}
+                            min={0}
+                            step={0.01}
+                          />
                         )}
                       </form.AppField>
                     </div>
                     <form.AppField name={`recipeItems[${index}].details`}>
                       {(f) => (
                         <f.TextField
-                          label="Preparation note"
-                          placeholder="Optional, e.g. finely chopped"
+                          label={t("Preparation note")}
+                          placeholder={t("Optional, e.g. finely chopped")}
                         />
                       )}
                     </form.AppField>
                     <button
                       type="button"
                       className="btn btn-ghost text-error"
-                      aria-label={`Remove ingredient ${index + 1}`}
+                      aria-label={t("Remove ingredient {number}", {
+                        number: index + 1,
+                      })}
                       onClick={() => field.removeValue(index)}
                     >
                       <Trash2 size={16} aria-hidden="true" />
-                      Remove ingredient
+                      {t("Remove ingredient")}
                     </button>
                   </li>
                 ))}
@@ -197,7 +206,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
                   disabled={field.state.value.length >= 200}
                 >
                   <Plus size={16} aria-hidden="true" />
-                  Add ingredient
+                  {t("Add ingredient")}
                 </button>
                 <button
                   type="button"
@@ -208,7 +217,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
                     dialog.current?.showModal()
                   }}
                 >
-                  Create a new ingredient
+                  {t("Create a new ingredient")}
                 </button>
               </div>
               {allFoodItems.isError && (
@@ -225,7 +234,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
             {(field) => (
               <field.RichTextField
                 editorRef={editor}
-                label="Cooking instructions"
+                label={t("Cooking instructions")}
               />
             )}
           </form.AppField>
@@ -233,7 +242,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         <FormError error={error} />
         <div className="flex gap-3">
           <form.AppForm>
-            <form.SubscribeButton label="Save recipe" />
+            <form.SubscribeButton label={t("Save recipe")} />
           </form.AppForm>
           <button
             type="button"
@@ -241,21 +250,25 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
             onClick={() => {
               if (
                 !form.state.isDirty ||
-                window.confirm("Discard your unsaved recipe changes?")
+                window.confirm(t("Discard your unsaved recipe changes?"))
               )
                 router.push(recipe ? `/recipes/${recipe.id}` : "/recipes")
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       </form>
-      <dialog ref={dialog} aria-label="Create an ingredient" className="modal">
+      <dialog
+        ref={dialog}
+        aria-label={t("Create an ingredient")}
+        className="modal"
+      >
         <div className="modal-box">
           <button
             type="button"
             className="btn btn-ghost btn-circle float-right"
-            aria-label="Close dialog"
+            aria-label={t("Close dialog")}
             onClick={() => dialog.current?.close()}
           >
             <X size={18} aria-hidden="true" />
@@ -279,7 +292,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
           />
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>Close ingredient dialog</button>
+          <button>{t("Close ingredient dialog")}</button>
         </form>
       </dialog>
     </div>

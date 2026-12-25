@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { CalendarCheck, ChefHat, Clock3, Users } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
@@ -6,6 +8,8 @@ import { type RouterOutputs } from "~/trpc/react"
 type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
 
 export default function RecipeCard({ data: recipe }: { data: Recipe }) {
+  const { t } = useI18n()
+
   const [failedImage, setFailedImage] = useState<string>()
   return (
     <Link
@@ -49,15 +53,17 @@ export default function RecipeCard({ data: recipe }: { data: Recipe }) {
         )}
         <span className="inline-flex items-center gap-1.5">
           <Users size={16} aria-hidden="true" />
-          {recipe.servings} {recipe.servings === 1 ? "serving" : "servings"}
+          {recipe.servings}{" "}
+          {recipe.servings === 1 ? t("serving") : t("servings")}
         </span>
         {recipe.archivedAt && (
-          <span className="badge badge-sm badge-neutral">Archived</span>
+          <span className="badge badge-sm badge-neutral">{t("Archived")}</span>
         )}
         {recipe.meals.length > 0 && (
           <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium">
             <CalendarCheck size={14} aria-hidden="true" />
-            Planned <span className="sr-only">in the next 7 days</span>
+            {t("Planned")}{" "}
+            <span className="sr-only">{t("in the next 7 days")}</span>
           </span>
         )}
       </div>

@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import {
   ChevronLeft,
@@ -27,18 +28,20 @@ function calendarDate(key: string) {
   return new Date(`${key}T12:00:00Z`)
 }
 
-const rangeFormat = new Intl.DateTimeFormat("en", {
-  timeZone: "UTC",
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-})
-const weekday = new Intl.DateTimeFormat("en", {
-  timeZone: "UTC",
-  weekday: "short",
-})
-
 export default function Calendar() {
+  const { locale, t } = useI18n()
+
+  const rangeFormat = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+  const weekday = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    weekday: "short",
+  })
+
   const household = api.groups.getMyGroup.useQuery()
   const timeZone = household.data?.timeZone ?? "Europe/Berlin"
   const today = dateKeyInZone(new Date(), timeZone)
@@ -82,18 +85,20 @@ export default function Calendar() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Meal planner</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t("Meal planner")}
+        </h1>
         <button
           className="btn btn-primary"
           disabled={!household.data}
           onClick={() => addMeal(startDate)}
         >
           <Plus className="size-5" aria-hidden="true" />
-          Plan meal
+          {t("Plan meal")}
         </button>
       </div>
       <nav
-        aria-label="Calendar week"
+        aria-label={t("Calendar week")}
         className="mb-4 flex flex-wrap items-center justify-between gap-2"
       >
         <p className="font-semibold sm:text-lg" aria-live="polite">
@@ -105,7 +110,7 @@ export default function Calendar() {
         <div className="flex items-center gap-1">
           <button
             className="btn btn-ghost btn-square"
-            aria-label="Previous week"
+            aria-label={t("Previous week")}
             onClick={() => setChosenStart(addCalendarDays(startDate, -7))}
           >
             <ChevronLeft className="size-5" />
@@ -114,11 +119,11 @@ export default function Calendar() {
             className="btn bg-base-100"
             onClick={() => setChosenStart(undefined)}
           >
-            Today
+            {t("Today")}
           </button>
           <button
             className="btn btn-ghost btn-square"
-            aria-label="Next week"
+            aria-label={t("Next week")}
             onClick={() => setChosenStart(addCalendarDays(startDate, 7))}
           >
             <ChevronRight className="size-5" />
@@ -127,7 +132,7 @@ export default function Calendar() {
       </nav>
       {(household.error ?? plannedMeals.error) && (
         <div role="alert" className="alert alert-error mb-4">
-          Could not load your meal plan.
+          {t("Could not load your meal plan.")}
           <button
             className="btn btn-sm"
             onClick={() => {
@@ -135,7 +140,7 @@ export default function Calendar() {
               if (household.data) void plannedMeals.refetch()
             }}
           >
-            Retry
+            {t("Retry")}
           </button>
         </div>
       )}
@@ -162,7 +167,7 @@ export default function Calendar() {
                     >
                       <span className="block text-xs font-medium">
                         {date === today
-                          ? "Today"
+                          ? t("Today")
                           : weekday.format(calendarDate(date))}
                       </span>
                       <span className="block text-xl font-bold">
@@ -173,11 +178,11 @@ export default function Calendar() {
                   {meals.length === 0 ? (
                     <button
                       className="hover:bg-base-200 text-base-content/70 hover:text-primary flex min-h-14 flex-1 items-center gap-2 rounded-xl px-2 text-sm font-medium"
-                      aria-label={`Add meal on ${label}`}
+                      aria-label={t("Add meal on {date}", { date: label })}
                       onClick={() => addMeal(date)}
                     >
                       <Plus className="size-4" aria-hidden="true" />
-                      Add meal
+                      {t("Add meal")}
                     </button>
                   ) : (
                     <>
@@ -207,15 +212,20 @@ export default function Calendar() {
                                     aria-hidden="true"
                                   />
                                   {meal.servings}{" "}
-                                  {meal.servings === 1 ? "serving" : "servings"}
+                                  {meal.servings === 1
+                                    ? t("serving")
+                                    : t("servings")}
                                 </span>
                               </div>
                             </div>
                             <div className="flex shrink-0">
                               <button
                                 className="btn btn-square btn-ghost"
-                                title="Edit meal"
-                                aria-label={`Edit ${meal.recipe.name} at ${time}`}
+                                title={t("Edit meal")}
+                                aria-label={t("Edit {name} at {time}", {
+                                  name: meal.recipe.name,
+                                  time: time,
+                                })}
                                 onClick={() => setEditing(meal)}
                               >
                                 <Pencil className="size-4" />
@@ -223,8 +233,10 @@ export default function Calendar() {
                               {!meal.recipe.archivedAt && (
                                 <button
                                   className="btn btn-square btn-ghost"
-                                  title="Duplicate meal"
-                                  aria-label={`Duplicate ${meal.recipe.name}`}
+                                  title={t("Duplicate meal")}
+                                  aria-label={t("Duplicate {name}", {
+                                    name: meal.recipe.name,
+                                  })}
                                   onClick={() =>
                                     setEditing({
                                       recipeId: meal.recipeId,
@@ -243,8 +255,8 @@ export default function Calendar() {
                       </ul>
                       <button
                         className="btn btn-square btn-ghost text-primary mt-2"
-                        title="Add meal"
-                        aria-label={`Add meal on ${label}`}
+                        title={t("Add meal")}
+                        aria-label={t("Add meal on {date}", { date: label })}
                         onClick={() => addMeal(date)}
                       >
                         <Plus className="size-5" />
@@ -256,7 +268,7 @@ export default function Calendar() {
             })}
           </div>
           <p className="text-base-content/70 mt-3 text-sm">
-            Times shown in {timeZone}.
+            {t("Times shown in")} {timeZone}.
           </p>
         </>
       )}
@@ -264,13 +276,13 @@ export default function Calendar() {
         ref={modal}
         className="modal"
         onClose={() => setEditing(undefined)}
-        aria-label={editing?.id ? "Edit meal" : "Plan meal"}
+        aria-label={editing?.id ? t("Edit meal") : t("Plan meal")}
       >
         <div className="modal-box">
           <button
             type="button"
             className="btn btn-circle btn-ghost absolute top-3 right-3"
-            aria-label="Close meal editor"
+            aria-label={t("Close meal editor")}
             onClick={() => modal.current?.close()}
           >
             <X className="size-5" />
@@ -290,7 +302,7 @@ export default function Calendar() {
           )}
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>Close</button>
+          <button>{t("Close")}</button>
         </form>
       </dialog>
     </div>

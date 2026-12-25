@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import type EditorJS from "@editorjs/editorjs"
 import {
   Bold,
@@ -77,6 +78,8 @@ export function InstructionToolbar({
   preview: boolean
   togglePreview: () => void
 }) {
+  const { t } = useI18n()
+
   const photoInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const range = useRef<Range | null>(null)
@@ -117,7 +120,7 @@ export function InstructionToolbar({
   function applyLink() {
     if (link === null) return
     if (!/^https?:\/\//i.test(link.trim()) || !URL.canParse(link.trim())) {
-      setMessage("Use a full address starting with https:// or http://.")
+      setMessage(t("Use a full address starting with https:// or http://."))
       return
     }
     restore()
@@ -130,7 +133,7 @@ export function InstructionToolbar({
     restore()
     if (command === "createLink") {
       if (!window.getSelection()?.toString()) {
-        setMessage("Select the words you want to link first.")
+        setMessage(t("Select the words you want to link first."))
         return
       }
       setLink("")
@@ -163,8 +166,8 @@ export function InstructionToolbar({
     } catch (error) {
       setMessage(
         error instanceof Error
-          ? error.message
-          : "Could not add the photo. Please try again.",
+          ? t.error(error.message)
+          : t("Could not add the photo. Please try again."),
       )
     } finally {
       setUploading(false)
@@ -226,14 +229,14 @@ export function InstructionToolbar({
           : await editor.blocks.convert(current.id, type, data)
       editor.caret.setToBlock(changed, "end")
     } catch {
-      setMessage("Choose a line of text to format.")
+      setMessage(t("Choose a line of text to format."))
     }
   }
   return (
     <div className="border-base-300 bg-base-200 sticky top-0 z-10 rounded-t-xl border-b p-2">
       <div
         role="group"
-        aria-label="Format instructions"
+        aria-label={t("Format instructions")}
         className="flex flex-wrap items-center gap-1"
       >
         {!preview && (
@@ -243,8 +246,8 @@ export function InstructionToolbar({
                 type="button"
                 className="btn btn-sm btn-square btn-ghost aria-pressed:bg-primary aria-pressed:text-primary-content pointer-coarse:w-10"
                 key={command}
-                title={label}
-                aria-label={label}
+                title={t(label)}
+                aria-label={t(label)}
                 aria-pressed={i < 4 ? active.includes(command) : undefined}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => format(command)}
@@ -261,18 +264,18 @@ export function InstructionToolbar({
                 type="button"
                 className="btn btn-sm btn-ghost gap-1 px-2"
                 key={kind}
-                aria-label={label}
-                title={label}
+                aria-label={t(label)}
+                title={t(label)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void block(kind)}
               >
                 <Icon size={17} />
                 {kind === "header"
-                  ? "Heading"
+                  ? t("Heading")
                   : kind === "ordered"
-                    ? "Steps"
+                    ? t("Steps")
                     : kind === "checklist"
-                      ? "Checklist"
+                      ? t("Checklist")
                       : null}
               </button>
             ))}
@@ -281,7 +284,7 @@ export function InstructionToolbar({
               type="file"
               hidden
               accept="image/jpeg,image/png,image/webp"
-              aria-label="Choose instruction photo"
+              aria-label={t("Choose instruction photo")}
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0]
                 event.currentTarget.value = ""
@@ -296,7 +299,7 @@ export function InstructionToolbar({
               onClick={() => photoInput.current?.click()}
             >
               <ImagePlus size={17} />
-              {uploading ? "Uploading…" : "Photo"}
+              {uploading ? t("Uploading…") : t("Photo")}
             </button>
           </>
         )}
@@ -313,12 +316,12 @@ export function InstructionToolbar({
           {preview ? (
             <>
               <Pencil size={15} />
-              Edit
+              {t("Edit")}
             </>
           ) : (
             <>
               <Eye size={15} />
-              Preview
+              {t("Preview")}
             </>
           )}
         </button>
@@ -327,7 +330,7 @@ export function InstructionToolbar({
         <div className="mt-2 flex flex-wrap gap-2">
           <input
             autoFocus
-            aria-label="Link address"
+            aria-label={t("Link address")}
             className="input min-w-0 flex-1"
             placeholder="https://…"
             value={link}
@@ -340,7 +343,7 @@ export function InstructionToolbar({
             }}
           />
           <button type="button" className="btn btn-primary" onClick={applyLink}>
-            Apply
+            {t("Apply")}
           </button>
           <button
             type="button"
@@ -351,7 +354,7 @@ export function InstructionToolbar({
               restore()
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       )}

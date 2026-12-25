@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useStore } from "@tanstack/react-form"
 import { type Ref, useId } from "react"
 import { useFieldContext } from "~/server/forms/forms"
@@ -14,6 +15,8 @@ export default function RichTextField({
   readonly?: boolean
   editorRef?: Ref<EditorHandle>
 }) {
+  const { t } = useI18n()
+
   const field = useFieldContext<string>()
   const id = useId()
   const errors = useStore(
@@ -23,7 +26,7 @@ export default function RichTextField({
   return (
     <div className="my-3">
       <p id={`${id}-label`} className="mb-1 font-medium">
-        {label ?? "Recipe instructions"}
+        {label ?? t("Recipe instructions")}
       </p>
       <Editor
         editorRef={editorRef}

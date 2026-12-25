@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useRef, useState } from "react"
 import Link from "next/link"
 import {
@@ -29,6 +30,8 @@ type CustomItem =
   RouterOutputs["list"]["getShoppingList"]["customItems"][number]
 
 export default function ShoppingPage() {
+  const { locale, t } = useI18n()
+
   const [startDate, setStartDate] = useState<string>()
   const [days, setDays] = useState(7)
   const utils = api.useUtils()
@@ -78,8 +81,8 @@ export default function ShoppingPage() {
     } catch (cause) {
       setError(
         cause instanceof Error
-          ? errorMessage(cause)
-          : "Could not update your list. Please retry.",
+          ? errorMessage(cause, t)
+          : t("Could not update your list. Please retry."),
       )
     } finally {
       busy.current = false
@@ -104,7 +107,7 @@ export default function ShoppingPage() {
     const category = item.category
     const key = category?.id ?? "uncategorized"
     const group = groups.get(key) ?? {
-      name: category?.name ?? "Uncategorized",
+      name: category?.name ?? t("Uncategorized"),
       items: [],
     }
     group.items.push(item)
@@ -121,7 +124,7 @@ export default function ShoppingPage() {
       }),
     )
   const formatDay = (day: string) =>
-    new Date(day + "T12:00:00Z").toLocaleDateString(undefined, {
+    new Date(day + "T12:00:00Z").toLocaleDateString(locale, {
       day: "numeric",
       month: "short",
       timeZone: "UTC",
@@ -129,18 +132,20 @@ export default function ShoppingPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10 sm:px-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Shopping list</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t("Shopping list")}
+        </h1>
         <button className="btn btn-primary" onClick={() => openCustom()}>
-          <Plus aria-hidden="true" className="size-4" /> Add item
+          <Plus aria-hidden="true" className="size-4" /> {t("Add item")}
         </button>
       </div>
       <section
-        aria-label="Meal dates"
+        aria-label={t("Meal dates")}
         className="bg-base-100 border-base-300 mb-5 rounded-2xl border p-4"
       >
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <label className="col-span-2 min-w-0 text-sm font-medium sm:col-span-1">
-            Starting date
+            {t("Starting date")}
             <input
               type="date"
               className="input mt-1 flex w-full min-w-0"
@@ -151,7 +156,7 @@ export default function ShoppingPage() {
             />
           </label>
           <label className="flex-auto text-sm font-medium">
-            Planning range
+            {t("Planning range")}
             <select
               className="select mt-1 flex w-full items-center"
               value={days}
@@ -159,7 +164,7 @@ export default function ShoppingPage() {
             >
               {[1, 3, 7, 14, 21].map((n) => (
                 <option key={n} value={n}>
-                  {n} {n === 1 ? "day" : "days"}
+                  {n} {n === 1 ? t("day") : t("days")}
                 </option>
               ))}
             </select>
@@ -169,13 +174,13 @@ export default function ShoppingPage() {
             disabled={!startDate}
             onClick={() => setStartDate(undefined)}
           >
-            Today
+            {t("Today")}
           </button>
         </div>
         {list.data && (
           <p className="text-base-content/70 mt-3 flex items-center gap-2 text-sm">
             <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-            Meals for {formatDay(list.data.startDate)}
+            {t("Meals for")} {formatDay(list.data.startDate)}
             {list.data.days > 1 &&
               " – " +
                 formatDay(
@@ -187,7 +192,9 @@ export default function ShoppingPage() {
       </section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold" aria-live="polite">
-          {list.data ? `${remaining} left to buy` : "To buy"}
+          {list.data
+            ? t("{count} left to buy", { count: remaining })
+            : t("To buy")}
         </h2>
         <div
           role="status"
@@ -198,13 +205,13 @@ export default function ShoppingPage() {
           />
           {changes.status === "pending"
             ? pending
-              ? "Saving…"
-              : "Live updates"
-            : "Reconnecting · refreshing every 30 seconds"}
+              ? t("Saving…")
+              : t("Live updates")
+            : t("Reconnecting · refreshing every 30 seconds")}
           <button
             className="btn btn-sm btn-ghost btn-circle"
             disabled={list.isFetching}
-            aria-label="Refresh shopping list"
+            aria-label={t("Refresh shopping list")}
             onClick={() => void list.refetch()}
           >
             <RefreshCw
@@ -217,10 +224,10 @@ export default function ShoppingPage() {
       {list.error && (
         <div role="alert" className="alert alert-error mb-4">
           {list.data
-            ? "Showing your last loaded list. Updates could not be loaded."
-            : "Could not load the shopping list."}
+            ? t("Showing your last loaded list. Updates could not be loaded.")
+            : t("Could not load the shopping list.")}
           <button className="btn btn-sm" onClick={() => void list.refetch()}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       )}
@@ -234,7 +241,7 @@ export default function ShoppingPage() {
               if (lastAction.current) void act(lastAction.current)
             }}
           >
-            Retry update
+            {t("Retry update")}
           </button>
         </div>
       )}
@@ -245,12 +252,14 @@ export default function ShoppingPage() {
             className="text-primary mx-auto mb-3 size-8"
             aria-hidden="true"
           />
-          <p className="text-lg font-semibold">Nothing left to buy</p>
+          <p className="text-lg font-semibold">{t("Nothing left to buy")}</p>
           <p className="text-base-content/70 mt-1 text-sm">
-            Plan a meal to add its ingredients here, or add an item directly.
+            {t(
+              "Plan a meal to add its ingredients here, or add an item directly.",
+            )}
           </p>
           <Link className="btn btn-soft btn-primary mt-4" href="/calendar">
-            Plan a meal
+            {t("Plan a meal")}
           </Link>
         </div>
       )}
@@ -301,18 +310,19 @@ export default function ShoppingPage() {
         <section className="mt-8">
           <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold">
             <CheckCheck className="text-primary size-5" aria-hidden="true" />
-            Purchased items ({bought})
+            {t("Purchased items ({count})", { count: bought })}
           </h2>
           <p className="text-base-content/70 mb-3 text-sm">
-            Includes purchases for this range and the last 24 hours. Uncheck an
-            item to return it to the list.
+            {t(
+              "Includes purchases for this range and the last 24 hours. Uncheck an item to return it to the list.",
+            )}
           </p>
           <ul className="divide-base-300 bg-base-100 border-base-300 divide-y rounded-2xl border">
             {purchased.map((item) => (
               <BoughtItemComponent
                 key={item.id}
                 itemId={item.id}
-                mainDescription={`${item.recipeItem.foodItem.name} · ${roundUnits(item.quantity, 2)} ${item.recipeItem.foodItem.unit}`}
+                mainDescription={`${item.recipeItem.foodItem.name} · ${roundUnits(item.quantity, 2).toLocaleString(locale)} ${item.recipeItem.foodItem.unit}`}
                 secondRowDescription={item.meal.recipe.name}
                 datetime={item.createdAt}
                 timeZone={list.data?.timeZone}
@@ -324,7 +334,7 @@ export default function ShoppingPage() {
               <BoughtItemComponent
                 key={item.id}
                 itemId={item.id}
-                mainDescription={`${item.name} · ${roundUnits(item.quantity ?? 1, 2)} ${item.unit ?? ""}`}
+                mainDescription={`${item.name} · ${roundUnits(item.quantity ?? 1, 2).toLocaleString(locale)} ${item.unit ?? ""}`}
                 secondRowDescription={item.details ?? undefined}
                 datetime={item.boughtAt ?? undefined}
                 timeZone={list.data?.timeZone}
@@ -341,19 +351,21 @@ export default function ShoppingPage() {
       <dialog
         ref={modal}
         className="modal"
-        aria-label={editing.item ? "Edit shopping item" : "Add shopping item"}
+        aria-label={
+          editing.item ? t("Edit shopping item") : t("Add shopping item")
+        }
       >
         <div className="modal-box">
           <button
             type="button"
             className="btn btn-sm btn-circle btn-ghost absolute top-2 right-2"
-            aria-label="Close item editor"
+            aria-label={t("Close item editor")}
             onClick={() => modal.current?.close()}
           >
             <X className="size-4" aria-hidden="true" />
           </button>
           <h2 className="mb-4 text-xl font-semibold">
-            {editing.item ? "Edit shopping item" : "Add shopping item"}
+            {editing.item ? t("Edit shopping item") : t("Add shopping item")}
           </h2>
           {editing.key > 0 && (
             <CustomShoppingItemForm
@@ -379,7 +391,7 @@ export default function ShoppingPage() {
           )}
         </div>
         <form method="dialog" className="modal-backdrop">
-          <button>Close</button>
+          <button>{t("Close")}</button>
         </form>
       </dialog>
     </div>

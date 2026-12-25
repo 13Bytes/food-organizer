@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { useStore } from "@tanstack/react-form"
 import { Check, ChevronsUpDown } from "lucide-react"
 import { useId, useState } from "react"
@@ -22,7 +23,7 @@ export default function SelectorFieldAutocomplete({
   label,
   options = [],
   createNewItem,
-  defaultSelectionText = "Select an option",
+  defaultSelectionText: selectionText,
 }: {
   label?: string
   placeholder?: string
@@ -31,6 +32,9 @@ export default function SelectorFieldAutocomplete({
   showOptions?: "never" | "always" | "auto"
   defaultSelectionText?: string
 }) {
+  const { t } = useI18n()
+
+  const defaultSelectionText = selectionText ?? t("Select an option")
   const field = useFieldContext<string | null>()
   const id = useId()
   const errors = useStore(
@@ -99,12 +103,12 @@ export default function SelectorFieldAutocomplete({
             }
           >
             <CommandInput
-              aria-label={`Search ${label ?? "options"}`}
-              placeholder="Search…"
+              aria-label={t("Search {name}", { name: label ?? t("options") })}
+              placeholder={t("Search…")}
               onValueChange={setSearch}
             />
             <CommandList id={id + "-options"}>
-              <CommandEmpty>No matching options.</CommandEmpty>
+              <CommandEmpty>{t("No matching options.")}</CommandEmpty>
               <CommandGroup>
                 {allOptions.map((option) => (
                   <CommandItem
@@ -148,7 +152,9 @@ export default function SelectorFieldAutocomplete({
                     .finally(() => setPending(false))
                 }}
               >
-                {pending ? "Creating…" : `Create “${search.trim()}”`}
+                {pending
+                  ? t("Creating…")
+                  : t("Create “{name}”", { name: search.trim() })}
               </button>
             )}
           {createNewItem && field.state.value && (
@@ -161,7 +167,7 @@ export default function SelectorFieldAutocomplete({
                 setOpen(false)
               }}
             >
-              No category
+              {t("No category")}
             </button>
           )}
           <FormError error={error} />

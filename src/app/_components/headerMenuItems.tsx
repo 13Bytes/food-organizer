@@ -1,10 +1,11 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import {
   BookOpen,
   CalendarDays,
   Carrot,
   ShoppingBasket,
-  Users,
+  UserRound,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -14,10 +15,12 @@ const links = [
   ["/calendar", "Meal plan", CalendarDays, "Plan"],
   ["/shopping", "Shopping", ShoppingBasket, "Shop"],
   ["/ingredients", "Ingredients", Carrot, "Ingredients"],
-  ["/group", "Household", Users, "Household"],
+  ["/me", "Profile", UserRound, "Profile"],
 ] as const
 
 export function MenuItems() {
+  const { t } = useI18n()
+
   const path = usePathname()
   return (
     <ul className="grid grid-cols-5 pb-2 lg:flex lg:gap-1 lg:pb-0">
@@ -25,18 +28,18 @@ export function MenuItems() {
         const active =
           path === href ||
           path.startsWith(href + "/") ||
-          (href === "/group" && path === "/me")
+          (href === "/me" && (path === "/group" || path.startsWith("/group/")))
         return (
           <li key={href}>
             <Link
               href={href}
-              aria-label={title}
+              aria-label={t(title)}
               aria-current={active ? "page" : undefined}
               className="hover:bg-base-200 aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary flex flex-col items-center gap-1 rounded-xl py-2 text-[clamp(.625rem,2.7vw,.875rem)] font-semibold lg:flex-row lg:gap-2 lg:px-3"
             >
               <Icon size={19} aria-hidden />
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{title}</span>
+              <span className="sm:hidden">{t(short)}</span>
+              <span className="hidden sm:inline">{t(title)}</span>
             </Link>
           </li>
         )
@@ -46,6 +49,8 @@ export function MenuItems() {
 }
 
 export function VisitorMenu() {
+  const { t } = useI18n()
+
   const path = usePathname()
   if (path.startsWith("/sign-in"))
     return (
@@ -53,7 +58,7 @@ export function VisitorMenu() {
         href="/"
         className="text-primary text-sm font-semibold hover:underline"
       >
-        Home
+        {t("Home")}
       </Link>
     )
   return (
@@ -62,7 +67,7 @@ export function VisitorMenu() {
         href="/sign-in?redirect_url=%2F"
         className="btn btn-outline btn-primary rounded-xl"
       >
-        Sign in
+        {t("Sign in")}
       </Link>
     </div>
   )

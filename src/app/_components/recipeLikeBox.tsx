@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { Heart } from "lucide-react"
 import { useAuth } from "@clerk/nextjs"
 import { useState } from "react"
@@ -6,6 +7,8 @@ import { api } from "~/trpc/react"
 import { FormError } from "./requestState"
 
 export default function RecipeLikeBox({ recipeId }: { recipeId?: string }) {
+  const { t } = useI18n()
+
   const { userId } = useAuth()
   const likes = api.recipes.getLikes.useQuery(
     { id: recipeId ?? "" },
@@ -45,7 +48,7 @@ export default function RecipeLikeBox({ recipeId }: { recipeId?: string }) {
           fill={selected ? "currentColor" : "none"}
           aria-hidden="true"
         />
-        {selected ? "Liked" : "Like recipe"} · {likes.data?.length ?? 0}
+        {selected ? t("Liked") : t("Like recipe")} · {likes.data?.length ?? 0}
       </button>
       <FormError error={error ?? likes.error} />
     </div>

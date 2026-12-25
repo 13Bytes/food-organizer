@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import { Archive, ArchiveRestore, BookOpen, Copy, Plus } from "lucide-react"
 import Link from "next/link"
@@ -13,6 +14,8 @@ type Recipe = RouterOutputs["recipes"]["getAllRecipes"][number]
 type Change = "archive" | "restore" | "duplicate"
 
 export default function Recipes() {
+  const { t } = useI18n()
+
   const [search, setSearch] = useState("")
   const [includeArchived, setIncludeArchived] = useState(false)
   const [quick, setQuick] = useState(false)
@@ -74,10 +77,10 @@ export default function Recipes() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">Recipes</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t("Recipes")}</h1>
         <Link href="/recipes/new" className="btn btn-primary">
           <Plus size={18} aria-hidden="true" />
-          Add recipe
+          {t("Add recipe")}
         </Link>
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -85,8 +88,8 @@ export default function Recipes() {
           <SearchBar
             searchString={search}
             setSearchString={setSearch}
-            label="Search recipes"
-            placeholder="Search recipes or ingredients"
+            label={t("Search recipes")}
+            placeholder={t("Search recipes or ingredients")}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -95,14 +98,14 @@ export default function Recipes() {
             aria-pressed={quick}
             onClick={() => setQuick(!quick)}
           >
-            30 min or less
+            {t("30 min or less")}
           </button>
           <button
             className={planned ? "btn btn-primary" : "btn bg-base-100"}
             aria-pressed={planned}
             onClick={() => setPlanned(!planned)}
           >
-            Planned · next 7 days
+            {t("Planned · next 7 days")}
           </button>
           <label className="flex cursor-pointer items-center gap-2 py-2 text-sm sm:pl-2">
             <input
@@ -111,7 +114,7 @@ export default function Recipes() {
               checked={includeArchived}
               onChange={(event) => setIncludeArchived(event.target.checked)}
             />
-            Include archived
+            {t("Include archived")}
           </label>
         </div>
       </div>
@@ -126,10 +129,10 @@ export default function Recipes() {
         >
           <span className="wrap-anywhere">
             {notice.action === "archive"
-              ? "Archived"
+              ? t("Archived")
               : notice.action === "restore"
-                ? "Restored"
-                : "Created"}{" "}
+                ? t("Restored")
+                : t("Created")}{" "}
             “{notice.name}”.
           </span>
           {notice.action === "duplicate" ? (
@@ -137,7 +140,7 @@ export default function Recipes() {
               className="btn btn-sm btn-ghost"
               href={`/recipes/${notice.id}/edit`}
             >
-              Edit copy
+              {t("Edit copy")}
             </Link>
           ) : (
             <button
@@ -150,7 +153,7 @@ export default function Recipes() {
                 )
               }
             >
-              Undo
+              {t("Undo")}
             </button>
           )}
         </div>
@@ -166,7 +169,7 @@ export default function Recipes() {
           {recipes.data.length ? (
             <>
               <p role="status" className="font-semibold">
-                No recipes match these filters.
+                {t("No recipes match these filters.")}
               </p>
               <button
                 className="btn btn-ghost mt-3"
@@ -176,19 +179,21 @@ export default function Recipes() {
                   setPlanned(false)
                 }}
               >
-                Clear filters
+                {t("Clear filters")}
               </button>
             </>
           ) : (
             <>
               <h2 className="text-xl font-semibold">
-                Start your recipe collection
+                {t("Start your recipe collection")}
               </h2>
               <p className="text-base-content/75 mt-2">
-                Save a favourite meal to use in your calendar and shopping list.
+                {t(
+                  "Save a favourite meal to use in your calendar and shopping list.",
+                )}
               </p>
               <Link href="/recipes/new" className="btn btn-primary mt-5">
-                Create a recipe
+                {t("Create a recipe")}
               </Link>
             </>
           )}
@@ -206,16 +211,19 @@ export default function Recipes() {
               <button
                 className="btn btn-ghost btn-sm min-h-10"
                 disabled={!!pending}
-                aria-label={`Duplicate ${recipe.name}`}
+                aria-label={t("Duplicate {name}", { name: recipe.name })}
                 onClick={() => void change("duplicate", recipe)}
               >
                 <Copy size={15} aria-hidden="true" />
-                Duplicate
+                {t("Duplicate")}
               </button>
               <button
                 className="btn btn-ghost btn-sm min-h-10"
                 disabled={!!pending}
-                aria-label={`${recipe.archivedAt ? "Restore" : "Archive"} ${recipe.name}`}
+                aria-label={t(
+                  recipe.archivedAt ? "Restore {name}" : "Archive {name}",
+                  { name: recipe.name },
+                )}
                 onClick={() =>
                   void change(recipe.archivedAt ? "restore" : "archive", recipe)
                 }
@@ -223,12 +231,12 @@ export default function Recipes() {
                 {recipe.archivedAt ? (
                   <>
                     <ArchiveRestore size={15} aria-hidden="true" />
-                    Restore
+                    {t("Restore")}
                   </>
                 ) : (
                   <>
                     <Archive size={15} aria-hidden="true" />
-                    Archive
+                    {t("Archive")}
                   </>
                 )}
               </button>

@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 import { formOptions } from "@tanstack/react-form"
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -18,6 +19,8 @@ export default function MealForm(props: {
   deleteAction?: (id: zIdType) => void | Promise<void>
   timeZone?: string
 }) {
+  const { t } = useI18n()
+
   const { id, deleteAction } = props
   const apiUtils = api.useUtils()
 
@@ -90,39 +93,39 @@ export default function MealForm(props: {
       }}
     >
       <h2 className="mb-4 text-xl font-semibold">
-        {props.id ? "Edit meal" : "Plan a meal"}
+        {props.id ? t("Edit meal") : t("Plan a meal")}
       </h2>
       <FormError error={error} />
       {allRecipes.error && (
         <p role="alert">
-          Recipes could not load.{" "}
+          {t("Recipes could not load.")}{" "}
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => void allRecipes.refetch()}
           >
-            Retry
+            {t("Retry")}
           </button>
         </p>
       )}
       {!props.timeZone && household.error && (
         <p role="alert">
-          Household settings could not load.{" "}
+          {t("Household settings could not load.")}{" "}
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => void household.refetch()}
           >
-            Retry settings
+            {t("Retry settings")}
           </button>
         </p>
       )}
       {noRecipes && (
         <p className="mb-3">
           <Link className="link link-primary" href="/recipes/new">
-            Create a recipe
+            {t("Create a recipe")}
           </Link>{" "}
-          before planning your first meal.
+          {t("before planning your first meal.")}
         </p>
       )}
       {!noRecipes && (
@@ -134,7 +137,7 @@ export default function MealForm(props: {
             <form.AppField name="datetime">
               {(field) => (
                 <field.DateTimeField
-                  label="Date and time"
+                  label={t("Date and time")}
                   timeZone={timeZone ?? "Europe/Berlin"}
                 />
               )}
@@ -155,11 +158,11 @@ export default function MealForm(props: {
                     id: item.id,
                     label: `${item.name}`,
                   }))}
-                  label="Recipe"
+                  label={t("Recipe")}
                   defaultSelectionText={
                     allRecipes.isLoading
-                      ? "Loading recipes…"
-                      : "Choose a recipe"
+                      ? t("Loading recipes…")
+                      : t("Choose a recipe")
                   }
                   showOptions="auto"
                 />
@@ -168,14 +171,21 @@ export default function MealForm(props: {
 
             <form.AppField name="servings">
               {(field) => (
-                <field.SliderField label="Servings" min={1} step={1} max={20} />
+                <field.SliderField
+                  label={t("Servings")}
+                  min={1}
+                  step={1}
+                  max={20}
+                />
               )}
             </form.AppField>
           </fieldset>
           {confirmDelete && id && deleteAction ? (
             <div className="border-base-300 border-t pt-4">
               <p role="status" className="mb-3">
-                Remove this meal and its ingredients from the shopping list?
+                {t(
+                  "Remove this meal and its ingredients from the shopping list?",
+                )}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -186,7 +196,7 @@ export default function MealForm(props: {
                     setError(undefined)
                   }}
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="button"
@@ -205,14 +215,14 @@ export default function MealForm(props: {
                     }
                   }}
                 >
-                  {deleting ? "Deleting…" : "Confirm deletion"}
+                  {deleting ? t("Deleting…") : t("Confirm deletion")}
                 </button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <form.AppForm>
-                <form.SubscribeButton label="Save meal" />
+                <form.SubscribeButton label={t("Save meal")} />
               </form.AppForm>
               {id && deleteAction && (
                 <button
@@ -223,7 +233,7 @@ export default function MealForm(props: {
                     setConfirmDelete(true)
                   }}
                 >
-                  Delete meal
+                  {t("Delete meal")}
                 </button>
               )}
             </div>

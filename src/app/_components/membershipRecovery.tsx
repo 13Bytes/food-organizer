@@ -1,10 +1,13 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import { useAuth } from "@clerk/nextjs"
 import { useState } from "react"
 import { api } from "~/trpc/react"
 
 export default function MembershipRecovery() {
+  const { t } = useI18n()
+
   const { getToken } = useAuth()
   const sync = api.groups.syncMembership.useMutation()
   const [pending, setPending] = useState(false)
@@ -29,11 +32,12 @@ export default function MembershipRecovery() {
   return (
     <section
       className="alert alert-info mb-6 flex flex-wrap"
-      aria-label="Household session"
+      aria-label={t("Household session")}
     >
       <p>
-        Your household changes are saved. You can keep using the app while
-        session sync is unavailable.
+        {t(
+          "Your household changes are saved. You can keep using the app while session sync is unavailable.",
+        )}
       </p>
       <button
         className="btn btn-sm"
@@ -41,10 +45,10 @@ export default function MembershipRecovery() {
         aria-busy={pending}
         onClick={() => void retry()}
       >
-        {pending ? "Syncing..." : "Retry sync"}
+        {pending ? t("Syncing...") : t("Retry sync")}
       </button>
       {failed && (
-        <p role="alert">Session sync failed again. Please try later.</p>
+        <p role="alert">{t("Session sync failed again. Please try later.")}</p>
       )}
     </section>
   )

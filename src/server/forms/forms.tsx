@@ -1,3 +1,4 @@
+import { useI18n } from "~/i18n/client"
 import { createFormHookContexts } from "@tanstack/react-form"
 import { createFormHook } from "@tanstack/react-form"
 import { lazy } from "react"
@@ -24,6 +25,7 @@ const SelectorFieldAutocomplete = dynamic(
 )
 
 function SubscribeButton({ label }: { label: string }) {
+  const { t } = useI18n()
   const form = useFormContext()
   return (
     <form.Subscribe
@@ -36,7 +38,7 @@ function SubscribeButton({ label }: { label: string }) {
           disabled={isSubmitting || !canSubmit}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? "Saving…" : label}
+          {isSubmitting ? t("Saving…") : label}
         </button>
       )}
     </form.Subscribe>

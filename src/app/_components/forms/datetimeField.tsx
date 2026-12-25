@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { useStore } from "@tanstack/react-form"
 import { useEffect, useId, useState } from "react"
 import { useFieldContext } from "~/server/forms/forms"
@@ -5,13 +7,15 @@ import { formatDateTimeInput, localDateTimeToInstant } from "~/lib/dates"
 import { FieldErrors } from "../requestState"
 
 export default function DateTimeField({
-  label = "Date and time",
+  label,
   timeZone = "Europe/Berlin",
 }: {
   label?: string
   placeholder?: string
   timeZone?: string
 }) {
+  const { t } = useI18n()
+
   const field = useFieldContext<Date>()
   const id = useId()
   const formatted =
@@ -34,7 +38,7 @@ export default function DateTimeField({
   return (
     <div className="my-3">
       <label className="mb-1 block font-medium" htmlFor={id}>
-        {label}
+        {label ?? t("Date and time")}
       </label>
       <input
         id={id}
@@ -50,7 +54,7 @@ export default function DateTimeField({
           setText(e.target.value)
           if (!e.target.value) {
             field.handleChange(new Date(NaN))
-            setLocalError("Choose a date and time.")
+            setLocalError(t("Choose a date and time."))
             return
           }
           try {
@@ -58,14 +62,16 @@ export default function DateTimeField({
             setLocalError(null)
           } catch (error) {
             setLocalError(
-              error instanceof Error ? error.message : "Choose a valid time.",
+              error instanceof Error
+                ? t.error(error.message)
+                : t("Choose a valid time."),
             )
             field.handleChange(new Date(NaN))
           }
         }}
       />
       <p id={id + "-hint"} className="text-base-content/75 mt-1 text-sm">
-        Household time: {timeZone}
+        {t("Household time:")} {timeZone}
       </p>
       <FieldErrors
         id={id + "-errors"}

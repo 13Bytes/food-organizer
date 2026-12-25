@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -33,6 +34,8 @@ export default function GroupForm({ groupId }: { groupId?: zIdType }) {
 }
 
 function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
+  const { t } = useI18n()
+
   const [zones] = useState(() => [
     "UTC",
     ...(Intl.supportedValuesOf?.("timeZone") ?? []),
@@ -61,12 +64,13 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
     <div className="mx-auto max-w-xl space-y-6">
       <section className="rounded-box border-base-300 bg-base-100 border p-5 sm:p-7">
         <h1 className="mb-3 text-3xl font-bold">
-          {hasId ? "Household settings" : "Create your household"}
+          {hasId ? t("Household settings") : t("Create your household")}
         </h1>
         {!hasId && (
           <p className="mb-5">
-            A household keeps your recipes and shopping list together. You can
-            use it on your own and invite people later.
+            {t(
+              "A household keeps your recipes and shopping list together. You can use it on your own and invite people later.",
+            )}
           </p>
         )}
         <form
@@ -79,36 +83,39 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
             <form.AppField name="name">
               {(field) => (
                 <field.TextField
-                  label="Household name"
-                  placeholder="My kitchen"
+                  label={t("Household name")}
+                  placeholder={t("My kitchen")}
                 />
               )}
             </form.AppField>
             <form.AppField name="description">
-              {(field) => <field.TextField label="Description (optional)" />}
+              {(field) => (
+                <field.TextField label={t("Description (optional)")} />
+              )}
             </form.AppField>
             <form.AppField name="timeZone">
               {(field) => (
                 <field.TextField
-                  label="Time zone"
+                  label={t("Time zone")}
                   suggestions={zones}
                   placeholder="Europe/Berlin"
                 />
               )}
             </form.AppField>
             <p className="mb-4 text-sm">
-              Search by city, for example Europe/Berlin. Everyone’s meals,
-              shopping days and reminders use this time zone.
+              {t(
+                "Search by city, for example Europe/Berlin. Everyone’s meals, shopping days and reminders use this time zone.",
+              )}
             </p>
             {!confirmLeave && <FormError error={error} />}
             <div className="flex flex-wrap gap-3">
               <form.AppForm>
                 <form.SubscribeButton
-                  label={hasId ? "Save household" : "Create household"}
+                  label={hasId ? t("Save household") : t("Create household")}
                 />
               </form.AppForm>
               <Link className="btn btn-ghost" href="/group">
-                Cancel
+                {t("Cancel")}
               </Link>
             </div>
           </fieldset>
@@ -116,11 +123,13 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
       </section>
       {hasId && (
         <section className="rounded-box border-error/30 bg-base-100 border p-5">
-          <h2 className="mb-2 text-xl font-semibold">Leave this household</h2>
+          <h2 className="mb-2 text-xl font-semibold">
+            {t("Leave this household")}
+          </h2>
           <p className="mb-4">
-            Recipes and shopping history stay with the household. You will need
-            a new invitation to rejoin. If you are the last member, create an
-            invitation before leaving if you want to return.
+            {t(
+              "Recipes and shopping history stay with the household. You will need a new invitation to rejoin. If you are the last member, create an invitation before leaving if you want to return.",
+            )}
           </p>
           {!confirmLeave ? (
             <button
@@ -131,15 +140,15 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
                 setConfirmLeave(true)
               }}
             >
-              Leave household…
+              {t("Leave household…")}
             </button>
           ) : (
             <div
               role="group"
-              aria-label="Confirm leaving household"
+              aria-label={t("Confirm leaving household")}
               className="space-y-3"
             >
-              <p className="font-semibold">Leave this household now?</p>
+              <p className="font-semibold">{t("Leave this household now?")}</p>
               <FormError error={error} />
               <div className="flex flex-wrap gap-3">
                 <button
@@ -158,7 +167,7 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
                     }
                   }}
                 >
-                  {leaving ? "Leaving…" : "Yes, leave household"}
+                  {leaving ? t("Leaving…") : t("Yes, leave household")}
                 </button>
                 <button
                   className="btn"
@@ -168,7 +177,7 @@ function GroupEditor({ initialValues }: { initialValues: zUpsertGroupType }) {
                     setConfirmLeave(false)
                   }}
                 >
-                  Stay in household
+                  {t("Stay in household")}
                 </button>
               </div>
             </div>

@@ -37,5 +37,6 @@ it("redirects a former member even with a stale claim and leaves onboarding reac
   findUnique.mockResolvedValue({ groupId: null })
   const response = await visit("/recipes", "previous")
   expect(response.headers.get("location")).toBe("http://localhost:3000/group")
+  expect((await visit("/me")).headers.get("x-middleware-next")).toBe("1")
   expect((await visit("/group")).headers.get("x-middleware-next")).toBe("1")
 })

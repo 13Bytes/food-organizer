@@ -1,4 +1,5 @@
 "use client"
+import { useI18n } from "~/i18n/client"
 
 import { InstructionToolbar, UnderlineTool } from "./instructionToolbar"
 import RecipeInstructions from "./recipeInstructions"
@@ -20,11 +21,14 @@ export interface EditorHandle {
   read: () => Promise<string>
 }
 
-async function readInstructions(editor: EditorJS) {
+async function readInstructions(
+  editor: EditorJS,
+  t: ReturnType<typeof useI18n>["t"],
+) {
   const { prepareInstructions } = await import("~/lib/sanitize-instructions")
   const safe = prepareInstructions(JSON.stringify(await editor.save()))
   if (!safe)
-    throw new Error("Check your instructions before saving the recipe.")
+    throw new Error(t("Check your instructions before saving the recipe."))
   return JSON.stringify(safe)
 }
 
@@ -46,6 +50,8 @@ export default function Editor({
 
   onBlur?: () => void
 }) {
+  const { locale, t } = useI18n()
+
   const holder = useRef<HTMLDivElement>(null)
   const instance = useRef<EditorJS | null>(null)
   const currentValue = useRef(value)
@@ -60,25 +66,28 @@ export default function Editor({
   currentValue.current = value
   callback.current = onChange
 
-  const uploadByFile = useCallback(async (file: File) => {
-    if (
-      !/^image\/(jpeg|png|webp)$/.test(file.type) ||
-      file.size > 5 * 1024 * 1024
-    )
-      throw new Error("Choose a JPEG, PNG, or WebP image up to 5 MB.")
-    uploads.current++
-    try {
-      const blob = await upload(file.name, file, {
-        access: "public",
-        handleUploadUrl: "/api/images/upload",
-      })
-      return { success: 1, file: { url: blob.url } }
-    } catch {
-      throw new Error("Could not upload the photo. Please try again.")
-    } finally {
-      uploads.current--
-    }
-  }, [])
+  const uploadByFile = useCallback(
+    async (file: File) => {
+      if (
+        !/^image\/(jpeg|png|webp)$/.test(file.type) ||
+        file.size > 5 * 1024 * 1024
+      )
+        throw new Error(t("Choose a JPEG, PNG, or WebP image up to 5 MB."))
+      uploads.current++
+      try {
+        const blob = await upload(file.name, file, {
+          access: "public",
+          handleUploadUrl: "/api/images/upload",
+        })
+        return { success: 1, file: { url: blob.url } }
+      } catch {
+        throw new Error(t("Could not upload the photo. Please try again."))
+      } finally {
+        uploads.current--
+      }
+    },
+    [t],
+  )
 
   // EditorJS batches changes. Read the current blocks when Save is pressed,
   // even when a final keystroke has not yet reached the form.
@@ -90,11 +99,13 @@ export default function Editor({
         if (!editor) return currentValue.current ?? ""
         await editor.isReady
         if (uploads.current > 0)
-          throw new Error("Wait for image uploads to finish, then save again.")
-        return readInstructions(editor)
+          throw new Error(
+            t("Wait for image uploads to finish, then save again."),
+          )
+        return readInstructions(editor, t)
       },
     }),
-    [],
+    [t],
   )
 
   useEffect(() => {
@@ -116,7 +127,9 @@ export default function Editor({
       const parsed = sanitizer.prepareInstructions(currentValue.current ?? "")
       if (!parsed)
         throw new Error(
-          "These instructions are damaged or use an unsupported format. Your saved recipe has not been changed.",
+          t(
+            "These instructions are damaged or use an unsupported format. Your saved recipe has not been changed.",
+          ),
         )
       const tools = {
         underline: UnderlineTool,
@@ -139,16 +152,70 @@ export default function Editor({
         holder: holder.current,
         data: parsed,
         tools,
+        i18n:
+          locale === "de"
+            ? {
+                messages: {
+                  ui: {
+                    blockTunes: {
+                      toggler: {
+                        "Click to tune": "Block bearbeiten",
+                        "or drag to move": "oder zum Verschieben ziehen",
+                      },
+                    },
+                    inlineToolbar: {
+                      converter: { "Convert to": "Umwandeln in" },
+                    },
+                    toolbar: { toolbox: { Add: "Hinzufügen" } },
+                    popover: {
+                      Filter: "Filtern",
+                      "Nothing found": "Nichts gefunden",
+                    },
+                  },
+                  toolNames: {
+                    Text: "Text",
+                    Heading: "Überschrift",
+                    List: "Liste",
+                    Image: "Bild",
+                    Bold: "Fett",
+                    Italic: "Kursiv",
+                    Link: "Link",
+                    Underline: "Unterstreichen",
+                    "Unordered List": "Aufzählung",
+                    "Ordered List": "Nummerierte Liste",
+                    Checklist: "Checkliste",
+                  },
+                  blockTunes: {
+                    delete: {
+                      Delete: "Löschen",
+                      "Click to delete": "Zum Löschen klicken",
+                    },
+                    moveUp: { "Move up": "Nach oben" },
+                    moveDown: { "Move down": "Nach unten" },
+                  },
+                  tools: {
+                    image: {
+                      Caption: "Bildunterschrift",
+                      "Select an Image": "Bild auswählen",
+                      "With border": "Mit Rahmen",
+                      "Stretch image": "Bild strecken",
+                      "With background": "Mit Hintergrund",
+                    },
+                    link: { "Add a link": "Link hinzufügen" },
+                  },
+                },
+              }
+            : undefined,
         inlineToolbar: true,
         readOnly: readonly,
         minHeight: 110,
-        placeholder: "Write your first step…",
+        placeholder: t("Write your first step…"),
         onChange: () => {
           const change = ++revision
           void (async () => {
             try {
               if (!editor) return
-              const output = await readInstructions(editor)
+              const output = await readInstructions(editor, t)
               if (disposed || change !== revision) return
               lastEmitted.current = output
               callback.current?.(output)
@@ -156,7 +223,9 @@ export default function Editor({
             } catch {
               if (!disposed && change === revision)
                 setError(
-                  "Instructions could not be updated. Please try again before saving.",
+                  t(
+                    "Instructions could not be updated. Please try again before saving.",
+                  ),
                 )
             }
           })()
@@ -169,7 +238,9 @@ export default function Editor({
     void initialize().catch((cause: unknown) => {
       if (!disposed) {
         setError(
-          cause instanceof Error ? cause.message : "The editor could not load.",
+          cause instanceof Error
+            ? t.error(cause.message)
+            : t("The editor could not load."),
         )
         setLoading(false)
       }
@@ -180,7 +251,7 @@ export default function Editor({
       if (editor)
         void editor.isReady.then(() => editor?.destroy()).catch(() => undefined)
     }
-  }, [hasValue, readonly, retry, uploadByFile])
+  }, [hasValue, readonly, retry, uploadByFile, t, locale])
 
   useEffect(() => {
     const editor = instance.current
@@ -197,7 +268,9 @@ export default function Editor({
         const parsed = sanitizer.prepareInstructions(value)
         if (!parsed) {
           setError(
-            "These instructions could not be read. The saved recipe has not been changed.",
+            t(
+              "These instructions could not be read. The saved recipe has not been changed.",
+            ),
           )
           return
         }
@@ -205,16 +278,16 @@ export default function Editor({
       })
       .catch(() => {
         if (!cancelled)
-          setError("Instructions could not be loaded. Please retry.")
+          setError(t("Instructions could not be loaded. Please retry."))
       })
     return () => {
       cancelled = true
     }
-  }, [value])
+  }, [value, t])
 
   return (
     <div className="my-4">
-      {loading && <p role="status">Loading instructions editor…</p>}
+      {loading && <p role="status">{t("Loading instructions editor…")}</p>}
       {error && (
         <div role="alert" className="alert alert-error mb-3 flex flex-wrap">
           <p>{error}</p>
@@ -223,7 +296,7 @@ export default function Editor({
             className="btn btn-sm"
             onClick={() => setRetry((n) => n + 1)}
           >
-            Retry editor
+            {t("Retry editor")}
           </button>
           {!readonly && !parseInstructions(value ?? "") && (
             <button
@@ -235,7 +308,7 @@ export default function Editor({
                 setRetry((n) => n + 1)
               }}
             >
-              Replace damaged instructions
+              {t("Replace damaged instructions")}
             </button>
           )}
         </div>
@@ -253,10 +326,10 @@ export default function Editor({
                 return
               }
               if (instance.current)
-                void readInstructions(instance.current)
+                void readInstructions(instance.current, t)
                   .then(setPreview)
                   .catch(() =>
-                    setError("Could not preview instructions. Try again."),
+                    setError(t("Could not preview instructions. Try again.")),
                   )
             }}
           />
@@ -270,7 +343,7 @@ export default function Editor({
           hidden={preview !== undefined}
           ref={holder}
           role="group"
-          aria-label={labelledBy ? undefined : "Recipe instructions editor"}
+          aria-label={labelledBy ? undefined : t("Recipe instructions editor")}
           aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           onBlur={onBlur}
@@ -279,8 +352,9 @@ export default function Editor({
       </div>
       {!readonly && preview === undefined && (
         <p className="text-base-content/75 mt-2 text-sm">
-          Select text to format it. Choose Photo to add a picture after the
-          current block. Uploaded photos are public.
+          {t(
+            "Select text to format it. Choose Photo to add a picture after the current block. Uploaded photos are public.",
+          )}
         </p>
       )}
     </div>

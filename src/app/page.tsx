@@ -1,3 +1,4 @@
+import { getI18n } from "~/i18n/server"
 import { auth } from "@clerk/nextjs/server"
 import {
   ArrowRight,
@@ -13,6 +14,8 @@ import { api } from "~/trpc/server"
 import Landing from "./_components/landing"
 
 export default async function Home() {
+  const { locale, t } = await getI18n()
+
   const { userId } = await auth()
   const me = userId ? await api.users.getMe() : null
   if (!me?.group) return <Landing signedIn={!!userId} />
@@ -27,16 +30,16 @@ export default async function Home() {
     new Set(shopping.itemsToBuy.map((item) => item.foodItem.id)).size +
     shopping.customItems.filter((item) => !item.boughtAt).length
   const stats = [
-    ["/calendar", CalendarDays, meals.length, "Meals in the next 7 days"],
-    ["/shopping", ShoppingBasket, remaining, "Items left to buy"],
-    ["/recipes", BookOpen, _count.recipes, "Saved recipes"],
+    ["/calendar", CalendarDays, meals.length, t("Meals in the next 7 days")],
+    ["/shopping", ShoppingBasket, remaining, t("Items left to buy")],
+    ["/recipes", BookOpen, _count.recipes, t("Saved recipes")],
   ] as const
-  const time = new Intl.DateTimeFormat("en", {
+  const time = new Intl.DateTimeFormat(locale, {
     timeZone,
     hour: "numeric",
     minute: "2-digit",
   })
-  const day = new Intl.DateTimeFormat("en", {
+  const day = new Intl.DateTimeFormat(locale, {
     timeZone,
     weekday: "short",
     day: "numeric",
@@ -48,7 +51,9 @@ export default async function Home() {
         <div>
           <p className="text-primary mb-1 font-semibold">{name}</p>
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">
-            {me.name ? `Welcome back, ${me.name}` : "Your kitchen"}
+            {me.name
+              ? t("Welcome back, {name}", { name: me.name })
+              : t("Your kitchen")}
           </h1>
         </div>
         <Link
@@ -56,7 +61,7 @@ export default async function Home() {
           className="btn btn-primary"
         >
           <Plus size={18} aria-hidden />
-          {_count.recipes ? "Plan a meal" : "Add your first recipe"}
+          {_count.recipes ? t("Plan a meal") : t("Add your first recipe")}
         </Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -83,12 +88,12 @@ export default async function Home() {
       </div>
       <section className="border-base-300 bg-base-100 rounded-2xl border p-5 sm:p-7">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold">This week’s menu</h2>
+          <h2 className="text-2xl font-bold">{t("This week’s menu")}</h2>
           <Link
             href="/calendar"
             className="text-primary inline-flex items-center gap-2 font-semibold hover:underline"
           >
-            View meal plan <ArrowRight size={17} aria-hidden />
+            {t("View meal plan")} <ArrowRight size={17} aria-hidden />
           </Link>
         </div>
         {meals.length ? (
@@ -105,40 +110,44 @@ export default async function Home() {
                       dateTime={meal.datetime.toISOString()}
                     >
                       {dateKeyInZone(meal.datetime, timeZone) === today
-                        ? "Today"
+                        ? t("Today")
                         : day.format(meal.datetime)}{" "}
                       · {time.format(meal.datetime)}
                     </time>
                     <span className="font-bold">{meal.recipe.name}</span>
                     <span className="text-sm">
                       {meal.servings}{" "}
-                      {meal.servings === 1 ? "serving" : "servings"}
+                      {meal.servings === 1 ? t("serving") : t("servings")}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
             <p className="text-base-content/70 mt-4 text-sm">
-              Times shown in {timeZone}.
+              {t("Times shown in")} {timeZone}.
             </p>
           </>
         ) : (
           <div className="bg-base-200 rounded-xl p-5">
             <h3 className="mb-2 text-lg font-bold">
               {_count.recipes
-                ? "No meals planned yet"
-                : "Start with a favorite recipe"}
+                ? t("No meals planned yet")
+                : t("Start with a favorite recipe")}
             </h3>
             <p className="max-w-lg">
               {_count.recipes
-                ? "Choose a recipe and the number of people eating. We’ll add the ingredients to your shopping list."
-                : "Save the ingredients and steps, then pick a day to cook. Your shopping list will update automatically."}
+                ? t(
+                    "Choose a recipe and the number of people eating. We’ll add the ingredients to your shopping list.",
+                  )
+                : t(
+                    "Save the ingredients and steps, then pick a day to cook. Your shopping list will update automatically.",
+                  )}
             </p>
             <Link
               href={_count.recipes ? "/recipes" : "/recipes/new"}
               className="btn btn-outline btn-primary mt-4"
             >
-              {_count.recipes ? "Choose a recipe" : "Add a recipe"}
+              {_count.recipes ? t("Choose a recipe") : t("Add a recipe")}
             </Link>
           </div>
         )}

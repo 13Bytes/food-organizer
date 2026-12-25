@@ -1,3 +1,5 @@
+"use client"
+import { useI18n } from "~/i18n/client"
 import { Pencil } from "lucide-react"
 import type { CustomListItems } from "~/server/api/routers/listRouter"
 import { roundUnits, roundUnitsMultiples } from "../_utils/helper"
@@ -16,6 +18,8 @@ export function ShoppingListItemCard({
   pending?: boolean
   timeZone?: string
 }) {
+  const { locale, t } = useI18n()
+
   const totalQuantity = aggItem.items.reduce(
     (sum, item) => sum + item.quantity,
     0,
@@ -29,7 +33,7 @@ export function ShoppingListItemCard({
             checked={false}
             disabled={pending}
             className="checkbox checkbox-primary shrink-0"
-            aria-label={`Mark all ${aggItem.name} as bought`}
+            aria-label={t("Mark all {name} as bought", { name: aggItem.name })}
             onChange={() => checkAll(aggItem)}
           />
         </label>
@@ -40,14 +44,22 @@ export function ShoppingListItemCard({
           )}
         </div>
         <span className="text-primary max-w-[35%] text-right font-semibold tabular-nums">
-          {roundUnitsMultiples(totalQuantity, 2, aggItem.multiples)}{" "}
+          {roundUnitsMultiples(
+            totalQuantity,
+            2,
+            aggItem.multiples,
+          ).toLocaleString(locale)}{" "}
           {aggItem.unit}
         </span>
       </div>
       <details className="pl-11 sm:pl-12">
         <summary className="focus-visible:outline-primary text-base-content/70 cursor-pointer py-1 text-sm focus-visible:outline-2">
-          For {aggItem.items.length} planned{" "}
-          {aggItem.items.length === 1 ? "meal" : "meals"}
+          {t(
+            aggItem.items.length === 1
+              ? "For 1 planned meal"
+              : "For {count} planned meals",
+            { count: aggItem.items.length },
+          )}
         </summary>
         <div className="mt-2 space-y-3">
           {aggItem.items.map((item) => (
@@ -60,14 +72,29 @@ export function ShoppingListItemCard({
                 checked={false}
                 disabled={pending}
                 className="checkbox checkbox-sm mt-1"
-                aria-label={`Mark ${aggItem.name} for ${item.meal}${item.requiredAt ? ` on ${item.requiredAt.toLocaleString(undefined, { timeZone, dateStyle: "short", timeStyle: "short" })}` : ""} as bought`}
+                aria-label={t(
+                  item.requiredAt
+                    ? "Mark {name} for {meal} on {date} as bought"
+                    : "Mark {name} for {meal} as bought",
+                  {
+                    name: aggItem.name,
+                    meal: item.meal,
+                    date:
+                      item.requiredAt?.toLocaleString(locale, {
+                        timeZone,
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }) ?? "",
+                  },
+                )}
                 onChange={() => checkSingle(item)}
               />
               <span>
-                {roundUnits(item.quantity, 2)} {aggItem.unit} for {item.meal}
+                {roundUnits(item.quantity, 2).toLocaleString(locale)}{" "}
+                {aggItem.unit} {t("for")} {item.meal}
                 {item.requiredAt && (
                   <span className="text-base-content/80 block text-xs">
-                    {item.requiredAt.toLocaleString(undefined, {
+                    {item.requiredAt.toLocaleString(locale, {
                       timeZone,
                       weekday: "short",
                       month: "short",
@@ -97,6 +124,8 @@ export function CustomItemShoppingListCard({
   edit?: () => void
   pending?: boolean
 }) {
+  const { locale, t } = useI18n()
+
   return (
     <li className="p-3 [overflow-wrap:anywhere] sm:p-4" aria-busy={pending}>
       <div className="flex items-center gap-2 sm:gap-3">
@@ -106,25 +135,25 @@ export function CustomItemShoppingListCard({
             checked={false}
             disabled={pending}
             className="checkbox checkbox-primary shrink-0"
-            aria-label={`Mark ${item.name} as bought`}
+            aria-label={t("Mark {name} as bought", { name: item.name })}
             onChange={() => check(item.id)}
           />
         </label>
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{item.name}</p>
           <p className="text-base-content/80 text-sm">
-            {item.details?.trim() ? item.details : "Manually added"}
+            {item.details?.trim() ? item.details : t("Manually added")}
           </p>
         </div>
         <span className="text-primary max-w-[30%] text-right font-semibold tabular-nums">
-          {roundUnits(item.quantity ?? 1, 2)} {item.unit}
+          {roundUnits(item.quantity ?? 1, 2).toLocaleString(locale)} {item.unit}
         </span>
         {edit && (
           <button
             type="button"
             className="btn btn-ghost btn-circle text-base-content/70"
             disabled={pending}
-            aria-label={`Edit ${item.name}`}
+            aria-label={t("Edit {name}", { name: item.name })}
             onClick={edit}
           >
             <Pencil aria-hidden="true" className="size-4" />
