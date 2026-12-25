@@ -45,9 +45,9 @@ export type RouterInputs = inferRouterInputs<AppRouter>;
  */
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
-export function TRPCReactProvider(props: { children: React.ReactNode }) {
+export function TRPCReactProvider(props: { children: React.ReactNode; groupId: string | null }) {
   const { userId, sessionClaims } = useAuth();
-  const scope = `${userId ?? "guest"}:${sessionClaims?.metadata?.groupId ?? "none"}`;
+  const scope = `${userId ?? "guest"}:${props.groupId ?? "none"}:${sessionClaims?.metadata?.groupId ?? "none"}`;
   return <ScopedTRPCProvider key={scope} scope={scope}>{props.children}</ScopedTRPCProvider>;
 }
 

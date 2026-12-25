@@ -2,6 +2,7 @@
 import { useAuth } from "@clerk/nextjs"
 import { useId, useState, type ComponentProps } from "react"
 import { api, type RouterOutputs } from "~/trpc/react"
+import RecipeLikeBox from "./recipeLikeBox"
 import { FormError, RequestError } from "./requestState"
 
 export default function RecipeCommentBox({
@@ -29,7 +30,10 @@ export default function RecipeCommentBox({
     <section
       className={`bg-base-100 border-base-300 space-y-4 rounded-2xl border p-4 sm:p-6 ${className}`}
     >
-      <h2 className="text-xl font-semibold">Comments</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold">Comments</h2>
+        <RecipeLikeBox recipeId={recipe.id} />
+      </div>
       {comments.isError && (
         <RequestError error={comments.error} retry={() => comments.refetch()} />
       )}

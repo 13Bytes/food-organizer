@@ -11,15 +11,10 @@ export default async function Group({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [{ userId, sessionClaims }, params] = await Promise.all([
-    auth(),
-    searchParams,
-  ])
+  const [{ userId }, params] = await Promise.all([auth(), searchParams])
   if (!userId) return null
   const me = await api.users.getMe()
-  const needsRefresh =
-    params.refresh === "required" ||
-    (sessionClaims?.metadata?.groupId ?? null) !== (me?.groupId ?? null)
+  const needsRefresh = params.refresh === "required"
   const invitation = zJoinGroup.safeParse({ groupCode: params.code })
   if (!me?.groupId)
     return (

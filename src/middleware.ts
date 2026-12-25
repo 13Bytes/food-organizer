@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
+import { getUserGroupId } from '~/server/membership'
 
 const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)'])
 const isOnboardingRoute = createRouteMatcher(['/group(.*)', '/api/trpc/groups(.*)'])
@@ -13,37 +14,23 @@ export default clerkMiddleware(async (auth, req) => {
     return NextResponse.next()
   }
 
-  const { userId, sessionClaims, redirectToSignIn } = await auth()
-
-  // tRPC checks current database membership, including onboarding recovery.
-  if (userId && isApiRoute(req)) {
-    return NextResponse.next()
+  const { userId, redirectToSignIn } = await auth()
+  if (!userId) {
+    return isPublicRoute(req)
+      ? NextResponse.next()
+      : redirectToSignIn({ returnBackUrl: req.url })
   }
 
-  // Session metadata is a navigation hint only; tenant APIs verify membership.
-  if (userId && !!(sessionClaims?.metadata?.groupId)) {
-    return NextResponse.next()
+  // tRPC enforces membership per procedure. Onboarding must work without it.
+  if (isApiRoute(req) || isOnboardingRoute(req)) return NextResponse.next()
+  if (!(await getUserGroupId(userId))) {
+    return NextResponse.redirect(new URL('/group', req.url))
   }
-
-  // user is currently joining a group, allow onboarding-related routes
-  if (userId && isOnboardingRoute(req)) {
-    return NextResponse.next()
-  }
-
-  // user is not logged in
-  if (!userId && !isPublicRoute(req)) {
-    return redirectToSignIn({ returnBackUrl: req.url })
-  }
-
-  // user is logged in and trying to access something other than the onboarding page
-  if (userId && !sessionClaims?.metadata?.groupId) {
-    console.log("middleware: redirect user to onboarding")
-    const defineGroupUrl = new URL('/group', req.url)
-    return NextResponse.redirect(defineGroupUrl)
-  }
+  return NextResponse.next()
 })
 
 export const config = {
+  runtime: 'nodejs',
   matcher: [
     // Skip Next.js internals and all static files, unless found in search params
     '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)|robots.txt).*)',

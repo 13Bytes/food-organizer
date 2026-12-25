@@ -59,12 +59,6 @@ export function VisitorMenu() {
   return (
     <div className="flex items-center gap-6">
       <Link
-        href="/#how-it-works"
-        className="hover:text-primary hidden text-sm font-semibold sm:block"
-      >
-        How it works
-      </Link>
-      <Link
         href="/sign-in?redirect_url=%2F"
         className="btn btn-outline btn-primary rounded-xl"
       >

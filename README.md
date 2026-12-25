@@ -15,7 +15,7 @@ Use Node.js 24 LTS, npm, MySQL 8.4, and Redis 7. The Prisma schema uses the MySQ
 3. Run `npm run db:deploy` against your local database.
 4. Run `npm run dev` and open `http://localhost:3000`.
 
-The navigation middleware reads `sessionClaims.metadata.groupId`. For signed-in development, expose the user's public metadata in the Clerk session token as `{"metadata":"{{user.public_metadata}}"}`. The API separately checks membership in MySQL.
+Clerk identifies the signed-in user. Navigation and tenant APIs check household membership in MySQL. A custom Clerk session claim is optional.
 
 To explore recipes, meals, ingredients and shopping without an account, run `npm run preview:ui` and open [the local fixture](http://127.0.0.1:4173). The fixture uses sample data that resets on reload.
 

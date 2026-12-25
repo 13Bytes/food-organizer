@@ -13,6 +13,7 @@ import {
   ListChecks,
   RemoveFormatting,
   Eye,
+  ImagePlus,
   Pencil,
   Link2,
   Unlink,
@@ -66,14 +67,18 @@ const blocks = [
 export function InstructionToolbar({
   editor,
   holder,
+  uploadByFile,
   preview,
   togglePreview,
 }: {
   editor: EditorJS
   holder: RefObject<HTMLDivElement | null>
+  uploadByFile: (file: File) => Promise<{ file: { url: string } }>
   preview: boolean
   togglePreview: () => void
 }) {
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
   const range = useRef<Range | null>(null)
   const [message, setMessage] = useState("")
   const [link, setLink] = useState<string | null>(null)
@@ -134,14 +139,41 @@ export function InstructionToolbar({
     // Native editing commands preserve the contenteditable undo stack.
     document.execCommand(command)
   }
+  function selectedBlock(node: Node | null | undefined) {
+    const element = node instanceof HTMLElement ? node : node?.parentElement
+    return element && holder.current?.contains(element)
+      ? editor.blocks.getBlockByElement(element)
+      : undefined
+  }
+  async function insertPhoto(file: File) {
+    const anchor = selectedBlock(range.current?.startContainer)
+    setMessage("")
+    setUploading(true)
+    try {
+      const result = await uploadByFile(file)
+      if (!holder.current) return
+      const index = anchor ? editor.blocks.getBlockIndex(anchor.id) : -1
+      editor.blocks.insert(
+        "image",
+        { file: result.file },
+        undefined,
+        index < 0 ? editor.blocks.getBlocksCount() : index + 1,
+        false,
+      )
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not add the photo. Please try again.",
+      )
+    } finally {
+      setUploading(false)
+    }
+  }
   async function block(kind: string) {
     setMessage("")
     restore()
-    const node = window.getSelection()?.anchorNode
-    const element = node instanceof HTMLElement ? node : node?.parentElement
-    const current = element
-      ? editor.blocks.getBlockByElement(element)
-      : undefined
+    const current = selectedBlock(window.getSelection()?.anchorNode)
     const index = current ? editor.blocks.getBlockIndex(current.id) : -1
     const type =
       kind === "subheading"
@@ -244,10 +276,33 @@ export function InstructionToolbar({
                       : null}
               </button>
             ))}
+            <input
+              ref={photoInput}
+              type="file"
+              hidden
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Choose instruction photo"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                event.currentTarget.value = ""
+                if (file) void insertPhoto(file)
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost gap-1 px-2"
+              disabled={uploading}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => photoInput.current?.click()}
+            >
+              <ImagePlus size={17} />
+              {uploading ? "Uploading…" : "Photo"}
+            </button>
           </>
         )}
         <button
           type="button"
+          disabled={uploading}
           className="btn btn-sm btn-outline ml-auto"
           onClick={() => {
             setMessage("")

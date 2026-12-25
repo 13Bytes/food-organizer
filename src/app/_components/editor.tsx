@@ -8,6 +8,7 @@ import type { Updater } from "@tanstack/react-form"
 import { upload } from "@vercel/blob/client"
 import {
   type Ref,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -59,6 +60,26 @@ export default function Editor({
   currentValue.current = value
   callback.current = onChange
 
+  const uploadByFile = useCallback(async (file: File) => {
+    if (
+      !/^image\/(jpeg|png|webp)$/.test(file.type) ||
+      file.size > 5 * 1024 * 1024
+    )
+      throw new Error("Choose a JPEG, PNG, or WebP image up to 5 MB.")
+    uploads.current++
+    try {
+      const blob = await upload(file.name, file, {
+        access: "public",
+        handleUploadUrl: "/api/images/upload",
+      })
+      return { success: 1, file: { url: blob.url } }
+    } catch {
+      throw new Error("Could not upload the photo. Please try again.")
+    } finally {
+      uploads.current--
+    }
+  }, [])
+
   // EditorJS batches changes. Read the current blocks when Save is pressed,
   // even when a final keystroke has not yet reached the form.
   useImperativeHandle(
@@ -109,25 +130,7 @@ export default function Editor({
           class: image.default,
           config: {
             uploader: {
-              async uploadByFile(file: File) {
-                if (
-                  !/^image\/(jpeg|png|webp)$/.test(file.type) ||
-                  file.size > 5 * 1024 * 1024
-                )
-                  throw new Error(
-                    "Choose a JPEG, PNG, or WebP image smaller than 5 MB.",
-                  )
-                uploads.current++
-                try {
-                  const blob = await upload(file.name, file, {
-                    access: "public",
-                    handleUploadUrl: "/api/images/upload",
-                  })
-                  return { success: 1, file: { url: blob.url } }
-                } finally {
-                  uploads.current--
-                }
-              },
+              uploadByFile,
             },
           },
         },
@@ -177,7 +180,7 @@ export default function Editor({
       if (editor)
         void editor.isReady.then(() => editor?.destroy()).catch(() => undefined)
     }
-  }, [hasValue, readonly, retry])
+  }, [hasValue, readonly, retry, uploadByFile])
 
   useEffect(() => {
     const editor = instance.current
@@ -242,6 +245,7 @@ export default function Editor({
           <InstructionToolbar
             editor={instance.current}
             holder={holder}
+            uploadByFile={uploadByFile}
             preview={preview !== undefined}
             togglePreview={() => {
               if (preview !== undefined) {
@@ -275,8 +279,8 @@ export default function Editor({
       </div>
       {!readonly && preview === undefined && (
         <p className="text-base-content/75 mt-2 text-sm">
-          Select text to format it. Use + beside a line to add a photo. Uploaded
-          photos are public.
+          Select text to format it. Choose Photo to add a picture after the
+          current block. Uploaded photos are public.
         </p>
       )}
     </div>

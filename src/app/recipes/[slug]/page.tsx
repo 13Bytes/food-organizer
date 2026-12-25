@@ -5,7 +5,6 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import RecipeCommentBox from "~/app/_components/recipeCommentBox"
 import RecipeInstructions from "~/app/_components/recipeInstructions"
-import RecipeLikeBox from "~/app/_components/recipeLikeBox"
 import RecipeTools from "~/app/_components/recipeTools"
 import { api, HydrateClient } from "~/trpc/server"
 
@@ -83,7 +82,6 @@ export default async function RecipePage({
           <h2 className="mb-3 text-xl font-semibold">Cooking instructions</h2>
           <RecipeInstructions value={recipe.instructions} />
         </section>
-        <RecipeLikeBox recipeId={id} />
         <RecipeCommentBox recipe={recipe} />
       </article>
     </HydrateClient>
