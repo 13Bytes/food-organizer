@@ -52,6 +52,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof UploadRequestError) return NextResponse.json({ error: error.message }, { status: error.status });
+    // Provider and configuration failures (e.g. a missing Blob token) are only visible here.
+    console.error("Image upload failed:", error);
     return NextResponse.json({ error: callback ? "Image upload confirmation could not be processed." : "Image upload could not be started. Please try again." }, { status: callback ? 500 : 400 });
   }
 }

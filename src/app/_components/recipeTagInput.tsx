@@ -65,7 +65,7 @@ export default function RecipeTagInput({
         name="tags"
         className="input w-full"
         autoComplete="off"
-        placeholder={t("Breakfast, Lunch, Not tested")}
+        placeholder={t("Breakfast, Main course, Not tested")}
         value={value}
         aria-invalid={errors.length > 0}
         aria-describedby={errors.length ? id + "-errors" : undefined}
