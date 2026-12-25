@@ -33,7 +33,7 @@
     "@editorjs/editorjs": "^2.31.0",
     "@editorjs/header": "^2.8.8",
     "@editorjs/image": "^2.10.3",
-    "@editorjs/list": "^2.0.8",
+    "@editorjs/list": "^2.0.9",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.2",
     "@formkit/auto-animate": "^0.8.2",
